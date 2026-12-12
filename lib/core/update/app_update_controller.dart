@@ -103,14 +103,21 @@ class AppUpdateController extends ChangeNotifier {
   AppReleaseInfo? get latestRelease => _latestRelease;
 
   /// 是否需要提供整包更新，优先等待已下载的新补丁生效
-  bool get hasUpdate => !_isChecking && _needsFullUpdate;
+  bool get hasUpdate => !_isChecking && _needsFullUpdate();
 
-  /// 根据实际运行内容判断整包后备，不持久化已热更新标记
-  bool get _needsFullUpdate {
+  /// 是否有可下载的正式整包，其版本号高于当前运行版本
+  bool get hasNewerFullRelease =>
+      !_isChecking && _needsFullUpdate(allowRollback: false);
+
+  /// 判断是否需要提供 GitHub 整包
+  ///
+  /// [allowRollback] 是否在补丁回滚时提供整包后备
+  bool _needsFullUpdate({bool allowRollback = true}) {
     final release = _latestRelease;
     return release != null &&
         !_patchUpdater.updatePending &&
-        (rollbackPending || _compareVersions(release.version, currentVersion) > 0);
+        ((allowRollback && rollbackPending) ||
+            _compareVersions(release.version, currentVersion) > 0);
   }
 
   /// 并行检查 GitHub 与补丁，优先热更新且为整包后备保留有限等待时间
@@ -221,7 +228,7 @@ class AppUpdateController extends ChangeNotifier {
       return AppUpdateCheckResult(
         currentVersion: currentVersion,
         latestRelease: _latestRelease,
-        hasUpdate: _needsFullUpdate,
+        hasUpdate: _needsFullUpdate(),
         restartRequired: restartRequired,
         checkFailed: githubCheckFailed,
       );

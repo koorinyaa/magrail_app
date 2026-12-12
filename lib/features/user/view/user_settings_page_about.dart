@@ -178,14 +178,16 @@ class _AboutPageState extends State<_AboutPage> {
                     AnimatedBuilder(
                       animation: widget.updateController,
                       builder: (context, child) {
+                        if (!widget.updateController.hasNewerFullRelease) {
+                          return const SizedBox.shrink();
+                        }
+
                         return Padding(
                           padding: const EdgeInsets.only(top: 16),
                           child: TextButton.icon(
                             onPressed: _openLatestReleasePage,
                             icon: const Icon(Icons.download_rounded, size: 18),
-                            label: Text(widget.updateController.hasUpdate
-                                ? '下载最新版本'
-                                : '下载安装包'),
+                            label: const Text('下载最新版本'),
                           ),
                         );
                       },
@@ -287,7 +289,7 @@ class _AboutPageState extends State<_AboutPage> {
             ? '更新已撤回，请完全退出后重新打开'
             : '更新已准备好，下次启动生效');
       } else if (result.checkFailed) {
-        AppToast.error(context, text: '检查未完成，请稍后重试或下载安装包');
+        AppToast.error(context, text: '检查未完成，请稍后重试');
       } else if (widget.updateController.isPreparingPatch) {
         AppToast.info(context, text: '后台更新尚未完成，请稍后再试');
       } else {
