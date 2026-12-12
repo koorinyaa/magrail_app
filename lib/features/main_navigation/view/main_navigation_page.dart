@@ -440,7 +440,7 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
 
   /// 判断头像入口任务是否仍对应用户最后的导航操作
   ///
-  /// [generation] 任务开始时捕获的页面代际
+  /// [generation] 从头像打开用户页时记录的导航任务编号
   bool _isProfileNavigationCurrent(int generation) {
     return mounted && generation == _profileNavigationGeneration;
   }
@@ -464,7 +464,7 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
 
   /// 授权成功后加载当前用户资产并切换到一级用户页
   ///
-  /// [generation] 头像入口任务的页面代际
+  /// [generation] 从头像打开用户页时记录的导航任务编号
   Future<void> _loadProfileAndSwitchAfterAuth(int generation) async {
     if (!_isProfileNavigationCurrent(generation)) {
       return;

@@ -99,9 +99,11 @@ class CharacterAssetRowShell extends StatelessWidget {
   /// [metrics] 底部数据项
   /// [level] 角色等级
   /// [zeroCount] ST 等级
+  /// [leading] 头像左侧附加组件
   /// [trailing] 右侧附加组件
   /// [avatarHeroTag] 头像转场标识
   /// [onTap] 条目点击回调
+  /// [backgroundColor] 条目背景色
   /// [contentPadding] 内容内边距
   /// [tapBorderRadius] 点击反馈圆角
   /// [titleMetricSpacing] 名称与首行数据间距
@@ -113,9 +115,11 @@ class CharacterAssetRowShell extends StatelessWidget {
     required this.metrics,
     this.level,
     this.zeroCount = 0,
+    this.leading,
     this.trailing,
     this.avatarHeroTag,
     this.onTap,
+    this.backgroundColor = Colors.transparent,
     this.contentPadding = const EdgeInsets.symmetric(horizontal: 6),
     this.tapBorderRadius,
     this.titleMetricSpacing = 5,
@@ -137,6 +141,9 @@ class CharacterAssetRowShell extends StatelessWidget {
   /// ST 等级
   final int zeroCount;
 
+  /// 头像左侧附加组件
+  final Widget? leading;
+
   /// 右侧附加组件
   final Widget? trailing;
 
@@ -145,6 +152,9 @@ class CharacterAssetRowShell extends StatelessWidget {
 
   /// 条目点击回调
   final VoidCallback? onTap;
+
+  /// 条目背景色
+  final Color backgroundColor;
 
   /// 内容内边距
   final EdgeInsetsGeometry contentPadding;
@@ -166,7 +176,7 @@ class CharacterAssetRowShell extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Material(
-      color: Colors.transparent,
+      color: backgroundColor,
       child: InkWell(
         onTap: onTap,
         borderRadius: tapBorderRadius ?? BorderRadius.circular(16),
@@ -176,6 +186,7 @@ class CharacterAssetRowShell extends StatelessWidget {
             padding: contentPadding,
             child: Row(
               children: [
+                ?leading,
                 _CharacterAssetAvatar(
                   imageUrl: avatarUrl,
                   heroTag: avatarHeroTag,

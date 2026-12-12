@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 
@@ -17,6 +18,8 @@ class CharacterSearchInputBar extends StatelessWidget {
   /// [onTap] 搜索栏点击回调
   /// [onChanged] 搜索内容变化回调
   /// [onSubmitted] 搜索内容提交回调
+  /// [onClear] 清空按钮点击回调，未提供时不显示清空按钮
+  /// [maxLength] 搜索内容的最大字符数，为空时不限制
   /// [onClose] 关闭按钮点击回调，未提供时不显示关闭按钮
   /// [glassSettings] 液态玻璃配置，为空时使用组件默认配置
   const CharacterSearchInputBar({
@@ -28,6 +31,8 @@ class CharacterSearchInputBar extends StatelessWidget {
     this.onTap,
     this.onChanged,
     this.onSubmitted,
+    this.onClear,
+    this.maxLength,
     this.onClose,
     this.glassSettings,
   });
@@ -53,6 +58,12 @@ class CharacterSearchInputBar extends StatelessWidget {
   /// 搜索内容提交回调
   final ValueChanged<String>? onSubmitted;
 
+  /// 清空按钮点击回调
+  final VoidCallback? onClear;
+
+  /// 搜索内容的最大字符数
+  final int? maxLength;
+
   /// 关闭按钮点击回调
   final VoidCallback? onClose;
 
@@ -66,6 +77,7 @@ class CharacterSearchInputBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final closeCallback = onClose;
+    final lengthLimit = maxLength;
 
     final searchField = GlassTextField.search(
       controller: controller,
@@ -77,6 +89,13 @@ class CharacterSearchInputBar extends StatelessWidget {
         size: 18,
         color: colorScheme.onSurfaceVariant,
       ),
+      suffixIcon: onClear == null
+          ? null
+          : Icon(LucideIcons.x, size: 18, color: colorScheme.onSurfaceVariant),
+      onSuffixTap: onClear,
+      inputFormatters: lengthLimit == null
+          ? null
+          : [LengthLimitingTextInputFormatter(lengthLimit)],
       onChanged: onChanged,
       onSubmitted: onSubmitted,
       height: CharacterSearchInputBar.height,

@@ -58,35 +58,41 @@ extension _UserDetailPageNavigation on _UserDetailPageState {
     context.pushNamed('userItems');
   }
 
-  /// 确认 Bot 第三方托管风险后打开配置页面
+  /// 确认当前账户的托管授权并从入口打开配置页面
   ///
   /// [context] 当前组件树上下文
-  Future<void> _openBotConfigWithRiskConfirmation(BuildContext context) async {
-    if (!widget.preferences.botRiskAcknowledged) {
-      final confirmed = await showAppConfirmDialog(
-        context,
-        title: 'Bot 托管风险提示',
-        message: '这不是官方功能，而是会将账号托管在第三方网站。请确认你了解相关风险后继续使用。',
-        confirmText: '继续使用',
-        showCancelButton: false,
-        icon: Icons.warning_amber_rounded,
-      );
-      if (!confirmed || !mounted || !context.mounted) {
-        return;
-      }
-
-      await widget.preferences.setBotRiskAcknowledged(true);
-      if (!mounted || !context.mounted) {
-        return;
-      }
+  Future<void> _openBotConfig(BuildContext context) async {
+    final generation = widget.authRepository.captureSessionGeneration();
+    final userId = _controller.profile?.userId;
+    if (_openingBotConfig ||
+        generation == null ||
+        userId == null ||
+        userId <= 0 ||
+        !_controller.isCurrentUser) {
+      return;
     }
-
-    _openBotConfig();
-  }
-
-  /// 打开 Bot 配置二级页面
-  void _openBotConfig() {
-    context.pushNamed('userBotConfig');
+    _openingBotConfig = true;
+    try {
+      final authorization = (generation: generation, userId: userId);
+      final confirmed = await confirmBotAuthorization(
+        context,
+        authRepository: widget.authRepository,
+        preferences: widget.preferences,
+        authorization: authorization,
+      );
+      if (!confirmed ||
+          !mounted ||
+          !context.mounted ||
+          !widget.authRepository.isSessionGenerationCurrent(generation)) {
+        return;
+      }
+      await context.pushNamed<void>(
+        'userBotConfig',
+        extra: authorization,
+      );
+    } finally {
+      _openingBotConfig = false;
+    }
   }
 
   /// 打开用户交易记录二级页面

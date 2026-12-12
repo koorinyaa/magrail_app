@@ -11,7 +11,7 @@ class ApiClient {
   /// 创建 API 客户端
   ///
   /// [_dio] Dio 实例
-  /// [readSessionGeneration] 读取排队请求所属的当前会话代际
+  /// [readSessionGeneration] 读取当前登录状态编号，用于判断排队请求是否仍属于当前登录
   ApiClient(this._dio, {required this._readSessionGeneration}) {
     // 在鉴权拦截器选择凭据后再次校验，避免旧请求使用后来切换的账号
     _dio.interceptors.add(

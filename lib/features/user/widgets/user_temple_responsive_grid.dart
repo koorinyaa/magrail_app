@@ -17,6 +17,7 @@ class UserTempleResponsiveGrid extends StatelessWidget {
   /// [rightContentInset] 网格右侧额外预留宽度
   /// [sortValues] 圣殿排序字段补充展示值
   /// [onItemBuilt] 条目构建回调
+  /// [itemBuilder] 自定义条目构建器，接收构建上下文、圣殿条目和卡片宽度
   /// [onCharacterTap] 角色区域点击回调
   /// [onAssetTap] 圣殿资产入口点击回调
   const UserTempleResponsiveGrid({
@@ -27,6 +28,7 @@ class UserTempleResponsiveGrid extends StatelessWidget {
     this.rightContentInset = 0,
     this.sortValues = const <int, UserTempleSortValue>{},
     this.onItemBuilt,
+    this.itemBuilder,
     this.onCharacterTap,
     this.onAssetTap,
   });
@@ -70,6 +72,14 @@ class UserTempleResponsiveGrid extends StatelessWidget {
 
   /// 条目构建回调
   final ValueChanged<int>? onItemBuilt;
+
+  /// 自定义条目构建器，未指定时使用用户圣殿卡片
+  final Widget Function(
+    BuildContext context,
+    UserTempleApiItem item,
+    double width,
+  )?
+  itemBuilder;
 
   /// 角色区域点击回调
   final ValueChanged<UserTempleApiItem>? onCharacterTap;
@@ -144,6 +154,9 @@ class UserTempleResponsiveGrid extends StatelessWidget {
         final index = start + localIndex;
         final item = items[index];
         onItemBuilt?.call(index);
+        if (itemBuilder case final builder?) {
+          return builder(context, item, metrics.cardWidth);
+        }
         return UserTempleCard(
           item: item,
           ownerLabel: ownerLabel,

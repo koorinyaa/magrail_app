@@ -210,7 +210,7 @@ class _UserCharacterHoldingPillState extends State<_UserCharacterHoldingPill> {
   /// [context] 当前组件树上下文
   @override
   Widget build(BuildContext context) {
-    return _buildUserAmountPill(
+    return buildCharacterAssetAmountPill(
       context,
       text: _displayText,
       onPressed: _canReveal ? _handleRevealPressed : null,
@@ -328,7 +328,7 @@ class UserIcoAssetRow extends StatelessWidget {
       metrics: [
         CharacterAssetMetric(
           value: '',
-          valueWidget: _buildUserAmountPill(
+          valueWidget: buildCharacterAssetAmountPill(
             context,
             text:
                 '已注资 ${hideInvestment ? _hiddenPrivateValue : _formatInvestment(item.state)}',
@@ -360,54 +360,4 @@ class UserIcoAssetRow extends StatelessWidget {
 
     return Formatters.tinygrailCurrency(value);
   }
-}
-
-/// 构建用户私有资产数值胶囊
-///
-/// [context] 当前组件树上下文
-/// [text] 展示文案
-/// [onPressed] 点击回调
-Widget _buildUserAmountPill(
-  BuildContext context, {
-  required String text,
-  VoidCallback? onPressed,
-}) {
-  final colorScheme = Theme.of(context).colorScheme;
-  final isDark = Theme.of(context).brightness == Brightness.dark;
-  final foregroundColor = colorScheme.onSurfaceVariant.withValues(
-    alpha: isDark ? 0.86 : 0.72,
-  );
-  final backgroundColor = colorScheme.onSurfaceVariant.withValues(
-    alpha: isDark ? 0.12 : 0.08,
-  );
-  final borderRadius = BorderRadius.circular(999);
-  return Material(
-    color: Colors.transparent,
-    borderRadius: borderRadius,
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onPressed,
-      borderRadius: borderRadius,
-      child: Ink(
-        decoration: BoxDecoration(
-          color: backgroundColor,
-          borderRadius: borderRadius,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-          child: Text(
-            text,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: foregroundColor,
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              height: 1,
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
 }

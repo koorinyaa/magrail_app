@@ -246,7 +246,7 @@ class UserDetailController extends ChangeNotifier {
 
   /// 丢弃跨会话的用户资料并结束当前刷新
   ///
-  /// [generation] 刷新捕获的当前用户会话代际
+  /// [generation] 刷新开始时记录的登录状态编号
   bool _discardStaleProfile(int? generation) {
     if (generation == null ||
         _repository.isCurrentUserSessionGenerationCurrent(generation)) {

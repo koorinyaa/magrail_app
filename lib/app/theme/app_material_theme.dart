@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:magrail_app/shared/widgets/app_bottom_sheet.dart';
 
 /// 应用 Material 主题
 class AppMaterialTheme {
@@ -68,6 +69,12 @@ class AppMaterialTheme {
       fontFamily: 'NotoSansSC',
       colorScheme: colorScheme,
       scaffoldBackgroundColor: scaffoldBackgroundColor,
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: {
+          ...const PageTransitionsTheme().builders,
+          TargetPlatform.android: const _AppAndroidPageTransitionsBuilder(),
+        },
+      ),
       appBarTheme: AppBarTheme(
         backgroundColor: scaffoldBackgroundColor,
         foregroundColor: colorScheme.onSurface,
@@ -104,6 +111,47 @@ class AppMaterialTheme {
         backgroundColor: colorScheme.inverseSurface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
+    );
+  }
+}
+
+/// 保留 Android 页面返回动效，并将抽屉背景交给叠层转场
+class _AppAndroidPageTransitionsBuilder
+    extends PredictiveBackPageTransitionsBuilder {
+  /// 创建与共用抽屉配合的 Android 页面转场
+  const _AppAndroidPageTransitionsBuilder();
+
+  /// 构建页面转场，抽屉背景使用普通转场以避开额外的设备圆角
+  ///
+  /// [route] 当前页面路由
+  /// [context] 页面转场组件的上下文
+  /// [animation] 当前页面的转场动画
+  /// [secondaryAnimation] 上层路由驱动的转场动画
+  /// [child] 当前页面内容
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    // 下拉抽屉也会标记导航手势，背景页需避免进入系统返回的圆角裁剪
+    if (AppBottomSheetBackdrop.isActive(context)) {
+      return const FadeForwardsPageTransitionsBuilder().buildTransitions<T>(
+        route,
+        context,
+        animation,
+        secondaryAnimation,
+        child,
+      );
+    }
+    return super.buildTransitions<T>(
+      route,
+      context,
+      animation,
+      secondaryAnimation,
+      child,
     );
   }
 }

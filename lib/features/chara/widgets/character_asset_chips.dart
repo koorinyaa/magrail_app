@@ -1,6 +1,56 @@
 import 'package:flutter/material.dart';
 import 'package:magrail_app/core/utils/formatters.dart';
 
+/// 构建角色资产行中的数值胶囊
+///
+/// [context] 当前组件树上下文
+/// [text] 展示文案
+/// [onPressed] 点击回调
+Widget buildCharacterAssetAmountPill(
+  BuildContext context, {
+  required String text,
+  VoidCallback? onPressed,
+}) {
+  final colorScheme = Theme.of(context).colorScheme;
+  final isDark = Theme.of(context).brightness == Brightness.dark;
+  final foregroundColor = colorScheme.onSurfaceVariant.withValues(
+    alpha: isDark ? 0.86 : 0.72,
+  );
+  final backgroundColor = colorScheme.onSurfaceVariant.withValues(
+    alpha: isDark ? 0.12 : 0.08,
+  );
+  final borderRadius = BorderRadius.circular(999);
+  return Material(
+    color: Colors.transparent,
+    borderRadius: borderRadius,
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onPressed,
+      borderRadius: borderRadius,
+      child: Ink(
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          borderRadius: borderRadius,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: foregroundColor,
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              height: 1,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 /// 角色资产行右侧胶囊
 class CharacterAssetTrailingChip extends StatelessWidget {
   /// 创建角色资产行右侧胶囊

@@ -13,6 +13,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   cached_network_image:
+  calendar_date_picker2: 3.0.0
   cookie_jar:
   crypto:
   dio:
@@ -40,6 +41,7 @@ dependencies:
   shared_preferences:
   signalr_netcore:
   skeletonizer:
+  smooth_sheets: ^1.4.0
   sqflite:
   super_sliver_list: ^0.4.1
   url_launcher:

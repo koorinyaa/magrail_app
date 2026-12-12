@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:magrail_app/core/auth/bangumi_mirror_config.dart';
@@ -9,11 +10,13 @@ class AppPreferences extends ChangeNotifier {
   /// 创建本地偏好设置
   ///
   /// [_preferences] SharedPreferences 实例
-  AppPreferences(this._preferences)
+  /// [botAuthorizationFile] 使用 Bot 授权时提供的持久记录文件
+  AppPreferences(this._preferences, {this._botAuthorizationFile})
     : _useBangumiMirror = _preferences.getBool(_useBangumiMirrorKey) ?? false,
       _customBangumiMirrorHost = _preferences.getString(_bangumiMirrorHostKey);
 
   final SharedPreferences _preferences;
+  final File? _botAuthorizationFile;
 
   /// 读取角色实际流通缓存
   ///
@@ -53,7 +56,6 @@ class AppPreferences extends ChangeNotifier {
       'reveal_private_user_holdings_enabled';
   static const _useLiquidGlassKey = 'use_liquid_glass';
   static const _showBotActionKey = 'show_bot_action';
-  static const _botRiskAcknowledgedKey = 'bot_risk_acknowledged';
   static const _lastPromptedReleaseTagKey = 'last_prompted_release_tag';
   static const _lastPromptedReleaseTagSavedAtKey =
       'last_prompted_release_tag_saved_at';
@@ -319,21 +321,50 @@ class AppPreferences extends ChangeNotifier {
     return _preferences.setBool(_showBotActionKey, value);
   }
 
-  /// 读取 Bot 托管风险确认状态
-  bool get botRiskAcknowledged {
-    return _preferences.getBool(_botRiskAcknowledgedKey) ?? false;
-  }
-
-  /// 保存 Bot 托管风险确认状态
+  /// 从持久存储核对当前登录是否已确认 Bot 授权
   ///
-  /// [value] 是否已确认 Bot 第三方托管风险
-  Future<void> setBotRiskAcknowledged(bool value) {
-    return _preferences.setBool(_botRiskAcknowledgedKey, value);
+  /// [userId] 已核验的小圣杯数字账户 ID
+  /// [sessionInstanceId] 当前持久的小圣杯登录标识
+  Future<bool> hasBotAuthorizationAcknowledgement(
+    int userId,
+    String sessionInstanceId,
+  ) async {
+    final file = _botAuthorizationFile;
+    if (file == null) return false;
+    try {
+      return await file.readAsString(encoding: latin1) ==
+          '$userId:$sessionInstanceId';
+    } on PathNotFoundException {
+      return false;
+    }
   }
 
-  /// 清除 Bot 托管风险确认状态
-  Future<void> clearBotRiskAcknowledged() {
-    return _preferences.remove(_botRiskAcknowledgedKey);
+  /// 保存当前登录期间的 Bot 授权确认
+  ///
+  /// [userId] 已核验的小圣杯数字账户 ID
+  /// [sessionInstanceId] 当前持久的小圣杯登录标识
+  Future<void> acknowledgeBotAuthorization(
+    int userId,
+    String sessionInstanceId,
+  ) {
+    return _writeBotAuthorizationAcknowledgement('$userId:$sessionInstanceId');
+  }
+
+  /// 清除 Bot 授权确认并核对持久存储，以便发起远端撤销
+  Future<void> clearBotAuthorizationAcknowledgement() {
+    return _writeBotAuthorizationAcknowledgement('');
+  }
+
+  /// 等待记录写入磁盘并回读核对，避免进程退出后恢复已撤销的同意
+  ///
+  /// [value] 账户 ID 与持久登录标识，空字符串表示未确认
+  Future<void> _writeBotAuthorizationAcknowledgement(String value) async {
+    final file = _botAuthorizationFile;
+    if (file == null) throw StateError('Bot 授权记录不可用');
+    await file.writeAsString(value, flush: true);
+    if (await file.readAsString() != value) {
+      throw StateError('更新 Bot 授权记录失败');
+    }
   }
 
   /// 读取上次自动提示的新版本标签

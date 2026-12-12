@@ -1,266 +1,120 @@
 import 'package:dio/dio.dart';
-import 'package:magrail_app/core/network/api_exception.dart';
-import 'package:magrail_app/features/bot/model/bot_models.dart';
+import 'package:magrail_app/features/bot/model/bot_session.dart';
 
-/// fuyuake bot 仓库
+/// MagrailBot 专用请求仓库
 class BotRepository {
-  /// 创建 fuyuake bot 仓库
-  BotRepository()
-    : _dio = Dio(
-        BaseOptions(
-          baseUrl: _baseUrl,
-          connectTimeout: const Duration(seconds: 15),
-          receiveTimeout: const Duration(seconds: 30),
-          responseType: ResponseType.json,
-        ),
-      );
+  /// MagrailBot 正式服务地址
+  static const String baseUrl = 'https://api.fuyuake.top';
 
-  static const _baseUrl = 'https://api.fuyuake.top/xsb/';
+  /// 创建 MagrailBot 请求仓库，禁止跟随重定向
+  BotRepository()
+    : _dio = Dio(BaseOptions(
+        baseUrl: baseUrl,
+        connectTimeout: const Duration(seconds: 12),
+        sendTimeout: const Duration(seconds: 25),
+        receiveTimeout: const Duration(seconds: 30),
+        followRedirects: false,
+        responseType: ResponseType.json,
+      ));
 
   final Dio _dio;
 
-  /// 获取 bot 配置
+  /// 向当前 MagrailBot 服务发起 JSON 请求
   ///
-  /// [token] fuyuake bot 授权 token
-  Future<BotConfig> fetchConfig({required String token}) async {
-    final data = await _postBotData(
-      'bot/config',
-      token: token,
-      fallback: '获取 Bot 配置失败',
-    );
-    final map = _asStringKeyMap(data);
-    if (map == null) {
-      throw const ApiException(message: '获取 Bot 配置失败');
-    }
-
-    return BotConfig.fromJson(map);
-  }
-
-  /// 保存 bot 配置
-  ///
-  /// [token] fuyuake bot 授权 token
-  /// [config] bot 配置数据
-  Future<void> saveConfig({
-    required String token,
-    required BotConfig config,
-  }) async {
-    await _putBotData(
-      'bot/config',
-      token: token,
-      data: _encodeFormFields(config.toFormFields()),
-      fallback: '保存 Bot 配置失败',
-    );
-  }
-
-  /// 取消 bot 授权
-  ///
-  /// [token] fuyuake bot 授权 token
-  /// [userId] bot 归属用户 ID
-  Future<void> revokeAuthorization({
-    required String token,
-    required String userId,
-  }) async {
-    await _postBotData(
-      'bot/logout',
-      token: token,
-      data: _encodeFormFields([MapEntry('Name', userId)]),
-      contentType: Headers.formUrlEncodedContentType,
-      fallback: '取消 Bot 授权失败',
-    );
-  }
-
-  /// 获取 bot 操作日志
-  ///
-  /// [token] fuyuake bot 授权 token
-  /// [userId] bot 归属用户 ID
-  Future<List<BotLogEntry>> fetchLogs({
-    required String token,
-    required String userId,
-  }) async {
-    final data = await _getBotData(
-      'bot/$userId/log',
-      token: token,
-      fallback: '获取 Bot 日志失败',
-    );
-
-    return _asObjectList(data, BotLogEntry.fromJson);
-  }
-
-  /// 发送 bot GET 请求并解析 data
-  ///
-  /// [path] 接口路径
-  /// [token] fuyuake bot 授权 token
-  /// [queryParameters] 查询参数
-  /// [fallback] 兜底错误文案
-  Future<Object?> _getBotData(
+  /// [path] 服务内 API 路径
+  /// [method] HTTP 方法
+  /// [session] 当前 Bot 会话
+  /// [body] JSON 请求正文
+  /// [query] 接口定义的查询参数
+  /// [configScope] 配置草稿建立时的权限范围
+  /// [cancelToken] 请求取消标记
+  Future<Map<String, Object?>> request(
     String path, {
-    String? token,
-    Map<String, Object?>? queryParameters,
-    required String fallback,
+    String method = 'GET',
+    BotSession? session,
+    Map<String, Object?>? body,
+    Map<String, Object?>? query,
+    String? configScope,
+    CancelToken? cancelToken,
   }) async {
+    if (!path.startsWith('/auth/') && !path.startsWith('/bot/')) {
+      throw const BotApiException(message: 'MagrailBot 请求路径无效');
+    }
     try {
-      final response = await _dio.get<dynamic>(
-        path,
-        queryParameters: {
-          if (queryParameters != null) ...queryParameters,
-          if (token != null) 'token': token,
-        },
+      final response = await _dio.request<Object?>(path,
+        data: body,
+        queryParameters: query,
+        cancelToken: cancelToken,
+        options: Options(method: method, headers: {
+          'Accept': 'application/json',
+          if (session != null) 'Authorization': 'Bearer ${session.accessToken}',
+          if (session != null && !const {
+            '/auth/app/authorize', '/auth/session',
+          }.contains(path)) 'MagrailBot-Account': '${session.userId}',
+          'MagrailBot-Config-Scope': ?configScope,
+        }, contentType: body == null ? null : Headers.jsonContentType),
       );
-      return _parseBotResponse(response.data, fallback: fallback);
+      final data = response.data;
+      if (data is Map<String, Object?> && !data.containsKey('error')) return data;
+      throw BotApiException.fromResponse(data, response.statusCode,
+        mayHaveWritten: method != 'GET');
     } on DioException catch (error) {
-      throw ApiException.fromDio(error);
+      final response = error.response;
+      throw BotApiException.fromResponse(response?.data, response?.statusCode,
+        mayHaveWritten: method != 'GET' && error.type != DioExceptionType.badCertificate);
     }
   }
+}
 
-  /// 发送 bot POST 请求并解析 data
+/// 可安全用于界面提示的 Bot 请求失败
+class BotApiException implements Exception {
+  /// 创建不携带原始请求或响应的异常
   ///
-  /// [path] 接口路径
-  /// [token] fuyuake bot 授权 token
-  /// [data] 请求体
-  /// [queryParameters] 查询参数
-  /// [contentType] 请求体类型
-  /// [fallback] 兜底错误文案
-  Future<Object?> _postBotData(
-    String path, {
-    String? token,
-    Object? data,
-    Map<String, Object?>? queryParameters,
-    String? contentType,
-    required String fallback,
-  }) async {
-    try {
-      final response = await _dio.post<dynamic>(
-        path,
-        data: data,
-        queryParameters: {
-          if (queryParameters != null) ...queryParameters,
-          if (token != null) 'token': token,
-        },
-        options: contentType == null ? null : Options(contentType: contentType),
-      );
-      return _parseBotResponse(response.data, fallback: fallback);
-    } on DioException catch (error) {
-      throw ApiException.fromDio(error);
-    }
-  }
+  /// [message] 用户可见提示
+  /// [reason] 服务端错误标识
+  /// [statusCode] HTTP 状态码
+  /// [isUnconfirmed] 请求可能已写入但结果未知
+  const BotApiException({required this.message, this.reason, this.statusCode,
+    this.isUnconfirmed = false});
 
-  /// 发送 bot PUT 请求并解析 data
+  /// 从服务端的安全业务错误字段提取提示
   ///
-  /// [path] 接口路径
-  /// [token] fuyuake bot 授权 token
-  /// [data] 请求体
-  /// [fallback] 兜底错误文案
-  Future<Object?> _putBotData(
-    String path, {
-    required String token,
-    required Object? data,
-    required String fallback,
-  }) async {
-    try {
-      final response = await _dio.put<dynamic>(
-        path,
-        data: data,
-        queryParameters: {'token': token},
-        options: Options(contentType: Headers.formUrlEncodedContentType),
-      );
-      return _parseBotResponse(response.data, fallback: fallback);
-    } on DioException catch (error) {
-      throw ApiException.fromDio(error);
-    }
+  /// [data] JSON 响应
+  /// [statusCode] HTTP 状态码
+  /// [mayHaveWritten] 请求是否可能产生写入
+  factory BotApiException.fromResponse(Object? data, int? statusCode,
+      {required bool mayHaveWritten}) {
+    final error = data is Map ? data['error'] : null;
+    final reason = error is Map && error['reason'] is String
+        ? error['reason'] as String : null;
+    final message = error is Map && error['message'] is String
+        ? error['message'] as String : null;
+    final unconfirmed = mayHaveWritten && (reason == 'save-unconfirmed' ||
+        reason == 'login-unconfirmed' || reason == 'logout-unconfirmed' ||
+        reason == 'request-timeout' || (reason == null &&
+        (statusCode == null || statusCode >= 500 ||
+         (statusCode >= 200 && statusCode < 300))));
+    return BotApiException(
+      message: message ?? (unconfirmed ? '操作结果暂时无法确认，请刷新核对' : '暂时无法连接 MagrailBot，请重试'),
+      reason: reason,
+      statusCode: statusCode,
+      isUnconfirmed: unconfirmed,
+    );
   }
 
-  /// 解析 bot 通用响应
-  ///
-  /// [data] 原始响应
-  /// [fallback] 兜底错误文案
-  Object? _parseBotResponse(Object? data, {required String fallback}) {
-    final map = _asStringKeyMap(data);
-    if (map == null) {
-      throw ApiException(message: fallback);
-    }
+  /// 用户可见提示
+  final String message;
 
-    final code = _asInt(map['code']);
-    if (code == 200) {
-      return map['data'];
-    }
+  /// 服务端错误标识
+  final String? reason;
 
-    final message = _asString(map['msg']).trim();
-    throw ApiException(message: message.isEmpty ? fallback : message);
-  }
-}
+  /// HTTP 状态码
+  final int? statusCode;
 
-/// 编码重复 key 表单字段
-///
-/// [fields] 表单字段列表
-String _encodeFormFields(List<MapEntry<String, String>> fields) {
-  return fields
-      .map(
-        (entry) =>
-            '${Uri.encodeQueryComponent(entry.key)}='
-            '${Uri.encodeQueryComponent(entry.value)}',
-      )
-      .join('&');
-}
+  /// 是否须重新读取结果后才允许重试写入
+  final bool isUnconfirmed;
 
-/// 转换字符串键 Map
-///
-/// [value] 原始值
-Map<String, Object?>? _asStringKeyMap(Object? value) {
-  if (value is! Map) {
-    return null;
-  }
-
-  return value.map((key, itemValue) => MapEntry(key.toString(), itemValue));
-}
-
-/// 转换对象列表
-///
-/// [value] 原始值
-/// [fromJson] 条目转换回调
-List<T> _asObjectList<T>(
-  Object? value,
-  T Function(Map<String, Object?> json) fromJson,
-) {
-  if (value is! List) {
-    return <T>[];
-  }
-
-  return value
-      .whereType<Map<Object?, Object?>>()
-      .map(
-        (item) => fromJson(
-          item.map((key, itemValue) => MapEntry(key.toString(), itemValue)),
-        ),
-      )
-      .toList(growable: false);
-}
-
-/// 转换字符串值
-///
-/// [value] 原始值
-String _asString(Object? value) {
-  if (value is String) {
-    return value;
-  }
-
-  return value?.toString() ?? '';
-}
-
-/// 转换整数值
-///
-/// [value] 原始值
-int _asInt(Object? value) {
-  if (value is int) {
-    return value;
-  }
-
-  if (value is double) {
-    return value.toInt();
-  }
-
-  if (value is String) {
-    return int.tryParse(value) ?? 0;
-  }
-
-  return 0;
+  /// 返回可安全展示的错误说明
+  @override
+  String toString() => message;
 }

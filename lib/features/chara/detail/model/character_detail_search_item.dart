@@ -11,9 +11,9 @@ final class CharacterDetailSearchItem {
   /// [zeroCount] ST 等级
   /// [stars] 角色星级
   /// [starForces] 星之力
-  /// [userTotal] 当前用户持股数量
-  /// [userAmount] 当前用户可用活股数量
-  /// [sacrifices] 当前用户固定资产数量
+  /// [userTotal] 当前用户持股数量，未返回时为空
+  /// [userAmount] 当前用户可用活股数量，未返回时为空
+  /// [sacrifices] 当前用户固定资产上限，未返回时为空
   const CharacterDetailSearchItem({
     required this.characterId,
     required this.name,
@@ -22,10 +22,12 @@ final class CharacterDetailSearchItem {
     required this.zeroCount,
     required this.stars,
     required this.starForces,
-    this.userTotal = 0,
-    this.userAmount = 0,
-    this.sacrifices = 0,
-  });
+    int? userTotal,
+    int? userAmount,
+    int? sacrifices,
+  }) : reportedUserTotal = userTotal,
+       reportedUserAmount = userAmount,
+       reportedSacrifices = sacrifices;
 
   /// 角色 ID
   final int characterId;
@@ -48,14 +50,23 @@ final class CharacterDetailSearchItem {
   /// 星之力数值
   final int starForces;
 
-  /// 当前用户持股数量
-  final int userTotal;
+  /// 当前用户持股数量，未返回时为 0
+  int get userTotal => reportedUserTotal ?? 0;
 
-  /// 当前用户可用活股数量
-  final int userAmount;
+  /// 当前用户可用活股数量，未返回时为 0
+  int get userAmount => reportedUserAmount ?? 0;
 
-  /// 当前用户固定资产数量
-  final int sacrifices;
+  /// 当前用户固定资产上限，未返回时为 0
+  int get sacrifices => reportedSacrifices ?? 0;
+
+  /// 搜索接口返回的本人总持股，缺失时为空
+  final int? reportedUserTotal;
+
+  /// 搜索接口返回的本人可用活股，缺失时为空
+  final int? reportedUserAmount;
+
+  /// 搜索接口返回的本人固定资产上限，缺失时为空
+  final int? reportedSacrifices;
 
   /// 从 JSON 创建角色搜索结果条目
   ///
@@ -73,9 +84,19 @@ final class CharacterDetailSearchItem {
       zeroCount: TinygrailResponseParser.asInt(json['ZeroCount']),
       stars: TinygrailResponseParser.asInt(json['Stars']),
       starForces: TinygrailResponseParser.asInt(json['StarForces']),
-      userTotal: TinygrailResponseParser.asInt(json['UserTotal']),
-      userAmount: TinygrailResponseParser.asInt(json['UserAmount']),
-      sacrifices: TinygrailResponseParser.asInt(json['Sacrifices']),
+      userTotal: _parseAssetAmount(json['UserTotal']),
+      userAmount: _parseAssetAmount(json['UserAmount']),
+      sacrifices: _parseAssetAmount(json['Sacrifices']),
     );
   }
+
+  /// 沿用资产金额的整数转换，保留缺失与实际零值的区别
+  ///
+  /// [value] 角色搜索接口返回的资产字段值
+  static int? _parseAssetAmount(Object? value) => switch (value) {
+    int amount => amount,
+    double amount when amount.isFinite => amount.toInt(),
+    String amount => int.tryParse(amount),
+    _ => null,
+  };
 }

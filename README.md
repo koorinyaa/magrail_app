@@ -87,10 +87,10 @@ dart tool/release.dart release android
 .github/workflows/ios-sideload.yml
 ```
 
-在 GitHub Actions 页面手动运行 `iOS Sideload IPA`，选择 `release` 后构建并上传 Shorebird 基础版本，产物名称为：
+在 GitHub Actions 页面手动运行 `iOS Sideload IPA`，选择 `release`。运行成功后，在该次运行的摘要页找到 **Artifacts**，下载 `magrail-ios-sideload-ipa` 并解压取得安装包。
 
 ```text
-Magrail_<版本号>.ipa
+Magrail_<版本名+构建号>.ipa
 ```
 
 该 IPA 不包含 App Store 分发签名，安装时需要使用侧载工具重新签名。

@@ -77,7 +77,7 @@ class UserAssetSnapshotRepository {
   /// 当前快照数据库的有效期
   Duration get cacheLifetime => _database.cacheLifetime;
 
-  /// 捕获当前用户快照任务使用的会话代际
+  /// 读取当前登录状态编号，供用户快照任务核对会话
   ///
   /// 临时快照仓库或无可用会话时返回空值
   int? captureCurrentUserSessionGeneration() {
@@ -195,7 +195,7 @@ class UserAssetSnapshotRepository {
   /// [onProgress] 拉取进度回调
   /// [totalItemsHint] 本次预览或探测得到的角色总数
   /// [priority] 全量刷新优先级
-  /// [expectedSessionGeneration] 上层任务开始时捕获的会话代际
+  /// [expectedSessionGeneration] 上层任务开始时记录的登录状态编号
   /// 返回是否需要重新读取快照窗口
   Future<bool> refreshCharacters({
     required String username,
@@ -242,7 +242,7 @@ class UserAssetSnapshotRepository {
   /// [onProgress] 拉取进度回调
   /// [totalItemsHint] 本次预览或探测得到的圣殿总数
   /// [priority] 全量刷新优先级
-  /// [expectedSessionGeneration] 上层任务开始时捕获的会话代际
+  /// [expectedSessionGeneration] 上层任务开始时记录的登录状态编号
   /// 返回是否需要重新读取快照窗口
   Future<bool> refreshTemples({
     required String username,
@@ -284,7 +284,7 @@ class UserAssetSnapshotRepository {
 
   /// 判断快照任务是否仍属于可写入的会话
   ///
-  /// [generation] 任务开始时捕获的会话代际
+  /// [generation] 任务开始时记录的登录状态编号
   bool _isSessionGenerationCurrent(int? generation) {
     if (!_protectCurrentUserSession) {
       return true;

@@ -16,10 +16,15 @@ class IcoCharacterRepository {
   final ApiClient _apiClient;
 
   /// 获取即将结束的完整 ICO 角色列表
-  Future<List<IcoCharacterEntry>> fetchEndingSoonCharacters() {
+  ///
+  /// [strictIdentity] 没有明确角色 ID 的募资记录不进入结果
+  Future<List<IcoCharacterEntry>> fetchEndingSoonCharacters({
+    bool strictIdentity = false,
+  }) {
     return _fetchCharacters(
       endpoint: 'chara/mri',
       fallbackMessage: '获取即将结束 ICO 失败',
+      strictIdentity: strictIdentity,
     );
   }
 
@@ -27,19 +32,25 @@ class IcoCharacterRepository {
   ///
   /// [endpoint] 榜单接口路径
   /// [fallbackMessage] 请求失败兜底文案
+  /// [strictIdentity] 没有明确角色 ID 的募资记录不进入结果
   Future<List<IcoCharacterEntry>> _fetchCharacters({
     required String endpoint,
     required String fallbackMessage,
+    required bool strictIdentity,
   }) async {
     final json = await _apiClient.getJson<Map<String, Object?>>(
       '$endpoint/1/$fetchLimit',
     );
     final response = TinygrailResponse<List<IcoCharacterEntry>>.fromJson(
       json,
-      (value) => TinygrailResponseParser.asObjectList(
-        value,
-        IcoCharacterEntry.fromJson,
-      ),
+      (value) {
+        final items = TinygrailResponseParser.asObjectList(value, (json) => json);
+        return items
+            ?.where((json) => !strictIdentity ||
+                TinygrailResponseParser.asInt(json['CharacterId']) > 0)
+            .map(IcoCharacterEntry.fromJson)
+            .toList(growable: false);
+      },
     );
 
     final items = response.value;

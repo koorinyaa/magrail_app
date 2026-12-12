@@ -21,6 +21,7 @@ class TempleCard extends StatelessWidget {
   /// [starForces] 圣殿星之力
   /// [heroTag] 图片 Hero 标识
   /// [showCharacterInfo] 是否显示角色名称和等级
+  /// [showPlaybackButton] 是否显示封面播放按钮
   /// [onTap] 卡片点击回调
   /// [onCharacterTap] 角色名称和等级点击回调
   /// [onUserTap] 用户昵称点击回调
@@ -41,6 +42,7 @@ class TempleCard extends StatelessWidget {
     this.borderRadius = 24,
     this.heroTag,
     this.showCharacterInfo = true,
+    this.showPlaybackButton = true,
     this.onTap,
     this.onCharacterTap,
     this.onUserTap,
@@ -86,6 +88,9 @@ class TempleCard extends StatelessWidget {
 
   /// 是否显示角色名称和等级
   final bool showCharacterInfo;
+
+  /// 是否显示封面播放按钮
+  final bool showPlaybackButton;
 
   /// 卡片点击回调
   final VoidCallback? onTap;
@@ -161,22 +166,23 @@ class TempleCard extends StatelessWidget {
                   child: Column(
                     children: [
                       if (onAssetTap case final callback?)
-                        _TempleCardEntryButton(
+                        TempleCardEntryButton(
                           icon: LucideIcons.walletCards,
                           onPressed: callback,
                         ),
                       if (onAssetTap != null && onLinkTap != null)
                         const SizedBox(height: 8),
                       if (onLinkTap case final callback?)
-                        _TempleCardEntryButton(
+                        TempleCardEntryButton(
                           icon: LucideIcons.link,
                           onPressed: callback,
                         ),
-                      TempleCoverPlaybackButton(
-                        padding: EdgeInsets.only(
-                          top: onAssetTap != null || onLinkTap != null ? 8 : 0,
+                      if (showPlaybackButton)
+                        TempleCoverPlaybackButton(
+                          padding: EdgeInsets.only(
+                            top: onAssetTap != null || onLinkTap != null ? 8 : 0,
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),
@@ -353,12 +359,17 @@ class TempleCard extends StatelessWidget {
 }
 
 /// 圣殿卡片入口按钮
-class _TempleCardEntryButton extends StatelessWidget {
+class TempleCardEntryButton extends StatelessWidget {
   /// 创建圣殿卡片入口按钮
   ///
+  /// [key] Flutter 组件标识
   /// [icon] 入口图标
   /// [onPressed] 点击回调
-  const _TempleCardEntryButton({required this.icon, required this.onPressed});
+  const TempleCardEntryButton({
+    super.key,
+    required this.icon,
+    required this.onPressed,
+  });
 
   /// 入口图标
   final IconData icon;

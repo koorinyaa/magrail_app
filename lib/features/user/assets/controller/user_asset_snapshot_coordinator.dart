@@ -308,7 +308,7 @@ class UserAssetSnapshotCoordinator extends ChangeNotifier {
   /// [templeTotalItems] 本次圣殿总数
   /// [priority] 全量刷新优先级
   /// [force] 是否忽略快照有效期
-  /// [sessionGeneration] 当前用户任务开始时捕获的会话代际
+  /// [sessionGeneration] 当前用户任务开始时记录的登录状态编号
   Future<void> _refreshInTotalOrder({
     required String username,
     required String nickname,
@@ -366,7 +366,7 @@ class UserAssetSnapshotCoordinator extends ChangeNotifier {
   /// [totalItemsHint] 本次已知的数据总数
   /// [priority] 全量刷新优先级
   /// [force] 是否忽略快照有效期
-  /// [sessionGeneration] 当前用户任务开始时捕获的会话代际
+  /// [sessionGeneration] 当前用户任务开始时记录的登录状态编号
   Future<bool> _refreshKind({
     required String username,
     required String nickname,

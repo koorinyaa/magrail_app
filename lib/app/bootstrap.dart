@@ -143,7 +143,7 @@ class AppRepositories {
   /// [oos] Tinygrail OOS 仓库
   /// [auction] 拍卖仓库
   /// [scratchTicket] 刮刮乐仓库
-  /// [bot] fuyuake bot 仓库
+  /// [bot] MagrailBot 仓库
   /// [user] 用户仓库
   /// [ranking] 排行榜仓库
   /// [characterRank] 角色排序仓库
@@ -206,7 +206,7 @@ class AppRepositories {
   /// 刮刮乐仓库
   final ScratchTicketRepository scratchTicket;
 
-  /// fuyuake bot 仓库
+  /// MagrailBot 仓库
   final BotRepository bot;
 
   /// 用户仓库
@@ -230,7 +230,10 @@ Future<AppDependencies> bootstrap() async {
   );
 
   final secureStorage = const SecureStorage(FlutterSecureStorage());
-  final preferences = AppPreferences(await SharedPreferences.getInstance());
+  final preferences = AppPreferences(
+    await SharedPreferences.getInstance(),
+    botAuthorizationFile: File('${supportDirectory.path}/bot_authorization'),
+  );
   final mirrorRepository = BangumiMirrorRepository(
     preferences: preferences,
     cacheFile: File('${supportDirectory.path}/bangumi_mirror.json'),
@@ -267,6 +270,7 @@ Future<AppDependencies> bootstrap() async {
     dio: dio,
     cookieJar: cookieJar,
     secureStorage: secureStorage,
+    sessionInstanceFile: File('${supportDirectory.path}/tinygrail_session_id'),
   );
   try {
     // 首次确认本地会话，避免排队中的公开请求被无凭据的初次检查作废

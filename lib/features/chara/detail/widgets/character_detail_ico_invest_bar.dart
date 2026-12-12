@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import 'package:magrail_app/core/feedback/app_toast.dart';
-import 'package:magrail_app/core/theme/app_blur_style.dart';
 import 'package:magrail_app/core/utils/formatters.dart';
 import 'package:magrail_app/core/utils/user_error_message.dart';
 import 'package:magrail_app/core/widgets/app_confirm_dialog.dart';
@@ -13,6 +12,7 @@ import 'package:magrail_app/features/chara/detail/model/character_detail_ico_inf
 import 'package:magrail_app/features/chara/detail/model/character_detail_ico_prediction.dart';
 import 'package:magrail_app/features/chara/detail/model/character_detail_ico_user_info.dart';
 import 'package:magrail_app/features/chara/detail/repository/character_detail_repository.dart';
+import 'package:magrail_app/shared/widgets/app_bottom_blur_surface.dart';
 
 part 'character_detail_ico_invest_bar_content.dart';
 
@@ -114,7 +114,12 @@ class _CharacterDetailIcoInvestBarState
         duration: const Duration(milliseconds: 180),
         curve: Curves.easeOutCubic,
         padding: EdgeInsets.only(bottom: viewInsets.bottom),
-        child: _IcoInvestSurface(child: _buildContent(context)),
+        child: AppBottomBlurSurface(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: _buildContent(context),
+          ),
+        ),
       ),
     );
   }

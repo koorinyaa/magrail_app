@@ -128,7 +128,7 @@ class TinygrailSearchController extends ChangeNotifier {
 
   /// 查询角色并记录当前请求的失败状态
   ///
-  /// [requestId] 搜索任务代际
+  /// [requestId] 搜索请求编号，用于忽略过时的搜索结果
   /// [keyword] 角色 ID 或名称
   Future<void> _searchCharacters(int requestId, String keyword) async {
     try {
@@ -148,7 +148,7 @@ class TinygrailSearchController extends ChangeNotifier {
 
   /// 查询当前用户圣殿并记录当前请求的失败状态
   ///
-  /// [requestId] 搜索任务代际
+  /// [requestId] 搜索请求编号，用于忽略过时的搜索结果
   /// [keyword] 角色 ID 或名称
   /// [username] 当前用户 BGM ID
   Future<void> _searchTemples(
@@ -174,7 +174,7 @@ class TinygrailSearchController extends ChangeNotifier {
 
   /// 精确查询用户并记录当前请求的失败状态
   ///
-  /// [requestId] 搜索任务代际
+  /// [requestId] 搜索请求编号，用于忽略过时的搜索结果
   /// [username] BGM ID
   Future<void> _searchUser(int requestId, String username) async {
     try {
@@ -191,6 +191,6 @@ class TinygrailSearchController extends ChangeNotifier {
 
   /// 判断搜索结果是否仍属于当前任务
   ///
-  /// [requestId] 搜索任务代际
+  /// [requestId] 搜索请求编号，用于忽略过时的搜索结果
   bool _isCurrent(int requestId) => !_disposed && requestId == _requestId;
 }

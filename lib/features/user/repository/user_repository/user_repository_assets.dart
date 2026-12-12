@@ -100,7 +100,7 @@ extension _UserRepositoryAssets on UserRepository {
 
   /// 判断资产请求是否仍属于当前有效会话
   ///
-  /// [generation] 请求捕获的会话代际
+  /// [generation] 发出请求时记录的登录状态编号
   bool _isAssetsSessionCurrent(int? generation) {
     return generation != null &&
         _authRepository.isSessionGenerationCurrent(generation);
@@ -109,7 +109,7 @@ extension _UserRepositoryAssets on UserRepository {
   /// 清理当前失效会话的缓存
   ///
   /// [message] 会话失效提示
-  /// [generation] 产生失败结果的会话代际，空值表示无可用本地登录凭据
+  /// [generation] 失败请求对应的登录状态编号，空值表示无可用的本地登录凭据
   Future<UserAssetsFetchResult> _handleCurrentUserAuthExpired(
     String message, {
     required int? generation,

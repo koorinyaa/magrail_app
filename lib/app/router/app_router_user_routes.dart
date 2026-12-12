@@ -215,16 +215,23 @@ List<RouteBase> buildUserRoutes(
     GoRoute(
       name: 'userBotConfig',
       path: '/user-bot-config',
-      pageBuilder: (context, state) => MaterialPage(
-        key: state.pageKey,
-        child: BotConfigPage(
-          authRepository: dependencies.authRepository,
-          preferences: dependencies.preferences,
-          repository: dependencies.repositories.bot,
-          characterRepository: dependencies.repositories.characterDetail,
-          userRepository: dependencies.repositories.user,
-        ),
-      ),
+      pageBuilder: (context, state) {
+        final extra = state.extra;
+        return MaterialPage(
+          key: state.pageKey,
+          child: BotConfigPage(
+            authRepository: dependencies.authRepository,
+            secureStorage: dependencies.secureStorage,
+            preferences: dependencies.preferences,
+            repository: dependencies.repositories.bot,
+            characterRepository: dependencies.repositories.characterDetail,
+            userRepository: dependencies.repositories.user,
+            icoRepository: dependencies.repositories.icoCharacter,
+            entryAuthorization:
+                extra is ({int generation, int userId}) ? extra : null,
+          ),
+        );
+      },
     ),
     GoRoute(
       name: 'userSettings',

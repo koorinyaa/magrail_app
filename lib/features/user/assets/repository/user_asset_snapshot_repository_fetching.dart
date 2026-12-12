@@ -8,7 +8,7 @@ extension _UserAssetSnapshotRepositoryFetching on UserAssetSnapshotRepository {
   /// [nickname] 用户昵称
   /// [onProgress] 拉取进度回调
   /// [totalItemsHint] 开始请求前最后一次确认的角色总数
-  /// [sessionGeneration] 任务开始时捕获的会话代际
+  /// [sessionGeneration] 任务开始时记录的登录状态编号
   Future<bool> _refreshCharactersNow({
     required String username,
     required String nickname,
@@ -49,7 +49,7 @@ extension _UserAssetSnapshotRepositoryFetching on UserAssetSnapshotRepository {
   /// [nickname] 用户昵称
   /// [onProgress] 拉取进度回调
   /// [totalItemsHint] 开始请求前最后一次确认的圣殿总数
-  /// [sessionGeneration] 任务开始时捕获的会话代际
+  /// [sessionGeneration] 任务开始时记录的登录状态编号
   Future<bool> _refreshTemplesNow({
     required String username,
     required String nickname,

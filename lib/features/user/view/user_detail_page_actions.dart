@@ -74,7 +74,7 @@ extension _UserDetailPageActions on _UserDetailPageState {
         _openUserAssetAnalysis();
         return;
       case UserActionType.bot:
-        unawaited(_openBotConfigWithRiskConfirmation(context));
+        unawaited(_openBotConfig(context));
         return;
       case UserActionType.block:
         unawaited(_updateUserBanState(context, shouldBan: true));

@@ -70,14 +70,14 @@ class UserRepository extends ChangeNotifier with _UserRepositoryPageQueries {
     return _authRepository.hasSession();
   }
 
-  /// 捕获当前登录用户会话代际
+  /// 读取当前用户的登录状态编号
   int? captureCurrentUserSessionGeneration() {
     return _authRepository.captureSessionGeneration();
   }
 
-  /// 判断任务捕获的当前用户会话代际是否仍然有效
+  /// 判断任务记录的登录状态编号是否仍与当前登录一致
   ///
-  /// [generation] 任务开始时捕获的会话代际
+  /// [generation] 任务开始时记录的登录状态编号
   bool isCurrentUserSessionGenerationCurrent(int generation) {
     return _authRepository.isSessionGenerationCurrent(generation);
   }

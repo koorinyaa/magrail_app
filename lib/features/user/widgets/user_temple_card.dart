@@ -20,6 +20,8 @@ class UserTempleCard extends StatelessWidget {
   /// [width] 卡片宽度
   /// [heroTagPrefix] 图片 Hero 标识前缀
   /// [sortValue] 当前排序字段的补充展示值
+  /// [isPreview] 是否仅展示封面和资产，不启用卡片内部操作
+  /// [showLinkedCover] 是否叠放连接圣殿的封面
   /// [onCharacterTap] 角色区域点击回调
   /// [onAssetTap] 圣殿资产入口点击回调
   const UserTempleCard({
@@ -29,6 +31,8 @@ class UserTempleCard extends StatelessWidget {
     required this.width,
     this.heroTagPrefix = 'user-temple-cover',
     this.sortValue,
+    this.isPreview = false,
+    this.showLinkedCover = true,
     this.onCharacterTap,
     this.onAssetTap,
   });
@@ -47,6 +51,12 @@ class UserTempleCard extends StatelessWidget {
 
   /// 当前排序字段的补充展示值
   final UserTempleSortValue? sortValue;
+
+  /// 是否仅展示封面和资产，不启用卡片内部操作
+  final bool isPreview;
+
+  /// 是否叠放连接圣殿的封面
+  final bool showLinkedCover;
 
   /// 角色区域点击回调
   final ValueChanged<UserTempleApiItem>? onCharacterTap;
@@ -70,7 +80,7 @@ class UserTempleCard extends StatelessWidget {
   /// [context] 当前组件树上下文
   @override
   Widget build(BuildContext context) {
-    final linkedTemple = item.link;
+    final linkedTemple = showLinkedCover ? item.link : null;
     final stackedWidth = TempleLinkedCoverStack.coverWidthFor(width);
     final mainCard = TempleCard(
       width: linkedTemple == null ? width : stackedWidth,
@@ -83,13 +93,16 @@ class UserTempleCard extends StatelessWidget {
       templeLevel: item.level,
       refine: item.refine,
       starForces: item.starForces,
-      heroTag: _coverHeroTag(item),
-      onTap: () => _openImageViewer(context, item),
-      onCharacterTap: onCharacterTap == null
+      heroTag: isPreview ? null : _coverHeroTag(item),
+      showPlaybackButton: !isPreview,
+      onTap: isPreview ? null : () => _openImageViewer(context, item),
+      onCharacterTap: isPreview || onCharacterTap == null
           ? null
           : () => onCharacterTap!(item),
-      onAssetTap: onAssetTap == null ? null : () => onAssetTap!(item),
-      onLinkTap: linkedTemple == null ? null : () => _openLinkDialog(context),
+      onAssetTap: isPreview || onAssetTap == null ? null : () => onAssetTap!(item),
+      onLinkTap: isPreview || linkedTemple == null
+          ? null
+          : () => _openLinkDialog(context),
     );
     final cover = linkedTemple == null
         ? mainCard
@@ -103,7 +116,7 @@ class UserTempleCard extends StatelessWidget {
               avatarUrl: TinygrailAssetUrls.normalizeAvatar(
                 linkedTemple.avatar,
               ),
-              heroTag: _coverHeroTag(linkedTemple),
+              heroTag: isPreview ? null : _coverHeroTag(linkedTemple),
             ),
           );
     return SizedBox(

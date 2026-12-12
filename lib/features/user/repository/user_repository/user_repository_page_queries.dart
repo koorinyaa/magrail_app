@@ -210,12 +210,14 @@ mixin _UserRepositoryPageQueries {
   /// [pageSize] 每页条目数量
   /// [keyword] 搜索关键字
   /// [characterIds] 限定角色 ID 列表
+  /// [requireComplete] 是否核对精准查询返回的完整列表和资产字段
   Future<TinygrailPage<UserTempleApiItem>> fetchUserTemplePage({
     required String username,
     int page = 1,
     int pageSize = 24,
     String keyword = '',
     List<int> characterIds = const [],
+    bool requireComplete = false,
   }) async {
     final encodedUsername = _encodeUsername(username);
     final queryParameters = <String, Object?>{
@@ -226,6 +228,18 @@ mixin _UserRepositoryPageQueries {
       'chara/user/temple/$encodedUsername/$page/$pageSize',
       queryParameters: queryParameters.isEmpty ? null : queryParameters,
     );
+    if (requireComplete) {
+      final items = _completeCharacterPage(json, characterIds, pageSize);
+      for (final MapEntry(:key, :value) in items.entries) {
+        if (value['CharacterId'] != key ||
+            ['Assets', 'Sacrifices', 'Level', 'Refine'].any((field) {
+              final amount = value[field];
+              return amount is! int || amount < 0;
+            })) {
+          throw const FormatException('本人圣殿资料不完整');
+        }
+      }
+    }
 
     return _parsePageResponse(
       json: json,
@@ -241,12 +255,14 @@ mixin _UserRepositoryPageQueries {
   /// [pageSize] 每页条目数量
   /// [sort] 排序方式
   /// [characterIds] 限定角色 ID 列表
+  /// [requireComplete] 是否核对精准查询返回的完整列表及三个持股字段
   Future<TinygrailPage<UserCharacterApiItem>> fetchUserCharacterPage({
     required String username,
     int page = 1,
     int pageSize = 24,
     String sort = '',
     List<int> characterIds = const [],
+    bool requireComplete = false,
   }) async {
     final encodedUsername = _encodeUsername(username);
     final queryParameters = <String, Object?>{
@@ -257,12 +273,86 @@ mixin _UserRepositoryPageQueries {
       'chara/user/chara/$encodedUsername/$page/$pageSize',
       queryParameters: queryParameters.isEmpty ? null : queryParameters,
     );
+    if (requireComplete) {
+      final items = _completeCharacterPage(json, characterIds, pageSize);
+      for (final item in items.values) {
+        final total = item['UserTotal'];
+        final amount = item['UserAmount'];
+        final capacity = item['Sacrifices'];
+        if (total is! int || total <= 0 || amount is! int || amount < 0 ||
+            capacity is! int || capacity < 0) {
+          throw const FormatException('本人持股资料不完整');
+        }
+      }
+    }
 
     return _parsePageResponse(
       json: json,
       itemFromJson: UserCharacterApiItem.fromJson,
       fallbackMessage: '获取角色列表失败',
     );
+  }
+
+  /// 批量读取幻想乡可用活股，查询使用专用 GET 路径
+  ///
+  /// [characterIds] 需查询的角色 ID，每批最多 24 个
+  Future<Map<int, int>> fetchGensokyoAmounts(List<int> characterIds) async {
+    final ids = characterIds.toSet();
+    if (ids.isEmpty) return {};
+    if (ids.length > 24 || ids.any((id) => id <= 0)) {
+      throw const FormatException('幻想乡角色范围无效');
+    }
+    final json = await _apiClient.getJson<Map<String, Object?>>(
+      'chara/user/chara/blueleaf/1/24',
+      queryParameters: {'characterIds': ids.join(',')},
+    );
+    final items = _completeCharacterPage(json, ids, 24);
+    final amounts = <int, int>{};
+    for (final MapEntry(:key, :value) in items.entries) {
+      final amount = value['UserAmount'];
+      if (amount is! int || amount < 0) {
+        throw StateError('幻想乡活股资料不完整');
+      }
+      amounts[key] = amount;
+    }
+    return amounts;
+  }
+
+  /// 核对精准角色查询只返回一页，只有完整响应才能将缺少的角色视为未持有
+  ///
+  /// [json] Tinygrail 响应
+  /// [characterIds] 本次请求的角色 ID
+  /// [pageSize] 精准查询每页的条目数量
+  Map<int, Map<String, Object?>> _completeCharacterPage(
+    Map<String, Object?> json,
+    Iterable<int> characterIds,
+    int pageSize,
+  ) {
+    final value = TinygrailResponseParser.asObjectMap(json['Value']);
+    final items = value?['Items'];
+    final pages = value?['TotalPages'];
+    final total = value?['TotalItems'];
+    final remaining = characterIds.toSet();
+    if (json['State'] != 0 || value?['CurrentPage'] != 1 ||
+        value?['ItemsPerPage'] != pageSize || items is! List ||
+        pages is! int || pages < 0 || pages > 1 ||
+        (items.isNotEmpty && pages != 1) ||
+        (total is int && total != items.length)) {
+      throw const FormatException('精准查询返回不完整');
+    }
+    final rows = <int, Map<String, Object?>>{};
+    for (final item in items) {
+      final row = TinygrailResponseParser.asObjectMap(item);
+      final characterId = row?['CharacterId'];
+      final id = characterId is int && characterId > 0
+          ? characterId
+          : row?['Id'];
+      if (row == null || id is! int || !remaining.remove(id)) {
+        throw const FormatException('精准查询的角色身份无效');
+      }
+      rows[id] = row;
+    }
+    return rows;
   }
 
   /// 获取用户 ICO 分页数据

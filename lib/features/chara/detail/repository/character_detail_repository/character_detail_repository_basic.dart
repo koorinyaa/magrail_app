@@ -44,9 +44,11 @@ extension CharacterDetailRepositoryBasicQueries on CharacterDetailRepository {
   /// 批量获取角色详情基础资料
   ///
   /// [characterIds] 角色 ID 列表
+  /// [requireSuccess] 接口失败时抛出错误，供区分请求失败和确实缺少条目的调用使用
   Future<Map<int, CharacterDetailBasicInfo>> fetchCharacterBasicInfoList(
-    List<int> characterIds,
-  ) async {
+    List<int> characterIds, {
+    bool requireSuccess = false,
+  }) async {
     final resolvedIds = characterIds
         .where((characterId) => characterId > 0)
         .toSet()
@@ -62,19 +64,41 @@ extension CharacterDetailRepositoryBasicQueries on CharacterDetailRepository {
     final response = TinygrailResponse<List<CharacterDetailBasicInfo>>.fromJson(
       json,
       (value) {
+        if (requireSuccess && value is List &&
+            value.any((item) => item is! Map)) {
+          throw const FormatException('角色资料返回无效');
+        }
         return TinygrailResponseParser.asObjectList(
           value,
-          CharacterDetailBasicInfo.fromJson,
+          (row) {
+            if (requireSuccess) {
+              final level = row['Level'];
+              final id = row['Id'];
+              if ((row.containsKey('Current') && (level is! int || level < 0)) ||
+                  (!row.containsKey('Current') && (id is! int || id <= 0))) {
+                throw const FormatException('角色资料返回不完整');
+              }
+            }
+            return CharacterDetailBasicInfo.fromJson(row);
+          },
         );
       },
     );
 
-    if (!response.isSuccess) {
+    if (!response.isSuccess ||
+        (requireSuccess && (json['State'] != 0 || response.value == null))) {
+      if (requireSuccess) throw StateError(response.message ?? '获取角色资料失败');
       // State 不为 0 与详情页保持一致，按未上市缺失状态处理
       return const <int, CharacterDetailBasicInfo>{};
     }
 
     final items = response.value ?? const <CharacterDetailBasicInfo>[];
+    if (requireSuccess) {
+      final remaining = resolvedIds.toSet();
+      if (items.any((item) => !remaining.remove(item.characterId))) {
+        throw const FormatException('角色资料身份无效');
+      }
+    }
     return {
       for (final item in items)
         if (item.characterId > 0) item.characterId: item,

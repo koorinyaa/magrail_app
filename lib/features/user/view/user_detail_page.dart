@@ -11,6 +11,8 @@ import 'package:magrail_app/core/utils/app_clipboard.dart';
 import 'package:magrail_app/core/utils/user_error_message.dart';
 import 'package:magrail_app/core/widgets/app_confirm_dialog.dart';
 import 'package:magrail_app/features/auth/view/tinygrail_auth_page.dart';
+import 'package:magrail_app/features/bot/view/bot_config_page.dart'
+    show confirmBotAuthorization;
 import 'package:magrail_app/features/chara/detail/repository/character_detail_repository.dart';
 import 'package:magrail_app/features/chara/detail/character_detail_navigation.dart';
 import 'package:magrail_app/features/oos/repository/tinygrail_oos_repository.dart';
@@ -158,6 +160,7 @@ class _UserDetailPageState extends State<UserDetailPage> {
   late final ValueNotifier<double> _topActionBlurProgress;
   late final ValueNotifier<double> _topIdentityProgress;
   bool _hidePrivateAssetValues = false;
+  bool _openingBotConfig = false;
   bool _isClaimingWeeklyBonus = false;
   bool _isClaimingDailyBonus = false;
   bool _isClaimingHolidayBonus = false;
