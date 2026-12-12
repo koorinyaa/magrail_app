@@ -296,9 +296,25 @@ class BotConfigBottomSaveBar extends StatelessWidget {
     final statusText = dirty
         ? '有尚未保存的更改'
         : (savedAt != null
-              ? '已保存：${botFormatBeijingDateTime(savedAt)}'
+              ? '已保存 · ${botFormatBeijingDateTime(savedAt)}'
               : '尚未保存');
     final canSave = config.editable && (dirty || savedAt == null);
+    const restoreLabel = '还原更改';
+    const saveLabel = '保存配置';
+    const buttonGap = 8.0;
+    final restoreButton = BotActionButton(
+      label: restoreLabel,
+      variant: BotButtonVariant.secondary,
+      compact: true,
+      onPressed: dirty && !config.saving && config.editable ? onRestore : null,
+    );
+    final saveButton = BotActionButton(
+      label: saveLabel,
+      variant: BotButtonVariant.primary,
+      compact: true,
+      loading: config.saving,
+      onPressed: canSave ? onSave : null,
+    );
 
     return AppBottomBlurSurface(
       child: Padding(
@@ -309,38 +325,64 @@ class BotConfigBottomSaveBar extends StatelessWidget {
           right: 16,
           bottom: 10,
         ),
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: Text(
-                statusText,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: dirty
-                      ? palette.warningForeground
-                      : colorScheme.onSurfaceVariant,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
+            Text(
+              statusText,
+              style: TextStyle(
+                color: dirty
+                    ? palette.warningForeground
+                    : colorScheme.onSurfaceVariant,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(width: 10),
-            BotActionButton(
-              label: '还原更改',
-              variant: BotButtonVariant.secondary,
-              compact: true,
-              onPressed: dirty && !config.saving && config.editable
-                  ? onRestore
-                  : null,
-            ),
-            const SizedBox(width: 8),
-            BotActionButton(
-              label: '保存配置',
-              variant: BotButtonVariant.primary,
-              compact: true,
-              loading: config.saving,
-              onPressed: canSave ? onSave : null,
+            const SizedBox(height: buttonGap),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final buttonWidth = (constraints.maxWidth - buttonGap) / 2;
+                // 使用紧凑按钮的文字样式和内边距，并为保存进度预留宽度
+                final labelStyle = Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      height: 1.1,
+                    );
+                final painter = TextPainter(
+                  textDirection: Directionality.of(context),
+                  textScaler: MediaQuery.textScalerOf(context),
+                  locale: Localizations.maybeLocaleOf(context),
+                  maxLines: 1,
+                );
+                painter.text = TextSpan(text: restoreLabel, style: labelStyle);
+                painter.layout();
+                final restoreWidth = painter.width + 2 * 13;
+                painter.text = TextSpan(text: saveLabel, style: labelStyle);
+                painter.layout();
+                final saveWidth = painter.width + 2 * 13 + 14 + 6;
+                painter.dispose();
+
+                if (buttonWidth < restoreWidth || buttonWidth < saveWidth) {
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      restoreButton,
+                      const SizedBox(height: buttonGap),
+                      saveButton,
+                    ],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: restoreButton),
+                    const SizedBox(width: buttonGap),
+                    Expanded(child: saveButton),
+                  ],
+                );
+              },
             ),
           ],
         ),
