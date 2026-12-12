@@ -108,9 +108,10 @@ BotCardPreloadPlan buildBotCardPreloadPlan(
         }
       }
     } else if (task == BotTask.ico && !charityOnly) {
-      for (final item in (settings['targets'] as List? ?? const [])
-          .whereType<Map<String, Object?>>()
-          .take(previewLimit)) {
+      for (final item
+          in (settings['targets'] as List? ?? const [])
+              .whereType<Map<String, Object?>>()
+              .take(previewLimit)) {
         icoTargets.add(item);
         icoKeys.add('${item['icoId']}:${item['characterId']}');
       }

@@ -383,9 +383,7 @@ class _BotTaskEditorSheetState extends State<_BotTaskEditorSheet> {
         lookup: widget.lookup,
         onPatch: _patch,
       ),
-      BotTask.chaos ||
-      BotTask.guidepost ||
-      BotTask.fisheye => BotMagicTaskForm(
+      BotTask.chaos || BotTask.guidepost || BotTask.fisheye => BotMagicTaskForm(
         task: widget.task,
         draft: _settings,
         config: widget.config,

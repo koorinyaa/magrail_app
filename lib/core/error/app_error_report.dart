@@ -86,8 +86,9 @@ class AppErrorReport {
       try {
         final updater = ShorebirdUpdater();
         if (updater.isAvailable) {
-          patchNumber = (await updater.readCurrentPatch()
-              .timeout(const Duration(seconds: 2)))?.number;
+          patchNumber = (await updater.readCurrentPatch().timeout(
+            const Duration(seconds: 2),
+          ))?.number;
         }
       } catch (_) {
         // 补丁状态异常时仍保留当前内容版本与基础包信息

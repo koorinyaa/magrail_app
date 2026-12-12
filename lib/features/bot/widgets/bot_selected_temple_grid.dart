@@ -230,7 +230,8 @@ class _BotSelectedTempleGridState extends State<BotSelectedTempleGrid> {
         final columnExtent =
             metrics.cardWidth + UserTempleResponsiveGrid.crossAxisSpacing;
         return DragTarget<String>(
-          onWillAcceptWithDetails: (details) => widget.ids.contains(details.data),
+          onWillAcceptWithDetails: (details) =>
+              widget.ids.contains(details.data),
           onAcceptWithDetails: _drop,
           builder: (context, _, _) => SizedBox(
             width: constraints.maxWidth,

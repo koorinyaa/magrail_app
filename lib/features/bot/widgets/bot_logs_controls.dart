@@ -49,7 +49,9 @@ class BotLogFilterPill extends StatelessWidget {
       opacity: onTap == null ? 0.52 : 1,
       child: Material(
         color: active
-            ? colorScheme.primary.withValues(alpha: palette.isDark ? 0.16 : 0.10)
+            ? colorScheme.primary.withValues(
+                alpha: palette.isDark ? 0.16 : 0.10,
+              )
             : palette.subtleSurface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10),

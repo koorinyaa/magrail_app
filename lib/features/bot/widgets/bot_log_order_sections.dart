@@ -209,9 +209,7 @@ class BotBuildTempleLogSection extends StatelessWidget {
         if (order.status != BotRecordStatus.succeeded)
           Text(
             singleFailureInSummary
-                ? (order.status == BotRecordStatus.failed
-                      ? '献祭未完成'
-                      : '献祭结果未确认')
+                ? (order.status == BotRecordStatus.failed ? '献祭未完成' : '献祭结果未确认')
                 : (order.message.isNotEmpty
                       ? order.message
                       : (order.status == BotRecordStatus.failed
@@ -232,10 +230,7 @@ class BotBuildTempleLogSection extends StatelessWidget {
   ///
   /// [context] 当前组件树上下文
   /// [drop] 掉落道具名称和数量
-  Widget _buildDropTag(
-    BuildContext context,
-    ({String name, int count}) drop,
-  ) {
+  Widget _buildDropTag(BuildContext context, ({String name, int count}) drop) {
     final colorScheme = Theme.of(context).colorScheme;
     final palette = BotPalette(colorScheme);
     final dropName = drop.name.trim();
@@ -339,8 +334,9 @@ class BotStardustLogSection extends StatelessWidget {
       );
     }
 
-    final succeeded =
-        orders.where((o) => o.status == BotRecordStatus.succeeded).length;
+    final succeeded = orders
+        .where((o) => o.status == BotRecordStatus.succeeded)
+        .length;
     final parts = <String>[
       succeeded == orders.length
           ? '已完成 $succeeded 笔充能'

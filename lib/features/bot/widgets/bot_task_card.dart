@@ -92,7 +92,11 @@ class BotTaskCard extends StatelessWidget {
       includeTemple: manualTemples.isEmpty,
       charityOnly: charityOnly,
     );
-    final statusLabel = switch ((needsCompletion, needsConfirmation, configured)) {
+    final statusLabel = switch ((
+      needsCompletion,
+      needsConfirmation,
+      configured,
+    )) {
       (true, _, _) => '待补齐',
       (_, true, _) => '待确认',
       (_, _, true) => '已配置',
@@ -174,10 +178,7 @@ class BotTaskCard extends StatelessWidget {
                 onPressed: onOpenLogs,
               ),
               const Spacer(),
-              _CompactRemoveButton(
-                disabled: disabled,
-                onPressed: onRemove,
-              ),
+              _CompactRemoveButton(disabled: disabled, onPressed: onRemove),
             ],
           ),
         ],
@@ -442,10 +443,7 @@ class _CompactRemoveButton extends StatelessWidget {
   ///
   /// [disabled] 是否禁用
   /// [onPressed] 点击回调
-  const _CompactRemoveButton({
-    required this.disabled,
-    required this.onPressed,
-  });
+  const _CompactRemoveButton({required this.disabled, required this.onPressed});
 
   final bool disabled;
   final VoidCallback onPressed;
@@ -462,9 +460,7 @@ class _CompactRemoveButton extends StatelessWidget {
       opacity: disabled ? 0.45 : 1,
       child: Material(
         color: Colors.transparent,
-        shape: CircleBorder(
-          side: BorderSide(color: palette.border),
-        ),
+        shape: CircleBorder(side: BorderSide(color: palette.border)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: disabled ? null : onPressed,

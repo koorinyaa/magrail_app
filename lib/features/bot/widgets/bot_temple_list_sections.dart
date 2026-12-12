@@ -68,13 +68,19 @@ extension _TempleListSlivers on _BotTempleListSheetState {
   ///
   /// [context] 当前组件树上下文
   /// [filtered] 当前搜索筛选后的角色 ID
-  List<Widget> _buildSelectedSlivers(BuildContext context, List<String> filtered) {
+  List<Widget> _buildSelectedSlivers(
+    BuildContext context,
+    List<String> filtered,
+  ) {
     final lookup = widget.lookup;
     return [
       if (botHasFailedTempleLookup(_values, lookup))
         SliverToBoxAdapter(
           child: Padding(
-            padding: AppSafeAreaInsets.symmetricHorizontal(context, horizontal: 16),
+            padding: AppSafeAreaInsets.symmetricHorizontal(
+              context,
+              horizontal: 16,
+            ),
             child: Row(
               children: [
                 const Expanded(child: Text('部分已选圣殿资料读取失败')),
@@ -91,9 +97,7 @@ extension _TempleListSlivers on _BotTempleListSheetState {
       if (filtered.isEmpty)
         _buildTempleListEmpty(
           context,
-          _selectedSearchController.text.trim().isEmpty
-              ? '尚未选择圣殿'
-              : '未找到匹配圣殿',
+          _selectedSearchController.text.trim().isEmpty ? '尚未选择圣殿' : '未找到匹配圣殿',
         )
       else
         _buildTempleListSelectedGrid(

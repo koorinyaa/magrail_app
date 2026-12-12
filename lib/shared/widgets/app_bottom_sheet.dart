@@ -32,10 +32,7 @@ Future<T?> showAppBottomSheet<T>(
           0.0,
           mediaQuery.size.height - viewInsetsBottom,
         );
-        final topPadding = math.min(
-          preferredTopInset,
-          maxTopPadding,
-        );
+        final topPadding = math.min(preferredTopInset, maxTopPadding);
 
         // 由视口统一承接顶部安全留白与底部键盘避让，避免抽屉内部重复叠加底部内边距
         return SheetViewport(

@@ -158,12 +158,14 @@ class _BotIcoPickerSheetState extends State<_BotIcoPickerSheet> {
     final colorScheme = Theme.of(context).colorScheme;
     final palette = BotPalette(colorScheme);
     final obsolete = _isSessionObsolete;
-    final hasUnavailable = !obsolete && _targets.any((t) {
-      final icoId = t['icoId'] as int?;
-      return icoId != null &&
-          widget.lookup.cachedIcoTarget(icoId)?.status ==
-              BotIcoTargetStatus.unavailable;
-    });
+    final hasUnavailable =
+        !obsolete &&
+        _targets.any((t) {
+          final icoId = t['icoId'] as int?;
+          return icoId != null &&
+              widget.lookup.cachedIcoTarget(icoId)?.status ==
+                  BotIcoTargetStatus.unavailable;
+        });
     final validationError = obsolete ? null : _validationError;
 
     return BotSheetScaffold(

@@ -137,7 +137,9 @@ class _BotTempleListSheetState extends State<_BotTempleListSheet> {
   void _handleSearchUpdated() {
     setState(() {});
     if (_search.hasMore && !_search.loading && _search.error.isEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _maybeLoadNextAllPage());
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _maybeLoadNextAllPage(),
+      );
     }
   }
 
@@ -178,7 +180,8 @@ class _BotTempleListSheetState extends State<_BotTempleListSheet> {
     }
     final position = _allScrollController.position;
     if (position.hasContentDimensions &&
-        (_search.items.isEmpty || position.extentAfter <= botListPreloadExtent)) {
+        (_search.items.isEmpty ||
+            position.extentAfter <= botListPreloadExtent)) {
       _search.loadNextPage();
     }
   }
@@ -217,7 +220,9 @@ class _BotTempleListSheetState extends State<_BotTempleListSheet> {
     if (showSelected) {
       unawaited(_ensureSelectedCached());
     } else {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _maybeLoadNextAllPage());
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _maybeLoadNextAllPage(),
+      );
     }
   }
 

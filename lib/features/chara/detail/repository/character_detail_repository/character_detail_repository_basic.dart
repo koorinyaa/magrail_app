@@ -64,24 +64,22 @@ extension CharacterDetailRepositoryBasicQueries on CharacterDetailRepository {
     final response = TinygrailResponse<List<CharacterDetailBasicInfo>>.fromJson(
       json,
       (value) {
-        if (requireSuccess && value is List &&
+        if (requireSuccess &&
+            value is List &&
             value.any((item) => item is! Map)) {
           throw const FormatException('角色资料返回无效');
         }
-        return TinygrailResponseParser.asObjectList(
-          value,
-          (row) {
-            if (requireSuccess) {
-              final level = row['Level'];
-              final id = row['Id'];
-              if ((row.containsKey('Current') && (level is! int || level < 0)) ||
-                  (!row.containsKey('Current') && (id is! int || id <= 0))) {
-                throw const FormatException('角色资料返回不完整');
-              }
+        return TinygrailResponseParser.asObjectList(value, (row) {
+          if (requireSuccess) {
+            final level = row['Level'];
+            final id = row['Id'];
+            if ((row.containsKey('Current') && (level is! int || level < 0)) ||
+                (!row.containsKey('Current') && (id is! int || id <= 0))) {
+              throw const FormatException('角色资料返回不完整');
             }
-            return CharacterDetailBasicInfo.fromJson(row);
-          },
-        );
+          }
+          return CharacterDetailBasicInfo.fromJson(row);
+        });
       },
     );
 

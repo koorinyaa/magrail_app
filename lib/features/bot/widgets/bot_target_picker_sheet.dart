@@ -164,9 +164,7 @@ class _BotTargetPickerSheetState extends State<_BotTargetPickerSheet> {
     Map<String, BotCharacterLookup?> selection,
     Map<String, Object> targetsAtOpen,
   ) {
-    if (!mounted ||
-        _isSessionObsolete ||
-        !BotDraftEditScope.canEdit(context)) {
+    if (!mounted || _isSessionObsolete || !BotDraftEditScope.canEdit(context)) {
       return false;
     }
 
@@ -330,9 +328,8 @@ class _BotTargetPickerSheetState extends State<_BotTargetPickerSheet> {
                             ),
                             if (_targets.isNotEmpty && !obsolete)
                               IconButton(
-                                onPressed: () => unawaited(
-                                  _refreshSelected(force: true),
-                                ),
+                                onPressed: () =>
+                                    unawaited(_refreshSelected(force: true)),
                                 icon: Icon(
                                   LucideIcons.refreshCw,
                                   size: 15,
@@ -358,9 +355,8 @@ class _BotTargetPickerSheetState extends State<_BotTargetPickerSheet> {
                               label: '重试',
                               variant: BotButtonVariant.ghost,
                               compact: true,
-                              onPressed: () => unawaited(
-                                _refreshSelected(force: true),
-                              ),
+                              onPressed: () =>
+                                  unawaited(_refreshSelected(force: true)),
                             ),
                           ],
                         ),
@@ -385,9 +381,8 @@ class _BotTargetPickerSheetState extends State<_BotTargetPickerSheet> {
                     _applyTargets(targets);
                   },
                   onRuleChanged: _updateTarget,
-                  onRemove: (index) => _applyTargets(
-                    [..._targets]..removeAt(index),
-                  ),
+                  onRemove: (index) =>
+                      _applyTargets([..._targets]..removeAt(index)),
                 ),
               ],
             ),

@@ -46,8 +46,11 @@ Future<bool> confirmBotAuthorization(
 }) async {
   final (generation: generation, userId: userId) = authorization;
   try {
-    final currentInstance = await authRepository.readSessionInstanceId(generation);
-    final acknowledged = currentInstance != null &&
+    final currentInstance = await authRepository.readSessionInstanceId(
+      generation,
+    );
+    final acknowledged =
+        currentInstance != null &&
         await preferences.hasBotAuthorizationAcknowledgement(
           userId,
           currentInstance,
@@ -61,8 +64,7 @@ Future<bool> confirmBotAuthorization(
     final confirmed = await showAppConfirmDialog(
       context,
       title: '授权 MagrailBot',
-      message:
-          '允许 MagrailBot 使用当前小圣杯账户，按你保存的配置执行托管任务。关闭页面不影响已开启的托管。',
+      message: '允许 MagrailBot 使用当前小圣杯账户，按你保存的配置执行托管任务。关闭页面不影响已开启的托管。',
       icon: LucideIcons.shieldAlert,
       cancelText: '取消',
       confirmText: '授权',
@@ -81,7 +83,8 @@ Future<bool> confirmBotAuthorization(
     }
     return false;
   }
-  return context.mounted && authRepository.isSessionGenerationCurrent(generation);
+  return context.mounted &&
+      authRepository.isSessionGenerationCurrent(generation);
 }
 
 /// MagrailBot 原生配置主页面
@@ -312,9 +315,7 @@ class _BotConfigPageState extends State<BotConfigPage>
       final leave = await showAppConfirmDialog(
         context,
         title: '有尚未保存的更改',
-        message: canSave
-            ? '退出前要保存托管配置吗？'
-            : '当前暂时无法保存托管配置，放弃保存后修改将丢失。',
+        message: canSave ? '退出前要保存托管配置吗？' : '当前暂时无法保存托管配置，放弃保存后修改将丢失。',
         icon: LucideIcons.triangleAlert,
         showCancelButton: false,
         confirmText: canSave ? '保存并退出' : '放弃保存',
@@ -470,7 +471,8 @@ class _BotConfigPageState extends State<BotConfigPage>
         _config.draft != null;
 
     return PopScope(
-      canPop: !_revokingAuthorization &&
+      canPop:
+          !_revokingAuthorization &&
           (_allowPop || (!_confirmingDiscard && !_config.dirty)),
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && !_allowPop && _config.dirty) {
@@ -526,28 +528,23 @@ class _BotConfigPageState extends State<BotConfigPage>
                   config: _config,
                   lookup: _lookup,
                   isTaskActive: isBotTaskActive,
-                  isTaskSaved: (draft, task, charityOnly) =>
-                      isBotTaskSaved(
-                        draft: draft,
-                        baseline: _config.savedConfig,
-                        savedAt: _config.savedAt,
-                        task: task,
-                        charityOnly: charityOnly,
-                      ),
+                  isTaskSaved: (draft, task, charityOnly) => isBotTaskSaved(
+                    draft: draft,
+                    baseline: _config.savedConfig,
+                    savedAt: _config.savedAt,
+                    task: task,
+                    charityOnly: charityOnly,
+                  ),
                   onRetryEnter: () => unawaited(_enterBotConfig()),
                   onAuthorize: () => unawaited(_handleAuthorize()),
-                  onRefreshSession: () =>
-                      unawaited(_handleRefreshSession()),
+                  onRefreshSession: () => unawaited(_handleRefreshSession()),
                   onOpenLogs: ({initialTask}) =>
                       unawaited(_openLogs(initialTask: initialTask)),
                   onOpenGeneralSettings: () =>
                       unawaited(_openGeneralSettings()),
                   onOpenAddTask: () => unawaited(_openAddTaskFlow()),
                   onConfigureTask: (task, settings) => unawaited(
-                    _openTaskEditor(
-                      task: task,
-                      initialSettings: settings,
-                    ),
+                    _openTaskEditor(task: task, initialSettings: settings),
                   ),
                   onRemoveTask: (task) {
                     final draft = _config.draft;
@@ -561,9 +558,8 @@ class _BotConfigPageState extends State<BotConfigPage>
                       _config.change(draft.withTaskOrder(reordered));
                     }
                   },
-                  onRefreshConfig: ({replaceDraft = false}) => unawaited(
-                    _config.refresh(replaceDraft: replaceDraft),
-                  ),
+                  onRefreshConfig: ({replaceDraft = false}) =>
+                      unawaited(_config.refresh(replaceDraft: replaceDraft)),
                   onOpenCharacter: _openCharacterDetail,
                 ),
               ),

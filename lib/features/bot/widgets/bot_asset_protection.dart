@@ -127,10 +127,7 @@ class _BotAssetProtectionState extends State<BotAssetProtection> {
           },
         ),
         const SizedBox(height: 8),
-        Text(
-          '损坏值为固定资产上限减去固定资产值，超冲时按 0 计算。',
-          style: descriptionStyle,
-        ),
+        Text('损坏值为固定资产上限减去固定资产值，超冲时按 0 计算。', style: descriptionStyle),
         if (widget.mode == 'damage' && widget.value == 0) ...[
           const SizedBox(height: 4),
           Text(
@@ -224,7 +221,8 @@ class _BotAssetProtectionState extends State<BotAssetProtection> {
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   maxLength: 16,
                   onChanged: selected
-                      ? (text) => widget.onChanged(mode, int.tryParse(text) ?? -1)
+                      ? (text) =>
+                            widget.onChanged(mode, int.tryParse(text) ?? -1)
                       : null,
                 ),
               ),

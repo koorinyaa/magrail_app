@@ -141,7 +141,9 @@ class _BotLogsSheetState extends State<_BotLogsSheet> {
 
   /// 在列表尾部进入预加载范围时读取下一批日志
   void _handleScroll() {
-    if (!mounted || _route?.isCurrent != true || !_scrollController.hasClients) {
+    if (!mounted ||
+        _route?.isCurrent != true ||
+        !_scrollController.hasClients) {
       return;
     }
     final controller = widget.controller;
@@ -230,7 +232,9 @@ class _BotLogsSheetState extends State<_BotLogsSheet> {
       return;
     }
     if (picked != null) {
-      final next = picked.isEmpty ? null : BotRecordStatus.values.byName(picked);
+      final next = picked.isEmpty
+          ? null
+          : BotRecordStatus.values.byName(picked);
       unawaited(controller.setStatus(next));
     }
   }
@@ -478,9 +482,8 @@ class _BotLogsSheetState extends State<_BotLogsSheet> {
                             record: group.items[i],
                             controller: controller,
                             lookup: widget.lookup,
-                            onOpenCharacter: (id, name, avatarUrl) => unawaited(
-                              _openCharacter(id, name, avatarUrl),
-                            ),
+                            onOpenCharacter: (id, name, avatarUrl) =>
+                                unawaited(_openCharacter(id, name, avatarUrl)),
                           ),
                         ],
                       ],

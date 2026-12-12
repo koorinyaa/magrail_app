@@ -131,7 +131,8 @@ class BotConfigPageBody extends StatelessWidget {
       return BotSessionGateCard(
         icon: LucideIcons.bot,
         title: '授权 MagrailBot',
-        message: sessions.errorMessage ??
+        message:
+            sessions.errorMessage ??
             '授权后可在本机管理每日签到、每周分红、道具托管、ICO 注资与自动建塔配置，并查看执行日志。',
         primaryLabel: '立即授权',
         primaryLoading: sessions.isBusy,
@@ -155,9 +156,7 @@ class BotConfigPageBody extends StatelessWidget {
         return BotSessionGateCard(
           icon: icon,
           title: authorizationExpired ? '授权已失效' : '暂时无法确认授权状态',
-          message: authorizationExpired
-              ? '重新授权后可继续使用。'
-              : '授权恢复后可继续编辑配置。',
+          message: authorizationExpired ? '重新授权后可继续使用。' : '授权恢复后可继续编辑配置。',
           primaryLabel: actionLabel,
           primaryLoading: sessions.isBusy,
           onPrimaryPressed: onAction,

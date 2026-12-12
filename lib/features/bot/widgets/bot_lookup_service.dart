@@ -191,8 +191,7 @@ class BotLookupService extends ChangeNotifier {
   BotCharacterLookup? cachedCharacter(
     int characterId, {
     bool forFisheye = false,
-  }) =>
-      forFisheye ? _fisheyeCache[characterId] : _characterCache[characterId];
+  }) => forFisheye ? _fisheyeCache[characterId] : _characterCache[characterId];
 
   /// 读取已缓存的 ICO 目标核对状态，已知到期的目标在回显时显示已结束
   ///
@@ -439,9 +438,15 @@ class BotLookupService extends ChangeNotifier {
         state: state,
         level: isTrade ? info?.tradeHeader?.level : null,
         zeroCount: isTrade ? (info?.tradeHeader?.zeroCount ?? 0) : 0,
-        userTotal: isTrade && includeHoldings ? (holding?.userTotal ?? 0) : null,
-        userAmount: isTrade && includeHoldings ? (holding?.userAmount ?? 0) : null,
-        sacrifices: isTrade && includeHoldings ? (holding?.sacrifices ?? 0) : null,
+        userTotal: isTrade && includeHoldings
+            ? (holding?.userTotal ?? 0)
+            : null,
+        userAmount: isTrade && includeHoldings
+            ? (holding?.userAmount ?? 0)
+            : null,
+        sacrifices: isTrade && includeHoldings
+            ? (holding?.sacrifices ?? 0)
+            : null,
         gensokyoAmount: isTrade && forFisheye ? (gensokyo?[id] ?? 0) : null,
       );
     }

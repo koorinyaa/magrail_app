@@ -142,9 +142,7 @@ class BotTaskConfig {
   /// [task] 要读取的任务
   Map<String, Object?> settingsFor(BotTask task) {
     if (task == BotTask.rewards) {
-      return {
-        for (final field in _rewardFields) field: _values[field],
-      };
+      return {for (final field in _rewardFields) field: _values[field]};
     }
     return Map<String, Object?>.from(
       _values[task.name] as Map<String, Object?>? ?? task.initialSettings(),

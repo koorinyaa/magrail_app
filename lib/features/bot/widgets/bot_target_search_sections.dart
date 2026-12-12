@@ -56,7 +56,8 @@ extension _BotTargetSearchSections on _BotTargetSearchSheetState {
                 );
               }
               final entry = history[index];
-              final item = _recentDetails[entry.key] ??
+              final item =
+                  _recentDetails[entry.key] ??
                   BotCharacterLookup(
                     characterId: entry.key,
                     name: '',
@@ -83,9 +84,7 @@ extension _BotTargetSearchSections on _BotTargetSearchSheetState {
           Padding(
             padding: horizontal.add(const EdgeInsets.only(bottom: 8)),
             child: Text(
-              history.isEmpty
-                  ? '最近使用暂时无法读取'
-                  : '部分角色资料暂时无法读取',
+              history.isEmpty ? '最近使用暂时无法读取' : '部分角色资料暂时无法读取',
               style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12),
             ),
           ),
@@ -98,8 +97,10 @@ extension _BotTargetSearchSections on _BotTargetSearchSheetState {
   /// [context] 当前组件树上下文
   Widget _buildDefaultTargetTitle(BuildContext context) {
     return SliverPadding(
-      padding: AppSafeAreaInsets.symmetricHorizontal(context, horizontal: 18)
-          .add(const EdgeInsets.only(top: 12, bottom: 4)),
+      padding: AppSafeAreaInsets.symmetricHorizontal(
+        context,
+        horizontal: 18,
+      ).add(const EdgeInsets.only(top: 12, bottom: 4)),
       sliver: SliverToBoxAdapter(
         child: _targetSectionTitle(context, widget.isFisheye ? '幻想乡' : '我的角色'),
       ),
@@ -126,18 +127,14 @@ extension _BotTargetSearchSections on _BotTargetSearchSheetState {
   /// [context] 当前组件树上下文
   Widget _buildResults(BuildContext context) {
     final count = _displayCount;
-    if (count == 0 &&
-        (_loading || (_query.isEmpty && _hasMore && !_failed))) {
+    if (count == 0 && (_loading || (_query.isEmpty && _hasMore && !_failed))) {
       return const CharacterAssetSkeletonSliverList(
         itemHorizontalPadding: 18 + _selectionExtent,
         contentPadding: EdgeInsets.zero,
       );
     }
     if (count == 0 && _failed) {
-      return AppLoadFailedSliver(
-        message: '请检查网络后重试',
-        onActionPressed: _retry,
-      );
+      return AppLoadFailedSliver(message: '请检查网络后重试', onActionPressed: _retry);
     }
     if (count == 0) {
       final String message;

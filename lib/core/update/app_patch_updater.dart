@@ -27,8 +27,7 @@ class AppPatchUpdater extends ChangeNotifier {
   bool get isChecking => _isChecking;
 
   /// 下次启动的代码与当前进程不同
-  bool get restartRequired =>
-      _stateKnown && _currentPatch != _nextPatch;
+  bool get restartRequired => _stateKnown && _currentPatch != _nextPatch;
 
   /// 当前补丁已被撤回，下次启动将恢复较早的代码
   bool get rollbackPending =>

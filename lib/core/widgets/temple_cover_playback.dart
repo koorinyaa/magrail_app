@@ -54,7 +54,9 @@ class _TempleCoverPlaybackState extends State<TempleCoverPlayback> {
 
   /// 同步页面动画设置，查看大图时冻结 LINK 时间轴
   void _updatePlaybackActivity() {
-    final route = _controller.usesSharedTimeline ? ModalRoute.of(context) : null;
+    final route = _controller.usesSharedTimeline
+        ? ModalRoute.of(context)
+        : null;
     final animation = route?.secondaryAnimation;
     if (_coveringAnimation != animation) {
       _coveringAnimation?.removeStatusListener(_handleCoveringAnimation);
@@ -62,7 +64,8 @@ class _TempleCoverPlaybackState extends State<TempleCoverPlayback> {
       animation?.addStatusListener(_handleCoveringAnimation);
     }
     _routeIsCurrent = route?.isCurrent ?? true;
-    _animationsEnabled = TickerMode.valuesOf(context).enabled &&
+    _animationsEnabled =
+        TickerMode.valuesOf(context).enabled &&
         !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
     _applyPlaybackActivity();
   }
@@ -174,8 +177,7 @@ class _TempleCoverPlaybackController extends ChangeNotifier {
   /// [coverUrl] 加载结果所属封面
   /// [ready] 是否已成功加载图片帧
   void updateReady(String coverUrl, bool ready) {
-    if (_disposed ||
-        (_pendingReady[coverUrl] ?? _ready[coverUrl]) == ready) {
+    if (_disposed || (_pendingReady[coverUrl] ?? _ready[coverUrl]) == ready) {
       return;
     }
     final scheduled = _pendingReady.isNotEmpty;

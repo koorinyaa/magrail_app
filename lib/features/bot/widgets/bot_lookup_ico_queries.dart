@@ -20,7 +20,8 @@ extension BotLookupServiceIcoQueries on BotLookupService {
         !forceRefresh &&
         _icoCatalog != null &&
         _icoCatalogLoadedAt != null &&
-        now.difference(_icoCatalogLoadedAt!) < BotLookupService._icoCacheDuration;
+        now.difference(_icoCatalogLoadedAt!) <
+            BotLookupService._icoCacheDuration;
     List<IcoCharacterEntry> catalog;
     if (cacheValid) {
       catalog = _icoCatalog!;
@@ -165,14 +166,12 @@ extension BotLookupServiceIcoQueries on BotLookupService {
           final icoId = target['icoId'] as int;
           final charId = target['characterId'] as int;
           final previous = _icoTargetCache[icoId];
-          final prevName =
-              previous != null && previous.characterId == charId
-                  ? previous.name
-                  : '';
-          final prevAvatar =
-              previous != null && previous.characterId == charId
-                  ? previous.avatarUrl
-                  : '';
+          final prevName = previous != null && previous.characterId == charId
+              ? previous.name
+              : '';
+          final prevAvatar = previous != null && previous.characterId == charId
+              ? previous.avatarUrl
+              : '';
           final info = basics[charId];
           _icoTargetCache[icoId] = _resolveIcoTargetLookup(
             icoId: icoId,

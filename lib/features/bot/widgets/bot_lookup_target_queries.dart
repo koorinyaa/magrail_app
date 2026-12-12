@@ -72,7 +72,8 @@ extension BotLookupServiceTargetQueries on BotLookupService {
   ) async {
     final binding = _requireBinding();
     final ids = items.map((item) => item.characterId).toSet();
-    if (items.length > BotLookupService._batchSize || ids.any((id) => id <= 0)) {
+    if (items.length > BotLookupService._batchSize ||
+        ids.any((id) => id <= 0)) {
       throw const FormatException('候选角色范围无效');
     }
     if (items.isEmpty) {
@@ -131,8 +132,15 @@ extension BotLookupServiceTargetQueries on BotLookupService {
     // 鲤鱼之眼按每批最多 24 个角色查询幻想乡可用活股，保留关键词匹配项
     final amounts = <int, int>{};
     final ids = items.map((item) => item.characterId).toList(growable: false);
-    for (var start = 0; start < ids.length; start += BotLookupService._batchSize) {
-      final batch = ids.skip(start).take(BotLookupService._batchSize).toList(growable: false);
+    for (
+      var start = 0;
+      start < ids.length;
+      start += BotLookupService._batchSize
+    ) {
+      final batch = ids
+          .skip(start)
+          .take(BotLookupService._batchSize)
+          .toList(growable: false);
       final batchAmounts = await userRepository.fetchGensokyoAmounts(batch);
       _assertBindingStillCurrent(binding);
       amounts.addAll(batchAmounts);

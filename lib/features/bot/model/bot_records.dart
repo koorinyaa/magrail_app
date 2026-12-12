@@ -263,8 +263,8 @@ String _id(Object? value) {
 /// [value] 接口字段
 int _wholeNumber(Object? value) =>
     value is int && value >= 0 && value <= 9007199254740991
-        ? value
-        : _invalid();
+    ? value
+    : _invalid();
 
 /// 读取可为空的非负安全整数
 ///

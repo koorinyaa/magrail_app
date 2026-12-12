@@ -97,7 +97,10 @@ class BotTempleSearchController extends ChangeNotifier {
     _error = '';
     notifyListeners();
     try {
-      final result = await _lookup.searchOwnTemples(keyword: keyword, page: page);
+      final result = await _lookup.searchOwnTemples(
+        keyword: keyword,
+        page: page,
+      );
       if (!_isCurrent || requestId != _requestId) {
         return;
       }

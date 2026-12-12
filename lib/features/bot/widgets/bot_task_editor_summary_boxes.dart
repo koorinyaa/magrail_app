@@ -96,9 +96,7 @@ class BotTempleSummaryBox extends StatelessWidget {
             Wrap(
               spacing: 6,
               runSpacing: 6,
-              children: [
-                for (final id in ids) _buildTempleChip(id),
-              ],
+              children: [for (final id in ids) _buildTempleChip(id)],
             ),
         ],
       ),

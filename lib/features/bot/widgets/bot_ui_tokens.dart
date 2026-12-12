@@ -71,8 +71,9 @@ class BotPalette {
       isDark ? colorScheme.surfaceContainer : colorScheme.surfaceContainerLow;
 
   /// 底部抽屉背景色
-  Color get sheetBackground =>
-      isDark ? colorScheme.surfaceContainerLow : colorScheme.surfaceContainerLowest;
+  Color get sheetBackground => isDark
+      ? colorScheme.surfaceContainerLow
+      : colorScheme.surfaceContainerLowest;
 
   /// 克制描边色
   Color get border =>
@@ -84,8 +85,9 @@ class BotPalette {
 
   /// 成功态柔和背景色
   Color get successBackground =>
-      (isDark ? const Color(0xFF22C55E) : const Color(0xFF16A34A))
-          .withValues(alpha: isDark ? 0.16 : 0.11);
+      (isDark ? const Color(0xFF22C55E) : const Color(0xFF16A34A)).withValues(
+        alpha: isDark ? 0.16 : 0.11,
+      );
 
   /// 警示态前景色
   Color get warningForeground =>
@@ -93,8 +95,9 @@ class BotPalette {
 
   /// 警示态柔和背景色
   Color get warningBackground =>
-      (isDark ? const Color(0xFFF59E0B) : const Color(0xFFD97706))
-          .withValues(alpha: isDark ? 0.16 : 0.12);
+      (isDark ? const Color(0xFFF59E0B) : const Color(0xFFD97706)).withValues(
+        alpha: isDark ? 0.16 : 0.12,
+      );
 
   /// 危险态前景色
   Color get dangerForeground =>
@@ -102,8 +105,9 @@ class BotPalette {
 
   /// 危险态柔和背景色
   Color get dangerBackground =>
-      (isDark ? const Color(0xFFEF4444) : const Color(0xFFDC2626))
-          .withValues(alpha: isDark ? 0.16 : 0.11);
+      (isDark ? const Color(0xFFEF4444) : const Color(0xFFDC2626)).withValues(
+        alpha: isDark ? 0.16 : 0.11,
+      );
 
   /// 中性胶囊背景色
   Color get neutralChipBackground =>

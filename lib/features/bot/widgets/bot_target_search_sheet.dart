@@ -395,7 +395,8 @@ class _BotTargetSearchSheetState extends State<_BotTargetSearchSheet> {
     }
     final position = _scrollController.position;
     if (!position.hasContentDimensions ||
-        (_candidates.isNotEmpty && position.extentAfter > botListPreloadExtent)) {
+        (_candidates.isNotEmpty &&
+            position.extentAfter > botListPreloadExtent)) {
       return;
     }
     if (_query.isEmpty) {

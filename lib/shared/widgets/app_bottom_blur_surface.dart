@@ -45,12 +45,7 @@ class AppBottomBlurSurface extends StatelessWidget {
               ),
             ],
           ),
-          child: SafeArea(
-            left: false,
-            right: false,
-            top: false,
-            child: child,
-          ),
+          child: SafeArea(left: false, right: false, top: false, child: child),
         ),
       ),
     );

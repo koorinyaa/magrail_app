@@ -180,7 +180,9 @@ class TempleCard extends StatelessWidget {
                       if (showPlaybackButton)
                         TempleCoverPlaybackButton(
                           padding: EdgeInsets.only(
-                            top: onAssetTap != null || onLinkTap != null ? 8 : 0,
+                            top: onAssetTap != null || onLinkTap != null
+                                ? 8
+                                : 0,
                           ),
                         ),
                     ],

@@ -132,7 +132,9 @@ String? botTaskValidationError(
       final skipMode = settings['skipMode'];
       final skipValue = settings['skipValue'];
       final minSkip = skipMode == 'damage' ? 0 : 250;
-      if (skipValue is! int || skipValue < minSkip || skipValue > botMaxSafeInt) {
+      if (skipValue is! int ||
+          skipValue < minSkip ||
+          skipValue > botMaxSafeInt) {
         return skipMode == 'damage' ? '损坏值阈值不能小于 0' : '剩余资产阈值不能低于 250';
       }
       final blacklist = _validIdStrings(settings['blacklist']);
@@ -244,8 +246,7 @@ bool botGuidepostTargetReached({
     return false;
   }
   final stockReached = stockLimit != null && userAmount >= stockLimit;
-  final capacityReached =
-      capacityLimit != null && sacrifices >= capacityLimit;
+  final capacityReached = capacityLimit != null && sacrifices >= capacityLimit;
   if (stockLimit != null && capacityLimit != null) {
     return rule['stopMode'] == 'and'
         ? stockReached && capacityReached

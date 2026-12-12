@@ -50,8 +50,11 @@ Widget _buildTempleListSelectedGrid({
               );
             }
             final failed = parsed != null && lookup.isTempleFailed(parsed);
-            final loading = parsed != null && parsed > 0 &&
-                !lookup.hasTempleCache(parsed) && (!failed || retrying);
+            final loading =
+                parsed != null &&
+                parsed > 0 &&
+                !lookup.hasTempleCache(parsed) &&
+                (!failed || retrying);
             return BotSelectedTemplePlaceholder(
               key: ValueKey(id),
               characterId: id,

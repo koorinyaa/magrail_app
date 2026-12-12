@@ -264,7 +264,10 @@ class _BotTempleSearchSheetState extends State<_BotTempleSearchSheet> {
   Widget? _buildRecentTemples(BuildContext context, Set<String> selectedIds) {
     final colors = Theme.of(context).colorScheme;
     const width = 140.0;
-    final temples = _recentItems.map((item) => item.userTemple).nonNulls.toList();
+    final temples = _recentItems
+        .map((item) => item.userTemple)
+        .nonNulls
+        .toList();
     if (temples.isEmpty && !_recentLoading && !_recentFailed) {
       return null;
     }
@@ -354,7 +357,8 @@ class _BotTempleSearchSheetState extends State<_BotTempleSearchSheet> {
           : BotSearchFooterLayout(
               content: CustomScrollView(
                 controller: _scroll,
-                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
                 slivers: _buildResults(context),
               ),
               searchControls: CharacterSearchInputBar(
@@ -363,7 +367,8 @@ class _BotTempleSearchSheetState extends State<_BotTempleSearchSheet> {
                 maxLength: 100,
                 onClear: _input.text.isEmpty ? null : _clearSearch,
                 onChanged: _updateQuery,
-                onSubmitted: (keyword) => _updateQuery(keyword, immediate: true),
+                onSubmitted: (keyword) =>
+                    _updateQuery(keyword, immediate: true),
               ),
             ),
     );
@@ -373,9 +378,7 @@ class _BotTempleSearchSheetState extends State<_BotTempleSearchSheet> {
   ///
   /// [context] 当前组件树上下文
   List<Widget> _buildResults(BuildContext context) {
-    final items = [
-      for (final item in _search.items) ?item.userTemple,
-    ];
+    final items = [for (final item in _search.items) ?item.userTemple];
     final selectedIds = _selectedIds.toSet();
     final isFiltering = _input.text.trim().isNotEmpty;
     final recentContent = isFiltering
@@ -429,8 +432,7 @@ class _BotTempleSearchSheetState extends State<_BotTempleSearchSheet> {
           itemBuilder: (context, item, width) =>
               _buildCandidate(item, width, selectedIds),
         ),
-      if (loading)
-        UserTempleSkeletonGrid(itemCount: items.isEmpty ? 12 : 3),
+      if (loading) UserTempleSkeletonGrid(itemCount: items.isEmpty ? 12 : 3),
       if (_search.error.isNotEmpty)
         SliverToBoxAdapter(
           child: Padding(

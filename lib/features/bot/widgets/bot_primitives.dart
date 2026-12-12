@@ -339,10 +339,7 @@ class BotStatusChip extends StatelessWidget {
     };
 
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: borderRadius,
-      ),
+      decoration: BoxDecoration(color: bg, borderRadius: borderRadius),
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: minHeight),
         child: Padding(

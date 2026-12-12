@@ -92,7 +92,9 @@ class _TargetSelectedCardState extends State<_TargetSelectedCard> {
         ? null
         : widget.lookup.cachedTemple(parsedId);
     final templeFailed =
-        parsedId != null && !isFisheye && widget.lookup.isTempleFailed(parsedId);
+        parsedId != null &&
+        !isFisheye &&
+        widget.lookup.isTempleFailed(parsedId);
 
     var reached = false;
     if (info != null &&
@@ -125,8 +127,7 @@ class _TargetSelectedCardState extends State<_TargetSelectedCard> {
         label: '读取失败',
         tone: BotChipTone.danger,
       ),
-      BotCharacterState.trade
-          when info?.level != null && info!.level! >= 0 =>
+      BotCharacterState.trade when info?.level != null && info!.level! >= 0 =>
         LevelBadge(
           level: info.level!,
           zeroCount: info.zeroCount,
@@ -279,8 +280,7 @@ class _TargetSelectedCardState extends State<_TargetSelectedCard> {
     BuildContext context,
     Map<String, Object?> rule,
   ) {
-    final hasBoth =
-        rule['stockLimit'] != null && rule['capacityLimit'] != null;
+    final hasBoth = rule['stockLimit'] != null && rule['capacityLimit'] != null;
     final stopMode = rule['stopMode'] as String? ?? 'or';
 
     return Column(
@@ -301,8 +301,9 @@ class _TargetSelectedCardState extends State<_TargetSelectedCard> {
                   final trimmed = value.trim();
                   widget.onRuleChanged({
                     ...rule,
-                    'stockLimit':
-                        trimmed.isEmpty ? null : (int.tryParse(trimmed) ?? -1),
+                    'stockLimit': trimmed.isEmpty
+                        ? null
+                        : (int.tryParse(trimmed) ?? -1),
                   });
                 },
               ),
@@ -321,8 +322,9 @@ class _TargetSelectedCardState extends State<_TargetSelectedCard> {
                   final trimmed = value.trim();
                   widget.onRuleChanged({
                     ...rule,
-                    'capacityLimit':
-                        trimmed.isEmpty ? null : (int.tryParse(trimmed) ?? -1),
+                    'capacityLimit': trimmed.isEmpty
+                        ? null
+                        : (int.tryParse(trimmed) ?? -1),
                   });
                 },
               ),

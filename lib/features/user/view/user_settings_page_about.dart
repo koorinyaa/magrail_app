@@ -142,10 +142,10 @@ class _AboutPageState extends State<_AboutPage> {
                         final status = controller.rollbackPending
                             ? '更新已撤回，请完全退出后重新打开'
                             : controller.restartRequired
-                                ? '更新已准备好，下次启动生效'
-                                : controller.isPreparingPatch
-                                    ? '正在后台准备更新'
-                                    : null;
+                            ? '更新已准备好，下次启动生效'
+                            : controller.isPreparingPatch
+                            ? '正在后台准备更新'
+                            : null;
 
                         return Column(
                           children: [
@@ -285,9 +285,12 @@ class _AboutPageState extends State<_AboutPage> {
       if (result.hasUpdate) {
         await showAppUpdateDialog(context, controller: widget.updateController);
       } else if (widget.updateController.restartRequired) {
-        AppToast.info(context, text: widget.updateController.rollbackPending
-            ? '更新已撤回，请完全退出后重新打开'
-            : '更新已准备好，下次启动生效');
+        AppToast.info(
+          context,
+          text: widget.updateController.rollbackPending
+              ? '更新已撤回，请完全退出后重新打开'
+              : '更新已准备好，下次启动生效',
+        );
       } else if (result.checkFailed) {
         AppToast.error(context, text: '检查未完成，请稍后重试');
       } else if (widget.updateController.isPreparingPatch) {

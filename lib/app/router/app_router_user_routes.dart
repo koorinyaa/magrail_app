@@ -227,8 +227,9 @@ List<RouteBase> buildUserRoutes(
             characterRepository: dependencies.repositories.characterDetail,
             userRepository: dependencies.repositories.user,
             icoRepository: dependencies.repositories.icoCharacter,
-            entryAuthorization:
-                extra is ({int generation, int userId}) ? extra : null,
+            entryAuthorization: extra is ({int generation, int userId})
+                ? extra
+                : null,
           ),
         );
       },

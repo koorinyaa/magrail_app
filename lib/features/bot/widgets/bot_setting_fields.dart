@@ -186,10 +186,7 @@ class BotSettingSwitchRow extends StatelessWidget {
               ),
             ],
           ),
-          if (detail != null) ...[
-            const SizedBox(height: 8),
-            detail!,
-          ],
+          if (detail != null) ...[const SizedBox(height: 8), detail!],
         ],
       ),
     );
@@ -498,11 +495,7 @@ class BotTextField extends StatelessWidget {
         ),
         prefixIcon: prefixIcon == null
             ? null
-            : Icon(
-                prefixIcon,
-                size: 16,
-                color: colorScheme.onSurfaceVariant,
-              ),
+            : Icon(prefixIcon, size: 16, color: colorScheme.onSurfaceVariant),
         suffixIcon: suffix,
         filled: true,
         fillColor: fillColor,

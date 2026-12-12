@@ -87,22 +87,12 @@ class BotMagicLogSection extends StatelessWidget {
     final consumed =
         <
           String,
-          ({
-            BotRecordCharacter character,
-            BigInt cost,
-            int failed,
-            int unknown,
-          })
+          ({BotRecordCharacter character, BigInt cost, int failed, int unknown})
         >{};
     for (final use in result.uses) {
       final prev =
           consumed[use.character.id] ??
-          (
-            character: use.character,
-            cost: BigInt.zero,
-            failed: 0,
-            unknown: 0,
-          );
+          (character: use.character, cost: BigInt.zero, failed: 0, unknown: 0);
       var cost = prev.cost;
       var failed = prev.failed;
       var unknown = prev.unknown;
@@ -177,10 +167,7 @@ class BotMagicLogSection extends StatelessWidget {
           ),
         ),
       for (final reward in combinedRewards)
-        _CharacterRewardLine(
-          reward: reward,
-          buildCharacter: buildCharacter,
-        ),
+        _CharacterRewardLine(reward: reward, buildCharacter: buildCharacter),
       for (final target in pendingTargets.values)
         SizedBox(
           width: double.infinity,

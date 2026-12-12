@@ -363,9 +363,7 @@ class _BotLogRowState extends State<BotLogRow> {
       ];
     }
     if (result is BotOrderResult) {
-      return [
-        for (final order in result.orders) order.character,
-      ];
+      return [for (final order in result.orders) order.character];
     }
     return const [];
   }
@@ -440,10 +438,7 @@ class _LegacyLinkedText extends StatefulWidget {
 }
 
 /// 历史文本分段数据
-typedef _LegacyTextSegment = ({
-  String text,
-  TapGestureRecognizer? recognizer,
-});
+typedef _LegacyTextSegment = ({String text, TapGestureRecognizer? recognizer});
 
 /// 历史文本状态，统一创建和释放角色链接的点击识别器
 class _LegacyLinkedTextState extends State<_LegacyLinkedText> {

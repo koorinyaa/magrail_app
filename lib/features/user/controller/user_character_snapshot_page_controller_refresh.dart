@@ -48,7 +48,9 @@ extension UserCharacterSnapshotPageControllerRefresh
       if (revision == _windowRevision) {
         return true;
       }
-      return await _replaceWithLatestCharacterWindow(expectedRevision: revision);
+      return await _replaceWithLatestCharacterWindow(
+        expectedRevision: revision,
+      );
     } catch (_) {
       return false;
     }

@@ -103,7 +103,8 @@ class BotRecordsController extends ChangeNotifier {
   /// 角色头像地址，查询失败或缺失时交由组件显示占位
   ///
   /// [id] 日志中的角色 ID
-  String avatarFor(String id) => canRead ? (_avatars[int.tryParse(id)] ?? '') : '';
+  String avatarFor(String id) =>
+      canRead ? (_avatars[int.tryParse(id)] ?? '') : '';
 
   /// 切换任务筛选并重新读取首页
   ///
@@ -159,11 +160,7 @@ class BotRecordsController extends ChangeNotifier {
   /// [number] 目标页码
   /// [snapshot] 首次查询得到的记录编号上界
   /// [reset] 筛选变化时是否丢弃旧结果
-  Future<bool> _load(
-    int number, {
-    String? snapshot,
-    bool reset = false,
-  }) async {
+  Future<bool> _load(int number, {String? snapshot, bool reset = false}) async {
     if (!canRead) {
       _checkSession();
       return false;
@@ -249,7 +246,11 @@ class BotRecordsController extends ChangeNotifier {
     final repository = _characterRepository;
     if (repository == null || !canRead) return;
     final ids = [
-      for (final id in characters.map((item) => int.tryParse(item.id)).whereType<int>().toSet())
+      for (final id
+          in characters
+              .map((item) => int.tryParse(item.id))
+              .whereType<int>()
+              .toSet())
         if (!_avatars.containsKey(id) && _avatarRequests.add(id)) id,
     ];
     // 每批只读取明细中实际使用的角色，避免展开较大任务时请求过多资料
@@ -265,7 +266,9 @@ class BotRecordsController extends ChangeNotifier {
         if (!canRead) return;
         for (final id in batch) {
           final avatar = profiles[id]?.icon.trim() ?? '';
-          _avatars[id] = avatar.isEmpty ? '' : TinygrailAssetUrls.normalizeAvatar(avatar);
+          _avatars[id] = avatar.isEmpty
+              ? ''
+              : TinygrailAssetUrls.normalizeAvatar(avatar);
         }
         notifyListeners();
       } catch (_) {

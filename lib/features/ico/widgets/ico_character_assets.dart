@@ -137,8 +137,11 @@ class IcoCharacterSliverList extends StatelessWidget {
 
         return CharacterAssetListItemShell(
           showDivider: index < items.length - 1,
-          dividerLeadingInset: _IcoCharacterListMetrics.textLeadingInset +
-              (selection == null ? 0 : _IcoCharacterListMetrics.selectionExtent),
+          dividerLeadingInset:
+              _IcoCharacterListMetrics.textLeadingInset +
+              (selection == null
+                  ? 0
+                  : _IcoCharacterListMetrics.selectionExtent),
           child: enabled ? row : Opacity(opacity: 0.5, child: row),
         );
       }, childCount: items.length),

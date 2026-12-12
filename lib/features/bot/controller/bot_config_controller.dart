@@ -85,7 +85,9 @@ class BotConfigController extends ChangeNotifier {
   int get draftPermissionVersion => _draftPermissionVersion;
 
   /// 当前草稿是否含未保存设置
-  bool get dirty => _draft != null && _baseline != null &&
+  bool get dirty =>
+      _draft != null &&
+      _baseline != null &&
       jsonEncode(_draft!.toJson(charityOnly: _scope == 'charity')) !=
           jsonEncode(_baseline!.toJson(charityOnly: _scope == 'charity'));
 
@@ -148,7 +150,10 @@ class BotConfigController extends ChangeNotifier {
         _resetConfiguration();
       }
       if (session != null && !sessions.isBusy) refresh();
-    } else if (session != null && !_loaded && !_loading && !sessions.isBusy &&
+    } else if (session != null &&
+        !_loaded &&
+        !_loading &&
+        !sessions.isBusy &&
         _message == null) {
       refresh();
     }
@@ -185,7 +190,10 @@ class BotConfigController extends ChangeNotifier {
   /// [replaceDraft] 是否用服务器配置重建编辑草稿
   Future<void> refresh({bool replaceDraft = false}) async {
     final binding = _binding;
-    if (binding == null || _loading || _saving || _toggling ||
+    if (binding == null ||
+        _loading ||
+        _saving ||
+        _toggling ||
         !sessions.isCurrent(binding)) {
       return;
     }
@@ -195,8 +203,11 @@ class BotConfigController extends ChangeNotifier {
     _message = null;
     notifyListeners();
     try {
-      final access = await repository.request('/bot/access', session: binding,
-        cancelToken: request);
+      final access = await repository.request(
+        '/bot/access',
+        session: binding,
+        cancelToken: request,
+      );
       if (!_isCurrent(binding, request)) return;
       _applyAccess(access);
       if (sessions.state != BotSessionState.valid || _banned) {
@@ -204,8 +215,16 @@ class BotConfigController extends ChangeNotifier {
         return;
       }
       final results = await Future.wait([
-        repository.request('/bot/config', session: binding, cancelToken: request),
-        repository.request('/bot/automation', session: binding, cancelToken: request),
+        repository.request(
+          '/bot/config',
+          session: binding,
+          cancelToken: request,
+        ),
+        repository.request(
+          '/bot/automation',
+          session: binding,
+          cancelToken: request,
+        ),
       ]);
       if (!_isCurrent(binding, request)) return;
       final record = results[0];
@@ -241,24 +260,33 @@ class BotConfigController extends ChangeNotifier {
     final binding = _binding;
     final draft = _draft;
     final scope = _scope;
-    if (binding == null || draft == null || scope == null || !editable) return false;
+    if (binding == null || draft == null || scope == null || !editable)
+      return false;
     final request = _requests;
     _saving = true;
     _message = null;
     notifyListeners();
     var readBack = false;
     try {
-      final json = await repository.request('/bot/config', method: 'PUT',
-        session: binding, configScope: scope, cancelToken: request,
-        body: draft.toJson(charityOnly: scope == 'charity'));
+      final json = await repository.request(
+        '/bot/config',
+        method: 'PUT',
+        session: binding,
+        configScope: scope,
+        cancelToken: request,
+        body: draft.toJson(charityOnly: scope == 'charity'),
+      );
       if (!_isCurrent(binding, request)) return false;
       _baseline = _draft = _parseConfig(json, binding);
       _savedAt = _parseSavedAt(json);
       return true;
     } catch (error) {
       if (!_isCurrent(binding, request)) return false;
-      readBack = error is! BotApiException || error.isUnconfirmed ||
-          error.reason == 'forbidden' || error.reason == 'config-changed';
+      readBack =
+          error is! BotApiException ||
+          error.isUnconfirmed ||
+          error.reason == 'forbidden' ||
+          error.reason == 'config-changed';
       _verifyPendingWrite = readBack;
       if (error is BotApiException && error.reason == 'config-changed') {
         _rebuildDraft = true;
@@ -286,15 +314,23 @@ class BotConfigController extends ChangeNotifier {
     notifyListeners();
     var readBack = false;
     try {
-      final json = await repository.request('/bot/automation', method: 'PUT',
-        session: binding, cancelToken: request, body: {'enabled': enabled});
+      final json = await repository.request(
+        '/bot/automation',
+        method: 'PUT',
+        session: binding,
+        cancelToken: request,
+        body: {'enabled': enabled},
+      );
       if (!_isCurrent(binding, request)) return false;
       _enabled = _parseAutomation(json, binding);
       return true;
     } catch (error) {
       if (!_isCurrent(binding, request)) return false;
-      readBack = error is! BotApiException || error.isUnconfirmed ||
-          error.reason == 'forbidden' || error.reason == 'config-changed';
+      readBack =
+          error is! BotApiException ||
+          error.isUnconfirmed ||
+          error.reason == 'forbidden' ||
+          error.reason == 'config-changed';
       _verifyPendingWrite = readBack;
       await _handleFailure(error);
       return false;
@@ -312,28 +348,38 @@ class BotConfigController extends ChangeNotifier {
     final binding = _binding;
     if (binding == null) return [];
     final request = _requests;
-    final data = await repository.request('/bot/temples/recent',
-      session: binding, cancelToken: request);
+    final data = await repository.request(
+      '/bot/temples/recent',
+      session: binding,
+      cancelToken: request,
+    );
     if (!_isCurrent(binding, request)) return [];
     _checkOwner(data, binding);
     final raw = data['items'];
     if (raw is! List) throw const FormatException('最近使用圣殿格式无效');
     final candidates = <int>{};
     for (final item in raw) {
-      if (item is! Map || item['characterId'] is! String || item['name'] is! String) {
+      if (item is! Map ||
+          item['characterId'] is! String ||
+          item['name'] is! String) {
         throw const FormatException('最近使用圣殿格式无效');
       }
       final id = int.tryParse(item['characterId'] as String);
       if (id != null && id > 0) candidates.add(id);
     }
     if (candidates.isEmpty) return [];
-    final temples = await users.fetchUserTemplePage(username: binding.username,
-      characterIds: candidates.toList(), requireComplete: true);
+    final temples = await users.fetchUserTemplePage(
+      username: binding.username,
+      characterIds: candidates.toList(),
+      requireComplete: true,
+    );
     if (!_isCurrent(binding, request)) return [];
     if (temples.items.any((temple) => temple.userId != binding.userId)) {
       throw const FormatException('最近使用圣殿的账户不一致');
     }
-    final byId = {for (final temple in temples.items) temple.characterId: temple};
+    final byId = {
+      for (final temple in temples.items) temple.characterId: temple,
+    };
     return [
       for (final id in candidates)
         if (byId[id] case final temple?) BotTempleOption.fromUserTemple(temple),
@@ -412,8 +458,11 @@ class BotConfigController extends ChangeNotifier {
     final binding = _binding;
     if (binding == null) return {};
     final request = _requests;
-    final data = await repository.request('/bot/guidepost/collection',
-      session: binding, cancelToken: request);
+    final data = await repository.request(
+      '/bot/guidepost/collection',
+      session: binding,
+      cancelToken: request,
+    );
     if (!_isCurrent(binding, request)) return {};
     _checkOwner(data, binding);
     return data;
@@ -437,8 +486,10 @@ class BotConfigController extends ChangeNotifier {
   /// [error] 请求 Bot 接口或解析响应时发生的异常
   Future<void> _handleFailure(Object error) async {
     _message = error is BotApiException ? error.message : '暂时无法确认托管配置，请刷新核对';
-    if (error is BotApiException && (error.reason == 'login-changed' ||
-        error.reason == 'login-expired' || error.reason == 'login-required')) {
+    if (error is BotApiException &&
+        (error.reason == 'login-changed' ||
+            error.reason == 'login-expired' ||
+            error.reason == 'login-required')) {
       await sessions.recoverAccess();
     }
   }
@@ -449,7 +500,9 @@ class BotConfigController extends ChangeNotifier {
   void _applyAccess(Map<String, Object?> data) {
     final role = data['role'];
     final banned = data['banned'];
-    if (role is! String || !const {'user', 'admin', 'charity'}.contains(role) || banned is! bool) {
+    if (role is! String ||
+        !const {'user', 'admin', 'charity'}.contains(role) ||
+        banned is! bool) {
       throw const FormatException('托管权限格式无效');
     }
     if (role != _role || banned != _banned) {
@@ -466,7 +519,8 @@ class BotConfigController extends ChangeNotifier {
   BotTaskConfig _parseConfig(Map<String, Object?> data, BotSession binding) {
     _checkOwner(data, binding);
     final config = data['config'];
-    if (config is! Map<String, Object?>) throw const FormatException('托管配置格式无效');
+    if (config is! Map<String, Object?>)
+      throw const FormatException('托管配置格式无效');
     return BotTaskConfig.fromJson(config);
   }
 
@@ -494,15 +548,18 @@ class BotConfigController extends ChangeNotifier {
   /// [data] 带账户归属的业务响应
   /// [binding] 请求捕获的当前会话
   void _checkOwner(Map<String, Object?> data, BotSession binding) {
-    if (data['userId'] != binding.userId) throw const FormatException('托管账户已变化');
+    if (data['userId'] != binding.userId)
+      throw const FormatException('托管账户已变化');
   }
 
   /// 判断读取或写入结果是否仍属于当前页面账户
   ///
   /// [binding] 发出请求时捕获的会话
   /// [request] 发出请求时捕获的取消标记
-  bool _isCurrent(BotSession binding, CancelToken request) => !_disposed &&
-      identical(request, _requests) && sessions.isCurrent(binding);
+  bool _isCurrent(BotSession binding, CancelToken request) =>
+      !_disposed &&
+      identical(request, _requests) &&
+      sessions.isCurrent(binding);
 
   /// 释放监听并使所有在途业务结果失效
   @override

@@ -39,24 +39,23 @@ List<String> botFilterSelectedTempleIds(
     return selectedIds;
   }
   final lowerQuery = trimmed.toLowerCase();
-  return selectedIds.where((id) {
-    if (id.contains(trimmed)) {
-      return true;
-    }
-    final parsed = int.tryParse(id);
-    final cached = parsed == null ? null : lookup.cachedTemple(parsed);
-    return cached != null && cached.name.toLowerCase().contains(lowerQuery);
-  }).toList(growable: false);
+  return selectedIds
+      .where((id) {
+        if (id.contains(trimmed)) {
+          return true;
+        }
+        final parsed = int.tryParse(id);
+        final cached = parsed == null ? null : lookup.cachedTemple(parsed);
+        return cached != null && cached.name.toLowerCase().contains(lowerQuery);
+      })
+      .toList(growable: false);
 }
 
 /// 判断给定角色 ID 列表中是否存在圣殿资料读取失败项
 ///
 /// [ids] 待检查的角色 ID 列表
 /// [lookup] 小圣杯圣殿查询服务
-bool botHasFailedTempleLookup(
-  Iterable<String> ids,
-  BotLookupService lookup,
-) {
+bool botHasFailedTempleLookup(Iterable<String> ids, BotLookupService lookup) {
   return ids.any((id) {
     final parsed = int.tryParse(id);
     return parsed != null && lookup.isTempleFailed(parsed);

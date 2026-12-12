@@ -95,7 +95,9 @@ class _MagrailAppState extends State<MagrailApp> {
     _appLifecycleListener.dispose();
     _clipboardDetailController.dispose();
     _router.dispose();
-    widget.dependencies.updateController.removeListener(_handleUpdateStateChanged);
+    widget.dependencies.updateController.removeListener(
+      _handleUpdateStateChanged,
+    );
     widget.dependencies.updateController.dispose();
     widget.dependencies.userAssetSnapshotCoordinator.dispose();
     super.dispose();
@@ -184,9 +186,10 @@ class _MagrailAppState extends State<MagrailApp> {
     }
 
     _patchReadyNotified = true;
-    AppToast.info(context, text: controller.rollbackPending
-        ? '更新已撤回，请完全退出后重新打开'
-        : '更新已准备好，下次启动生效');
+    AppToast.info(
+      context,
+      text: controller.rollbackPending ? '更新已撤回，请完全退出后重新打开' : '更新已准备好，下次启动生效',
+    );
   }
 
   /// 静默恢复当前用户并上报活跃状态

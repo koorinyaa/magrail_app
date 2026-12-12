@@ -39,7 +39,10 @@ class BotNoticeBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = BotPalette(Theme.of(context).colorScheme);
     final (bg, fg) = switch (tone) {
-      BotChipTone.danger => (palette.dangerBackground, palette.dangerForeground),
+      BotChipTone.danger => (
+        palette.dangerBackground,
+        palette.dangerForeground,
+      ),
       BotChipTone.warning => (
         palette.warningBackground,
         palette.warningForeground,
@@ -74,10 +77,7 @@ class BotNoticeBanner extends StatelessWidget {
                 ),
               ),
             ),
-            if (action != null) ...[
-              const SizedBox(width: 8),
-              action!,
-            ],
+            if (action != null) ...[const SizedBox(width: 8), action!],
           ],
         ),
       ),

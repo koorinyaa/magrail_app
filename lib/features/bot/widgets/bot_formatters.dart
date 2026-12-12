@@ -52,10 +52,10 @@ String botFormatCents(int cents) {
   if (fraction == 0) {
     return '$sign₵$grouped';
   }
-  final fractionText = fraction.toString().padLeft(2, '0').replaceFirst(
-    RegExp(r'0+$'),
-    '',
-  );
+  final fractionText = fraction
+      .toString()
+      .padLeft(2, '0')
+      .replaceFirst(RegExp(r'0+$'), '');
   return '$sign₵$grouped.$fractionText';
 }
 
@@ -77,7 +77,9 @@ String botFormatDecimalAmount(String raw) {
     }
     buffer.write(intText[index]);
   }
-  return fracText == null ? buffer.toString() : '${buffer.toString()}.$fracText';
+  return fracText == null
+      ? buffer.toString()
+      : '${buffer.toString()}.$fracText';
 }
 
 /// 格式化整数字符串并添加千分位
@@ -125,10 +127,10 @@ String botCentsToEditableText(int? cents) {
   if (frac == 0) {
     return '$whole';
   }
-  final fracText = frac.toString().padLeft(2, '0').replaceFirst(
-    RegExp(r'0+$'),
-    '',
-  );
+  final fracText = frac
+      .toString()
+      .padLeft(2, '0')
+      .replaceFirst(RegExp(r'0+$'), '');
   return '$whole.$fracText';
 }
 
@@ -151,8 +153,7 @@ int botComputeIcoLevel({required int totalCents, required int users}) {
         BigInt.from(next + 1) *
         BigInt.from(2 * next + 1) ~/
         BigInt.from(6);
-    final minCents =
-        BigInt.from(50000000) + sumSquares * BigInt.from(10000000);
+    final minCents = BigInt.from(50000000) + sumSquares * BigInt.from(10000000);
     if (BigInt.from(totalCents) < minCents) {
       break;
     }

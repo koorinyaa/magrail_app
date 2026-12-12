@@ -18,15 +18,24 @@ sealed class BotRecordResult {
         _rewardAmount(data['amount']),
       ),
       'scratch' || 'magic' => BotUseResult._fromJson(data),
-      'ico' => BotOrderResult._('ico', _objects(data['orders']).map(
-        BotOrderRecord._ico,
-      ).toList(growable: false)),
-      'buildTemple' => BotOrderResult._('buildTemple', _objects(data['orders']).map(
-        BotOrderRecord._buildTemple,
-      ).toList(growable: false)),
-      'stardust' => BotOrderResult._('stardust', _objects(data['orders']).map(
-        BotOrderRecord._stardust,
-      ).toList(growable: false)),
+      'ico' => BotOrderResult._(
+        'ico',
+        _objects(
+          data['orders'],
+        ).map(BotOrderRecord._ico).toList(growable: false),
+      ),
+      'buildTemple' => BotOrderResult._(
+        'buildTemple',
+        _objects(
+          data['orders'],
+        ).map(BotOrderRecord._buildTemple).toList(growable: false),
+      ),
+      'stardust' => BotOrderResult._(
+        'stardust',
+        _objects(
+          data['orders'],
+        ).map(BotOrderRecord._stardust).toList(growable: false),
+      ),
       _ => _invalid(),
     };
   }
@@ -99,10 +108,7 @@ final class BotUseResult extends BotRecordResult {
       targetMode: _optionalText(data['targetMode']),
       rewards: [
         for (final reward in _objects(data['rewards']))
-          (
-            character: _character(reward),
-            amount: _id(reward['amount']),
-          ),
+          (character: _character(reward), amount: _id(reward['amount'])),
       ],
       uses: [
         if (data['type'] == 'magic')
@@ -143,10 +149,12 @@ final class BotUseRecord {
       character = _character(data),
       status = BotRecordStatus.parse(data['status']),
       cost = _optionalNumber(data['cost']),
-      target = data['targetCharacterId'] == null ? null : (
-        id: _id(data['targetCharacterId']),
-        name: _optionalText(data['targetName']),
-      ),
+      target = data['targetCharacterId'] == null
+          ? null
+          : (
+              id: _id(data['targetCharacterId']),
+              name: _optionalText(data['targetName']),
+            ),
       text = _optionalText(data['text']);
 
   /// 该次操作的序号
@@ -197,45 +205,48 @@ final class BotOrderRecord {
   /// 解析 ICO 注资明细
   ///
   /// [data] 一笔注资明细
-  BotOrderRecord._ico(Map<String, Object?> data) : this._(
-    character: _character(data),
-    status: BotRecordStatus.parse(data['status']),
-    message: _text(data['message']),
-    icoId: _id(data['icoId']),
-    mode: _text(data['mode']),
-    amountCents: _wholeNumber(data['amountCents']),
-    targetLevel: _optionalNumber(data['targetLevel']),
-    reachedLevel: _optionalNumber(data['reachedLevel']),
-    fillTarget: _optionalNumber(data['fillTarget']),
-  );
+  BotOrderRecord._ico(Map<String, Object?> data)
+    : this._(
+        character: _character(data),
+        status: BotRecordStatus.parse(data['status']),
+        message: _text(data['message']),
+        icoId: _id(data['icoId']),
+        mode: _text(data['mode']),
+        amountCents: _wholeNumber(data['amountCents']),
+        targetLevel: _optionalNumber(data['targetLevel']),
+        reachedLevel: _optionalNumber(data['reachedLevel']),
+        fillTarget: _optionalNumber(data['fillTarget']),
+      );
 
   /// 解析献祭明细
   ///
   /// [data] 一笔献祭明细
-  BotOrderRecord._buildTemple(Map<String, Object?> data) : this._(
-    character: _character(data),
-    status: BotRecordStatus.parse(data['status']),
-    message: _text(data['message']),
-    mode: _text(data['stage']),
-    shares: _id(data['shares']),
-    amountCents: _optionalNumber(data['balanceCents']),
-    items: [
-      for (final item in _objects(data['items']))
-        (name: _text(item['name']), count: _wholeNumber(item['count'])),
-    ],
-  );
+  BotOrderRecord._buildTemple(Map<String, Object?> data)
+    : this._(
+        character: _character(data),
+        status: BotRecordStatus.parse(data['status']),
+        message: _text(data['message']),
+        mode: _text(data['stage']),
+        shares: _id(data['shares']),
+        amountCents: _optionalNumber(data['balanceCents']),
+        items: [
+          for (final item in _objects(data['items']))
+            (name: _text(item['name']), count: _wholeNumber(item['count'])),
+        ],
+      );
 
   /// 解析充能明细
   ///
   /// [data] 一笔充能明细
-  BotOrderRecord._stardust(Map<String, Object?> data) : this._(
-    character: (id: _id(data['sourceId']), name: _text(data['sourceName'])),
-    status: BotRecordStatus.parse(data['status']),
-    message: _text(data['message']),
-    target: (id: _id(data['templeId']), name: _text(data['templeName'])),
-    shares: _id(data['shares']),
-    circulation: _wholeNumber(data['circulation']),
-  );
+  BotOrderRecord._stardust(Map<String, Object?> data)
+    : this._(
+        character: (id: _id(data['sourceId']), name: _text(data['sourceName'])),
+        status: BotRecordStatus.parse(data['status']),
+        message: _text(data['message']),
+        target: (id: _id(data['templeId']), name: _text(data['templeName'])),
+        shares: _id(data['shares']),
+        circulation: _wholeNumber(data['circulation']),
+      );
 
   /// 创建单笔执行结果
   ///

@@ -2,10 +2,13 @@
 enum BotSessionState {
   /// 当前设备未建立会话
   anonymous,
+
   /// 小圣杯授权有效
   valid,
+
   /// 暂时无法确认小圣杯授权
   unknown,
+
   /// 小圣杯授权已失效
   expired,
 }

@@ -36,9 +36,17 @@ class BotManagedTasksSkeleton extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Bone(width: 62, height: 34, borderRadius: BorderRadius.circular(17)),
+              Bone(
+                width: 62,
+                height: 34,
+                borderRadius: BorderRadius.circular(17),
+              ),
               const SizedBox(width: 8),
-              Bone(width: 78, height: 34, borderRadius: BorderRadius.circular(17)),
+              Bone(
+                width: 78,
+                height: 34,
+                borderRadius: BorderRadius.circular(17),
+              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -268,7 +276,7 @@ class BotManagedTasksSection extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-            '点击“添加任务”，选择希望交给 bot 的任务',
+                  '点击“添加任务”，选择希望交给 bot 的任务',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: colorScheme.onSurfaceVariant,
@@ -299,7 +307,8 @@ class BotManagedTasksSection extends StatelessWidget {
             itemBuilder: (context, index) {
               final task = visibleTasks[index];
               final settings = draft.settingsFor(task);
-              final needsCompletion = botTaskDraftValidationError(
+              final needsCompletion =
+                  botTaskDraftValidationError(
                     draft: draft,
                     baseline: config.savedConfig,
                     task: task,

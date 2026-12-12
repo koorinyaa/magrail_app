@@ -34,10 +34,7 @@ Future<bool> showAppUpdateDialog(
     context,
     title: '发现新版本',
     message: '',
-    content: _AppUpdateMessage(
-      controller: controller,
-      release: release,
-    ),
+    content: _AppUpdateMessage(controller: controller, release: release),
     confirmText: '下载最新版本',
     cancelText: '稍后',
     icon: Icons.system_update_alt_rounded,

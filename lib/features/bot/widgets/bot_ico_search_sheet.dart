@@ -209,12 +209,15 @@ class _BotIcoSearchSheetState extends State<_BotIcoSearchSheet> {
     final existing = widget.initialTargets
         .where((target) => target['icoId'] == entry.id)
         .firstOrNull;
-    next.add(existing ?? {
-      'icoId': entry.id,
-      'characterId': entry.characterId,
-      'level': 1,
-      'budgetCents': null,
-    });
+    next.add(
+      existing ??
+          {
+            'icoId': entry.id,
+            'characterId': entry.characterId,
+            'level': 1,
+            'budgetCents': null,
+          },
+    );
     if (!widget.onChanged(next)) {
       return;
     }
@@ -282,14 +285,17 @@ class _BotIcoSearchSheetState extends State<_BotIcoSearchSheet> {
       return Center(
         child: Text(
           _searchController.text.trim().isEmpty ? '暂无进行中的 ICO' : '未找到匹配角色',
-          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
         ),
       );
     }
 
     final selectedIcoIds = _targets.map((target) => target['icoId']).toSet();
-    final selectedCharacterIds =
-        _targets.map((target) => target['characterId']).toSet();
+    final selectedCharacterIds = _targets
+        .map((target) => target['characterId'])
+        .toSet();
     return CustomScrollView(
       controller: _scrollController,
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -306,7 +312,8 @@ class _BotIcoSearchSheetState extends State<_BotIcoSearchSheet> {
               return (
                 mark: BotSelectionMark(selected: selected),
                 selected: selected,
-                enabled: selected ||
+                enabled:
+                    selected ||
                     (_targets.length < botIcoTargetLimit &&
                         !selectedCharacterIds.contains(entry.characterId)),
               );

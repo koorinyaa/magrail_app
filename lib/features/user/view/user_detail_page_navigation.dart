@@ -86,10 +86,7 @@ extension _UserDetailPageNavigation on _UserDetailPageState {
           !widget.authRepository.isSessionGenerationCurrent(generation)) {
         return;
       }
-      await context.pushNamed<void>(
-        'userBotConfig',
-        extra: authorization,
-      );
+      await context.pushNamed<void>('userBotConfig', extra: authorization);
     } finally {
       _openingBotConfig = false;
     }

@@ -41,17 +41,19 @@ class IcoCharacterRepository {
     final json = await _apiClient.getJson<Map<String, Object?>>(
       '$endpoint/1/$fetchLimit',
     );
-    final response = TinygrailResponse<List<IcoCharacterEntry>>.fromJson(
-      json,
-      (value) {
-        final items = TinygrailResponseParser.asObjectList(value, (json) => json);
-        return items
-            ?.where((json) => !strictIdentity ||
-                TinygrailResponseParser.asInt(json['CharacterId']) > 0)
-            .map(IcoCharacterEntry.fromJson)
-            .toList(growable: false);
-      },
-    );
+    final response = TinygrailResponse<List<IcoCharacterEntry>>.fromJson(json, (
+      value,
+    ) {
+      final items = TinygrailResponseParser.asObjectList(value, (json) => json);
+      return items
+          ?.where(
+            (json) =>
+                !strictIdentity ||
+                TinygrailResponseParser.asInt(json['CharacterId']) > 0,
+          )
+          .map(IcoCharacterEntry.fromJson)
+          .toList(growable: false);
+    });
 
     final items = response.value;
     if (!response.isSuccess || items == null) {

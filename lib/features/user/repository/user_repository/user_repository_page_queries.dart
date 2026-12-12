@@ -279,8 +279,12 @@ mixin _UserRepositoryPageQueries {
         final total = item['UserTotal'];
         final amount = item['UserAmount'];
         final capacity = item['Sacrifices'];
-        if (total is! int || total <= 0 || amount is! int || amount < 0 ||
-            capacity is! int || capacity < 0) {
+        if (total is! int ||
+            total <= 0 ||
+            amount is! int ||
+            amount < 0 ||
+            capacity is! int ||
+            capacity < 0) {
           throw const FormatException('本人持股资料不完整');
         }
       }
@@ -333,9 +337,13 @@ mixin _UserRepositoryPageQueries {
     final pages = value?['TotalPages'];
     final total = value?['TotalItems'];
     final remaining = characterIds.toSet();
-    if (json['State'] != 0 || value?['CurrentPage'] != 1 ||
-        value?['ItemsPerPage'] != pageSize || items is! List ||
-        pages is! int || pages < 0 || pages > 1 ||
+    if (json['State'] != 0 ||
+        value?['CurrentPage'] != 1 ||
+        value?['ItemsPerPage'] != pageSize ||
+        items is! List ||
+        pages is! int ||
+        pages < 0 ||
+        pages > 1 ||
         (items.isNotEmpty && pages != 1) ||
         (total is int && total != items.length)) {
       throw const FormatException('精准查询返回不完整');

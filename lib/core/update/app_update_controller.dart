@@ -208,11 +208,13 @@ class AppUpdateController extends ChangeNotifier {
     var githubCheckFailed = false;
 
     try {
-      final githubCheck = _repository.fetchLatestRelease()
+      final githubCheck = _repository
+          .fetchLatestRelease()
           .timeout(_updateCheckTimeout)
           .then<void>((release) {
             if (!_disposed) _latestRelease = release;
-          }).catchError((Object error) {
+          })
+          .catchError((Object error) {
             githubCheckFailed = true;
             // 不沿用上次成功结果声称本次检查已完成
             if (!_disposed) _latestRelease = null;

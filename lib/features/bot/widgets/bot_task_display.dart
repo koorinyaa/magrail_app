@@ -27,10 +27,8 @@ String botTaskDisplayName(BotTask task) {
 /// [charityOnly] 是否为公益账号模式
 String botTaskDescription(BotTask task, {required bool charityOnly}) {
   return switch (task) {
-    BotTask.rewards =>
-      charityOnly ? '领取签到奖励和每周分红' : '领取签到奖励和每周分红\n刮刮乐',
-    BotTask.ico =>
-      charityOnly ? '自动参与 ICO\n紧急抢救或全量参与' : '自动参与 ICO\n指定角色自动注资',
+    BotTask.rewards => charityOnly ? '领取签到奖励和每周分红' : '领取签到奖励和每周分红\n刮刮乐',
+    BotTask.ico => charityOnly ? '自动参与 ICO\n紧急抢救或全量参与' : '自动参与 ICO\n指定角色自动注资',
     BotTask.chaos => '设置消耗圣殿的选择方式',
     BotTask.guidepost => '设置消耗圣殿与目标角色',
     BotTask.fisheye => '设置消耗圣殿与目标角色\n每周六暂停',
@@ -112,12 +110,7 @@ Widget botRecordIconWidget(BotRecord record, {Color? color}) {
   };
   if (magicAsset != null) {
     return ClipOval(
-      child: Image.asset(
-        magicAsset,
-        width: 16,
-        height: 16,
-        fit: BoxFit.cover,
-      ),
+      child: Image.asset(magicAsset, width: 16, height: 16, fit: BoxFit.cover),
     );
   }
   final iconData = switch (task) {
@@ -147,8 +140,9 @@ String botTaskSummary(
     }
     if (settings['bonusState'] == true) {
       final day = settings['bonusDay'] as int? ?? 6;
-      final dayText =
-          day >= 0 && day < botWeekdayLabels.length ? botWeekdayLabels[day] : '';
+      final dayText = day >= 0 && day < botWeekdayLabels.length
+          ? botWeekdayLabels[day]
+          : '';
       parts.add('每周分红 · $dayText');
     }
     if (!charityOnly && settings['scratchState'] == true) {
@@ -214,9 +208,7 @@ String botTaskSummary(
     final blacklist = (settings['blacklist'] as List? ?? const []);
     if (listMode == 'whitelist') {
       parts.add(
-        whitelist.isNotEmpty
-            ? '仅使用白名单 ${whitelist.length} 个圣殿'
-            : '白名单为空，暂不执行',
+        whitelist.isNotEmpty ? '仅使用白名单 ${whitelist.length} 个圣殿' : '白名单为空，暂不执行',
       );
     } else if (blacklist.isNotEmpty) {
       parts.add('排除 ${blacklist.length} 个圣殿');

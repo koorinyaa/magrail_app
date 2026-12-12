@@ -437,7 +437,8 @@ class _BotCollectionProgressDetail extends StatelessWidget {
           : status;
       final safeCount = count > 0 ? count : 1;
       final days = (pending + safeCount - 1) ~/ safeCount;
-      line = '$summary，按每日 $safeCount 次预计至少 ${Formatters.groupedNumber(days)} 天';
+      line =
+          '$summary，按每日 $safeCount 次预计至少 ${Formatters.groupedNumber(days)} 天';
     }
     return Text(
       line,

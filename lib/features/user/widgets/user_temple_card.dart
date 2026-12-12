@@ -99,7 +99,9 @@ class UserTempleCard extends StatelessWidget {
       onCharacterTap: isPreview || onCharacterTap == null
           ? null
           : () => onCharacterTap!(item),
-      onAssetTap: isPreview || onAssetTap == null ? null : () => onAssetTap!(item),
+      onAssetTap: isPreview || onAssetTap == null
+          ? null
+          : () => onAssetTap!(item),
       onLinkTap: isPreview || linkedTemple == null
           ? null
           : () => _openLinkDialog(context),

@@ -49,10 +49,10 @@ String botFormatBigIntCents(BigInt cents) {
   if (fraction == 0) {
     return '$sign₵$grouped';
   }
-  final fractionText = fraction.toString().padLeft(2, '0').replaceFirst(
-    RegExp(r'0+$'),
-    '',
-  );
+  final fractionText = fraction
+      .toString()
+      .padLeft(2, '0')
+      .replaceFirst(RegExp(r'0+$'), '');
   return '$sign₵$grouped.$fractionText';
 }
 
@@ -77,8 +77,8 @@ Color botLogStatusForeground(ColorScheme colors, BotRecordStatus status) {
   final palette = BotPalette(colors);
   return switch (status) {
     BotRecordStatus.succeeded => palette.successForeground,
-    BotRecordStatus.partial || BotRecordStatus.unknown =>
-      palette.warningForeground,
+    BotRecordStatus.partial ||
+    BotRecordStatus.unknown => palette.warningForeground,
     BotRecordStatus.failed => palette.dangerForeground,
     BotRecordStatus.skipped => colors.onSurfaceVariant,
   };

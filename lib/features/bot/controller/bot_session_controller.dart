@@ -47,8 +47,10 @@ class BotSessionController extends ChangeNotifier {
   bool _disposed = false;
 
   /// 当前小圣杯账户的有效或待核验会话
-  BotSession? get session => _state == BotSessionState.valid ||
-      _state == BotSessionState.unknown ? _binding : null;
+  BotSession? get session =>
+      _state == BotSessionState.valid || _state == BotSessionState.unknown
+      ? _binding
+      : null;
 
   /// Bot 核验状态
   BotSessionState get state => _state;
@@ -70,8 +72,10 @@ class BotSessionController extends ChangeNotifier {
   /// [session] 请求发出时捕获的绑定
   bool isCurrent(BotSession session) {
     final generation = _tinygrailGeneration;
-    return !_disposed && identical(session, this.session) &&
-        generation != null && _auth.isSessionGenerationCurrent(generation);
+    return !_disposed &&
+        identical(session, this.session) &&
+        generation != null &&
+        _auth.isSessionGenerationCurrent(generation);
   }
 
   /// 核验当前账户后进入配置，用户入口附带授权确认时提交本机最新凭据
@@ -86,7 +90,8 @@ class BotSessionController extends ChangeNotifier {
       if (generation == null) return;
       _tinygrailGeneration = generation;
       final result = await _users.fetchUserAssets();
-      if (!_current(operation) || !_auth.isSessionGenerationCurrent(generation)) return;
+      if (!_current(operation) || !_auth.isSessionGenerationCurrent(generation))
+        return;
       final profile = result.profile;
       if (profile == null || profile.userId <= 0) {
         throw BotApiException(message: result.message ?? '暂时无法核验小圣杯账户');
@@ -144,17 +149,25 @@ class BotSessionController extends ChangeNotifier {
     final credentials = await _auth.readBotAuthorizationCredentials(generation);
     if (!_current(operation)) return;
     final previous = _binding;
-    final json = await _repository.request('/auth/app/authorize',
-      method: 'POST', session: previous, cancelToken: operation, body: {
+    final json = await _repository.request(
+      '/auth/app/authorize',
+      method: 'POST',
+      session: previous,
+      cancelToken: operation,
+      body: {
         if (credentials.cookie != null) 'cookie': credentials.cookie,
         if (credentials.token != null) 'token': credentials.token,
-      });
+      },
+    );
     if (!_current(operation)) return;
     final token = json['accessToken'];
     final account = json['identity'];
-    if (json['state'] != 'valid' || json['tokenType'] != 'Bearer' ||
-        account is! Map || account['id'] != identity.userId ||
-        token is! String || token.isEmpty) {
+    if (json['state'] != 'valid' ||
+        json['tokenType'] != 'Bearer' ||
+        account is! Map ||
+        account['id'] != identity.userId ||
+        token is! String ||
+        token.isEmpty) {
       throw const BotApiException(message: '托管授权返回的账户或会话无效');
     }
     final binding = BotSession(
@@ -173,8 +186,11 @@ class BotSessionController extends ChangeNotifier {
   /// 为有效会话记录前台使用，同一时间只发送一次活跃请求
   Future<void> recordActivity() async {
     final binding = session;
-    if (_state != BotSessionState.valid || binding == null ||
-        _operation != null || _activityRequest != null || !isCurrent(binding)) {
+    if (_state != BotSessionState.valid ||
+        binding == null ||
+        _operation != null ||
+        _activityRequest != null ||
+        !isCurrent(binding)) {
       return;
     }
     final request = _activityRequest = CancelToken();
@@ -182,9 +198,13 @@ class BotSessionController extends ChangeNotifier {
       // 续期由服务端完成，活跃响应中的授权状态可能早于当前会话状态
       await _sendActivity(request, binding);
     } on BotApiException catch (error) {
-      if (!request.isCancelled && isCurrent(binding) && const {
-        'login-required', 'login-changed', 'login-expired',
-      }.contains(error.reason)) {
+      if (!request.isCancelled &&
+          isCurrent(binding) &&
+          const {
+            'login-required',
+            'login-changed',
+            'login-expired',
+          }.contains(error.reason)) {
         await _recheckActivitySession(request, binding);
       }
     } finally {
@@ -196,8 +216,13 @@ class BotSessionController extends ChangeNotifier {
   Future<void> refresh() => _run((operation) async {
     final binding = _binding;
     if (binding == null) return;
-    final json = await _repository.request('/auth/refresh', method: 'POST',
-      session: binding, body: {}, cancelToken: operation);
+    final json = await _repository.request(
+      '/auth/refresh',
+      method: 'POST',
+      session: binding,
+      body: {},
+      cancelToken: operation,
+    );
     await _applySnapshot(operation, binding, json);
     if (_current(operation) && _state == BotSessionState.valid) {
       await _activity(operation, binding);
@@ -226,8 +251,13 @@ class BotSessionController extends ChangeNotifier {
       }
       if (!_current(operation)) return;
       try {
-        final json = await _repository.request('/auth/revoke', method: 'POST',
-          session: binding, body: {}, cancelToken: operation);
+        final json = await _repository.request(
+          '/auth/revoke',
+          method: 'POST',
+          session: binding,
+          body: {},
+          cancelToken: operation,
+        );
         if (json['state'] != 'anonymous') {
           throw const BotApiException(
             message: '暂时无法确认取消授权结果',
@@ -243,13 +273,16 @@ class BotSessionController extends ChangeNotifier {
       }
       revoked = _current(operation) && _state == BotSessionState.anonymous;
     });
-    return revoked && generation != null && _auth.isSessionGenerationCurrent(generation);
+    return revoked &&
+        generation != null &&
+        _auth.isSessionGenerationCurrent(generation);
   }
 
   /// 按服务与数字账户隔离当前设备的凭据
   ///
   /// [userId] 已核验的小圣杯账户 ID
-  String _key(int userId) => 'magrailbot_session_${BotRepository.baseUrl}_$userId';
+  String _key(int userId) =>
+      'magrailbot_session_${BotRepository.baseUrl}_$userId';
 
   /// 查询会话的实际归属与状态
   ///
@@ -265,21 +298,32 @@ class BotSessionController extends ChangeNotifier {
   /// [request] 用于取消此次查询的标记
   /// [binding] 要查询的设备会话
   Future<Map<String, Object?>> _readSession(
-    CancelToken request, BotSession binding,
-  ) => _repository.request('/auth/session', session: binding, cancelToken: request);
+    CancelToken request,
+    BotSession binding,
+  ) => _repository.request(
+    '/auth/session',
+    session: binding,
+    cancelToken: request,
+  );
 
   /// 查询会话状态，按接口返回的失效结果更新授权状态
   ///
   /// [request] 当前活跃请求的取消标记
   /// [binding] 发起活跃请求时的设备会话
-  Future<void> _recheckActivitySession(CancelToken request, BotSession binding) async {
+  Future<void> _recheckActivitySession(
+    CancelToken request,
+    BotSession binding,
+  ) async {
     try {
       final json = await _readSession(request, binding);
       if (request.isCancelled || !isCurrent(binding)) return;
       final state = json['state'];
       final account = json['identity'];
-      final accountChanged = state == 'valid' &&
-          account is Map && account['id'] is int && account['id'] != binding.userId;
+      final accountChanged =
+          state == 'valid' &&
+          account is Map &&
+          account['id'] is int &&
+          account['id'] != binding.userId;
       if (state == 'anonymous' || state == 'expired' || accountChanged) {
         await _run((operation) => _applySnapshot(operation, binding, json));
       }
@@ -302,17 +346,26 @@ class BotSessionController extends ChangeNotifier {
   /// [request] 用于取消此次请求的标记
   /// [binding] 要续期的设备会话
   Future<Map<String, Object?>> _sendActivity(
-    CancelToken request, BotSession binding,
-  ) => _repository.request('/auth/activity', method: 'POST',
-    session: binding, body: {}, cancelToken: request);
+    CancelToken request,
+    BotSession binding,
+  ) => _repository.request(
+    '/auth/activity',
+    method: 'POST',
+    session: binding,
+    body: {},
+    cancelToken: request,
+  );
 
   /// 校验响应账户再发布会话状态，匿名会话移出安全存储
   ///
   /// [operation] 当前会话操作
   /// [binding] 发出请求时的设备会话
   /// [json] Bot 会话快照
-  Future<void> _applySnapshot(CancelToken operation, BotSession binding,
-      Map<String, Object?> json) async {
+  Future<void> _applySnapshot(
+    CancelToken operation,
+    BotSession binding,
+    Map<String, Object?> json,
+  ) async {
     if (!_current(operation)) return;
     final state = BotSessionState.values.asNameMap()[json['state']];
     final account = json['identity'];
@@ -350,8 +403,11 @@ class BotSessionController extends ChangeNotifier {
       if (!_current(operation)) return;
       _error = error is BotApiException ? error.message : '暂时无法处理托管授权，请重试';
       if ((recoverSessionOnFailure ||
-          (error is BotApiException &&
-              {'login-required', 'login-changed'}.contains(error.reason))) &&
+              (error is BotApiException &&
+                  {
+                    'login-required',
+                    'login-changed',
+                  }.contains(error.reason))) &&
           _binding != null) {
         final previous = _binding!;
         try {
@@ -359,7 +415,8 @@ class BotSessionController extends ChangeNotifier {
         } catch (_) {
           if (_current(operation)) _state = BotSessionState.unknown;
         }
-      } else if (error is BotApiException && error.reason == 'login-expired' &&
+      } else if (error is BotApiException &&
+          error.reason == 'login-expired' &&
           _binding != null) {
         _state = BotSessionState.expired;
       } else if (_binding != null && _state != BotSessionState.expired) {
@@ -376,7 +433,8 @@ class BotSessionController extends ChangeNotifier {
   /// 判断操作当前是否仍有效
   ///
   /// [operation] 异步请求捕获的操作
-  bool _current(CancelToken operation) => !_disposed && identical(operation, _operation);
+  bool _current(CancelToken operation) =>
+      !_disposed && identical(operation, _operation);
 
   /// 取消在途活跃请求及其后续核验
   void _cancelActivity() {

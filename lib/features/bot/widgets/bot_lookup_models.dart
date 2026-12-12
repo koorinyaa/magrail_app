@@ -165,8 +165,7 @@ class BotIcoLookup {
   final DateTime? endTime;
 
   /// 按筹资额与参与人数计算的当前 ICO 等级
-  int get icoLevel =>
-      botComputeIcoLevel(totalCents: totalCents, users: users);
+  int get icoLevel => botComputeIcoLevel(totalCents: totalCents, users: users);
 }
 
 /// 圣殿分页查询结果

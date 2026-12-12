@@ -154,6 +154,7 @@ class _BotGeneralSettingsSheet extends StatefulWidget {
   final BotSession? capturedSession;
   final String? capturedRole;
   final String startTime;
+
   /// 请求页面接受新开始时间的回调
   final BotDraftChange<String> onStartTimeSelected;
 
@@ -165,7 +166,9 @@ class _BotGeneralSettingsSheet extends StatefulWidget {
 
 /// 托管任务通用设置抽屉状态
 class _BotGeneralSettingsSheetState extends State<_BotGeneralSettingsSheet> {
-  static final _timeOptions = List<BotSelectOption<String>>.generate(24, (hour) {
+  static final _timeOptions = List<BotSelectOption<String>>.generate(24, (
+    hour,
+  ) {
     final time = '${hour.toString().padLeft(2, '0')}:00';
     return BotSelectOption(
       value: time,
@@ -256,15 +259,9 @@ class _BotGeneralSettingsSheetState extends State<_BotGeneralSettingsSheet> {
       return;
     }
     if (ok) {
-      AppToast.info(
-        context,
-        text: next ? '已开启自动托管' : '已暂停自动托管',
-      );
+      AppToast.info(context, text: next ? '已开启自动托管' : '已暂停自动托管');
     } else {
-      AppToast.error(
-        context,
-        text: widget.config.message ?? '托管总开关更新失败，请重试',
-      );
+      AppToast.error(context, text: widget.config.message ?? '托管总开关更新失败，请重试');
     }
   }
 
