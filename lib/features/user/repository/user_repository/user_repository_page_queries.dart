@@ -165,13 +165,16 @@ mixin _UserRepositoryPageQueries {
   /// [userId] 用户 ID
   /// [page] 页码
   /// [pageSize] 每页记录数量
+  /// [snapshotId] 续页时沿用的快照 ID，可为空
   Future<TinygrailPage<UserTradeLogApiItem>> fetchUserTradeLogPage({
     required int userId,
     int page = 1,
     int pageSize = 48,
+    int? snapshotId,
   }) async {
     final json = await _apiClient.getJson<Map<String, Object?>>(
       'chara/user/history/$userId/$page/$pageSize',
+      queryParameters: snapshotId == null ? null : {'snapshotId': snapshotId},
     );
 
     return _parsePageResponse(

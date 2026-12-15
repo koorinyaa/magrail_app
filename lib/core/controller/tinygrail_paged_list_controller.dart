@@ -410,6 +410,15 @@ abstract class TinygrailPagedListController<ItemType, RawItemType>
   @protected
   List<ItemType> convertPageItems(List<RawItemType> items);
 
+  /// 根据当前页判断是否还有下一页
+  ///
+  /// [result] 当前页响应
+  /// [page] 当前页码
+  @protected
+  bool resolveHasNextPage(TinygrailPage<RawItemType> result, int page) {
+    return result.items.isNotEmpty && page < result.totalPages;
+  }
+
   /// 是否存在正在执行的分页请求
   bool get _hasActiveRequest {
     return _pagingController.isLoading ||
@@ -487,12 +496,12 @@ abstract class TinygrailPagedListController<ItemType, RawItemType>
 
         _totalItems = result.totalItems;
         batchItems.addAll(convertPageItems(result.items));
-        _syncPageCursor(
-          requestedPage: nextPage,
-          currentPage: result.currentPage,
-          totalPages: result.totalPages,
-          rawItemCount: result.items.length,
-        );
+        // 接口页码异常回退时至少按请求页推进，避免空展示页扫描卡住
+        final resolvedPage = result.currentPage > nextPage
+            ? result.currentPage
+            : nextPage;
+        _nextPage = resolvedPage + 1;
+        _canLoadMore = resolveHasNextPage(result, resolvedPage);
         nextPage = _nextPage;
         // 原始条目过滤后可能无展示内容，需要按页面配置继续寻找下一页
       } while (batchItems.isEmpty &&
@@ -544,26 +553,6 @@ abstract class TinygrailPagedListController<ItemType, RawItemType>
       hasNextPage: false,
     );
     _notifySafely();
-  }
-
-  /// 同步分页游标
-  ///
-  /// [requestedPage] 请求页码
-  /// [currentPage] 接口返回页码
-  /// [totalPages] 接口返回总页数
-  /// [rawItemCount] 接口返回原始条目数量
-  void _syncPageCursor({
-    required int requestedPage,
-    required int currentPage,
-    required int totalPages,
-    required int rawItemCount,
-  }) {
-    // 接口页码异常回退时至少按请求页推进，避免空展示页扫描卡住
-    final resolvedPage = currentPage > requestedPage
-        ? currentPage
-        : requestedPage;
-    _nextPage = resolvedPage + 1;
-    _canLoadMore = rawItemCount > 0 && resolvedPage < totalPages;
   }
 
   /// 包装分页错误
