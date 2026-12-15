@@ -152,7 +152,7 @@ class _AboutPageState extends State<_AboutPage> {
                             if (installedVersion != null)
                               Text(
                                 '基础包 $installedVersion'
-                                '${patch == null ? '' : ' · 补丁 $patch'}',
+                                '${patch == null ? '' : ' ($patch)'}',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   color: colorScheme.onSurfaceVariant,
