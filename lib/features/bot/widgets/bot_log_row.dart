@@ -82,7 +82,10 @@ class _BotLogRowState extends State<BotLogRow> {
     final colorScheme = Theme.of(context).colorScheme;
     final record = widget.record;
     final result = record.result;
-    final pendingDuel = result is BotDuelResult && result.pending;
+    final pendingDuel =
+        record.status == BotRecordStatus.unknown &&
+        result is BotDuelResult &&
+        result.pending;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -155,6 +158,7 @@ class _BotLogRowState extends State<BotLogRow> {
       return BotDuelLogSection(
         record: record,
         result: result,
+        fallback: _fallbackTaskMessage(record),
         expanded: _expanded,
         onToggleExpanded: _toggleExpanded,
         buildCharacter: _buildLogCharacter,

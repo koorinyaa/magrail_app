@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:magrail_app/features/bot/model/bot_records.dart';
 
 import 'bot_log_parts.dart';
+import 'bot_primitives.dart';
 import 'bot_ui_tokens.dart';
+
+/// 对战尚有进度待核对时显示的说明
+const _pendingMessage = '圣殿对战尚未结束，稍后继续核对';
 
 /// 展示圣殿对战日志的执行进度、对局和结算
 class BotDuelLogSection extends StatelessWidget {
@@ -11,6 +15,7 @@ class BotDuelLogSection extends StatelessWidget {
   /// [key] Flutter 组件标识
   /// [record] 单条托管记录
   /// [result] 对战结果
+  /// [fallback] 缺少对战明细和原因时使用的任务摘要
   /// [expanded] 是否展开明细
   /// [onToggleExpanded] 切换明细的回调
   /// [buildCharacter] 奖励角色条目的构建方法
@@ -18,6 +23,7 @@ class BotDuelLogSection extends StatelessWidget {
     super.key,
     required this.record,
     required this.result,
+    required this.fallback,
     required this.expanded,
     required this.onToggleExpanded,
     required this.buildCharacter,
@@ -28,6 +34,9 @@ class BotDuelLogSection extends StatelessWidget {
 
   /// 对战结果
   final BotDuelResult result;
+
+  /// 缺少对战明细和原因时使用的任务摘要
+  final String fallback;
 
   /// 是否展开明细
   final bool expanded;
@@ -53,28 +62,20 @@ class BotDuelLogSection extends StatelessWidget {
         .map((event) => event.trim())
         .where((event) => event.isNotEmpty)
         .toList();
-    final held = tickets.fold(0, (total, ticket) => total + ticket.held);
     final issue = botLogIssue(record);
-    final progress = issue.isNotEmpty
-        ? issue
-        : result.pending
-        ? '圣殿对战尚未结束，稍后继续核对'
-        : tickets.isEmpty && events.isNotEmpty
-        ? events.first
-        : _outcome();
-    final summary = [
-      if (tickets.isNotEmpty) '本轮有 ${tickets.length} 张对战票',
-      if (rewards.isNotEmpty)
-        '获得 ${rewards.length} 个角色的股份'
-      else if (held > 0)
-        '保留 ${botFormatExactInt(held)} 股',
-      if (tickets.any((ticket) => _hasAmount(ticket.refund))) '已退款',
-      if (progress.isNotEmpty) progress,
-    ].join('，');
+    final summary = _summary(
+      rewardCount: rewards.length,
+      issue: issue,
+      firstEvent: events.firstOrNull,
+    );
+    final pendingInSummary = tickets.isEmpty && issue.isEmpty && events.isEmpty;
+    final detailEvents = tickets.isEmpty && issue.isEmpty && events.length == 1
+        ? const <String>[]
+        : events;
     final detailCount =
         tickets.length +
         rewards.length +
-        events.length +
+        detailEvents.length +
         record.failures.length;
     final detailStyle = TextStyle(
       color: colors.onSurfaceVariant,
@@ -85,6 +86,11 @@ class BotDuelLogSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(summary, style: detailStyle.copyWith(fontSize: 13, height: 1.45)),
+        if (result.pending && !pendingInSummary)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(_pendingMessage, style: detailStyle),
+          ),
         if (detailCount > 0)
           BotLogDetailDisclosure(
             count: detailCount,
@@ -103,7 +109,7 @@ class BotDuelLogSection extends StatelessWidget {
                           reward: reward,
                           buildCharacter: buildCharacter,
                         ),
-                      for (final event in events)
+                      for (final event in detailEvents)
                         Text(event, style: detailStyle),
                       if (record.failures.isNotEmpty)
                         BotLogFailureList(failures: record.failures),
@@ -120,17 +126,82 @@ class BotDuelLogSection extends StatelessWidget {
     );
   }
 
-  /// 返回当前对战的结束说明
-  String _outcome() {
+  /// 汇总购票、接手对局和已确认奖励
+  ///
+  /// [rewardCount] 获得股份的角色数
+  /// [issue] 首条失败原因或诊断说明
+  /// [firstEvent] 首条非空执行说明，可为空
+  String _summary({
+    required int rewardCount,
+    required String issue,
+    required String? firstEvent,
+  }) {
+    final tickets = result.tickets;
+    if (tickets.isEmpty) {
+      if (issue.isNotEmpty) return issue;
+      if (firstEvent != null) return firstEvent;
+      return result.pending ? _pendingMessage : (_outcome() ?? fallback);
+    }
+
+    final parts = <String>[];
+    if (tickets.length == 1) {
+      final ticket = tickets.single;
+      final action = ticket.purchased ? '购票' : '接手已有对局';
+      parts.add(ticket.units > 0 ? '$action ${ticket.units} 份' : action);
+    } else {
+      var takeoverUnits = 0;
+      var purchasedUnits = 0;
+      for (final ticket in tickets) {
+        if (ticket.purchased) {
+          purchasedUnits += ticket.units;
+        } else {
+          takeoverUnits += ticket.units;
+        }
+      }
+      parts.add(
+        takeoverUnits > 0 && purchasedUnits > 0
+            ? '接手 $takeoverUnits 份、购票 $purchasedUnits 份'
+            : '共处理 ${tickets.length} 张对战票',
+      );
+    }
+
+    final held = tickets.fold(0, (total, ticket) => total + ticket.held);
+    if (rewardCount > 0) {
+      parts.add('获得 $rewardCount 个角色的股份');
+    } else if (held > 0) {
+      parts.add('保留 ${botFormatExactInt(held)} 股');
+    } else if (tickets.any(
+      (ticket) => ticket.status == 'refunded' || _hasAmount(ticket.refund),
+    )) {
+      parts.add('已退款');
+    }
+
+    final allFinished = tickets.every(
+      (ticket) => switch (ticket.status) {
+        'claimed' || 'succeeded' || 'refunded' => true,
+        _ => false,
+      },
+    );
+    if (issue.isNotEmpty) {
+      parts.add(issue);
+    } else if (!allFinished) {
+      final explanation = firstEvent ?? (result.pending ? null : _outcome());
+      if (explanation != null) parts.add(explanation);
+    }
+    return parts.join('，');
+  }
+
+  /// 返回对战专用的结束说明，无对应原因时返回空值
+  String? _outcome() {
     return switch (record.reason) {
       'unavailable' => '当前暂无可参与的对战或剩余额度',
       'not_sent' => '未执行，请检查授权和任务设置',
-      'unconfirmed' => '对战结果暂无法确认',
-      'expired' => '已过当日执行时间',
+      'unconfirmed' => '对战结果暂无法确认，已停止后续操作',
+      'expired' => '已过当日执行时间，未补打',
       'settings_changed' => '托管设置已更改，原安排已取消',
       'interrupted' => '本轮对战未全部完成',
       'rejected' => '对战未完成',
-      _ => record.status?.label ?? '',
+      _ => null,
     };
   }
 
@@ -144,17 +215,32 @@ class BotDuelLogSection extends StatelessWidget {
     TextStyle style,
     BotPalette palette,
   ) {
-    final action = ticket.purchased ? '新购对战票' : '对战票';
+    final action = ticket.purchased ? '新购票' : '接手对局';
     final title = ticket.units > 0 ? '$action ${ticket.units} 份' : action;
-    final status = switch (ticket.status) {
-      'claimed' => '已领奖',
-      'refunded' => '已退款',
-      'playing' => '进行中',
-      'retry' => '待再战',
-      'pending' => '待处理',
-      'skipped' => '未处理',
-      _ => '结果未知',
+    final hero = ticket.heroName.trim();
+    final (status, tone) = switch (ticket.status) {
+      'claimed' => ('已领奖', BotChipTone.success),
+      'succeeded' => ('已完成', BotChipTone.success),
+      'refunded' => ('已退款', BotChipTone.neutral),
+      'playing' => ('进行中', BotChipTone.warning),
+      'retry' => ('待再战', BotChipTone.warning),
+      'pending' => ('待处理', BotChipTone.warning),
+      'unknown' => ('结果未知', BotChipTone.warning),
+      'failed' => ('未完成', BotChipTone.danger),
+      'skipped' => ('未处理', BotChipTone.neutral),
+      _ => (ticket.status.trim(), BotChipTone.neutral),
     };
+    final matches = ticket.matches
+        .map(_matchText)
+        .where((match) => match.isNotEmpty)
+        .toList();
+    final details = [
+      if (matches.length == 1)
+        '对局 ${matches.single}'
+      else if (matches.isNotEmpty)
+        '对局 ${matches.length} 场（${matches.join(' / ')}）',
+      if (ticket.held > 0) '保留 ${botFormatExactInt(ticket.held)} 股',
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -162,14 +248,15 @@ class BotDuelLogSection extends StatelessWidget {
           spacing: 8,
           runSpacing: 4,
           children: [
-            Text('$title · $status', style: style),
-            if (ticket.heroName.trim().isNotEmpty)
-              Text('主将 ${ticket.heroName}', style: style),
+            Text(
+              title,
+              style: style.copyWith(color: palette.colorScheme.onSurface),
+            ),
+            if (hero.isNotEmpty) Text('· 主将 $hero', style: style),
+            if (status.isNotEmpty) BotStatusChip(label: status, tone: tone),
             if (_hasAmount(ticket.fee))
               Text(
-                ticket.purchased
-                    ? '购票花费 ₵${botFormatDecimalAmount(ticket.fee)}'
-                    : '票价参考 ₵${botFormatDecimalAmount(ticket.fee)}',
+                '票价 ₵${botFormatDecimalAmount(ticket.fee)}',
                 style: ticket.purchased
                     ? style.copyWith(color: palette.warningForeground)
                     : style,
@@ -179,30 +266,36 @@ class BotDuelLogSection extends StatelessWidget {
                 '退款 ₵${botFormatDecimalAmount(ticket.refund)}',
                 style: style.copyWith(color: palette.successForeground),
               ),
-            if (ticket.held > 0)
-              Text('保留 ${botFormatExactInt(ticket.held)} 股', style: style),
           ],
         ),
-        for (var index = 0; index < ticket.matches.length; index += 1)
-          Text(
-            '第 ${index + 1} 局 · ${_matchText(ticket.matches[index])}',
-            style: style,
+        if (details.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(details.join(' · '), style: style),
           ),
       ],
     );
   }
 
-  /// 根据服务端记录显示回合数与胜负
+  /// 根据服务端记录显示回合数和对局结果
   ///
   /// [match] 单局结果
   String _matchText(BotDuelMatch match) {
     final outcome = switch (match.outcome) {
-      'won' => '胜',
-      'lost' => '负',
-      'draw' => '平',
-      _ => '结果未知',
+      'won' || 'win' => '胜',
+      'lost' || 'lose' => '负',
+      'draw' || 'tie' => '平',
+      'pending' => '待领奖',
+      'retry' => '再战',
+      'claimed' => '已领奖',
+      'aborted' => '中断',
+      'unknown' => '未知',
+      _ => match.outcome.trim(),
     };
-    return match.rounds > 0 ? '${match.rounds} 回合 · $outcome' : outcome;
+    if (match.rounds == 0) return outcome;
+    return outcome.isEmpty
+        ? '${match.rounds} 回合'
+        : '${match.rounds} 回合·$outcome';
   }
 
   /// 判断记录是否提供大于零的金额

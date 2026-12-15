@@ -46,6 +46,21 @@ class BotRewardsTaskForm extends StatelessWidget {
     return BotSettingGroup(
       title: '签到与奖励选项',
       children: [
+        if (!charityOnly) ...[
+          BotSettingSwitchRow(
+            label: '圣殿对战',
+            description: '按当日可用额度一次购票，使用默认主将自动对战并保留全部奖励。',
+            value: scratchState,
+            onChanged: (value) => onPatch({'scratchState': value}),
+          ),
+          if (scratchState)
+            BotSettingSwitchRow(
+              label: '接手已有对局',
+              description: '自动完成已有对局，包括免费练习和主动挑战，并领取有奖对局的奖励。',
+              value: draft['scratchTakeover'] == true,
+              onChanged: (value) => onPatch({'scratchTakeover': value}),
+            ),
+        ],
         BotSettingSwitchRow(
           label: '领取签到奖励',
           value: dailyState,
@@ -66,21 +81,6 @@ class BotRewardsTaskForm extends StatelessWidget {
             ],
             onChanged: (value) => onPatch({'bonusDay': value}),
           ),
-        if (!charityOnly) ...[
-          BotSettingSwitchRow(
-            label: '圣殿对战',
-            description: '按当日可用额度一次购票，使用默认主将自动对战并保留全部奖励。',
-            value: scratchState,
-            onChanged: (value) => onPatch({'scratchState': value}),
-          ),
-          if (scratchState)
-            BotSettingSwitchRow(
-              label: '接手已有对局',
-              description: '自动完成已有对局，包括免费练习和主动挑战，并领取有奖对局的奖励。',
-              value: draft['scratchTakeover'] == true,
-              onChanged: (value) => onPatch({'scratchTakeover': value}),
-            ),
-        ],
       ],
     );
   }
