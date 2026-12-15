@@ -68,7 +68,7 @@ class BotMagicLogSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final palette = BotPalette(colorScheme);
-    final failureMessage = botFirstFailureMessage(record.failures);
+    final failureMessage = botLogIssue(record);
     final summaryTail = failureMessage.isNotEmpty
         ? '，$failureMessage'
         : (result.completedCount < result.requestedCount
@@ -167,7 +167,7 @@ class BotMagicLogSection extends StatelessWidget {
           ),
         ),
       for (final reward in combinedRewards)
-        _CharacterRewardLine(reward: reward, buildCharacter: buildCharacter),
+        BotLogRewardLine(reward: reward, buildCharacter: buildCharacter),
       for (final target in pendingTargets.values)
         SizedBox(
           width: double.infinity,
@@ -329,7 +329,7 @@ class BotScratchLogSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final palette = BotPalette(colorScheme);
-    final failureMessage = botFirstFailureMessage(record.failures);
+    final failureMessage = botLogIssue(record);
     final combinedRewards = combineBotRecordRewards(result.rewards);
     final detailCount = combinedRewards.length + record.failures.length;
     final partialRewardNotice =
@@ -389,7 +389,7 @@ class BotScratchLogSection extends StatelessWidget {
                 for (var i = 0; i < combinedRewards.length; i += 1) ...[
                   if (i > 0)
                     Divider(height: 12, thickness: 1, color: palette.border),
-                  _CharacterRewardLine(
+                  BotLogRewardLine(
                     reward: combinedRewards[i],
                     buildCharacter: buildCharacter,
                   ),
@@ -414,54 +414,6 @@ class BotScratchLogSection extends StatelessWidget {
           ),
         ],
       ],
-    );
-  }
-}
-
-/// 单条合并后的角色股份奖励行，超长股数自动换行不溢出
-class _CharacterRewardLine extends StatelessWidget {
-  /// 创建角色股份奖励行
-  ///
-  /// [reward] 合并后的单角色股份奖励
-  /// [buildCharacter] 日志角色构建器
-  const _CharacterRewardLine({
-    required this.reward,
-    required this.buildCharacter,
-  });
-
-  /// 合并后的单角色股份奖励
-  final BotCombinedReward reward;
-
-  /// 日志角色构建器
-  final BotLogCharacterBuilder buildCharacter;
-
-  /// 构建角色股份奖励行
-  ///
-  /// [context] 当前组件树上下文
-  @override
-  Widget build(BuildContext context) {
-    final palette = BotPalette(Theme.of(context).colorScheme);
-
-    return SizedBox(
-      width: double.infinity,
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 4,
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          buildCharacter(reward.character),
-          Text(
-            '获得 ${botFormatIntegerString(reward.amount)} 股',
-            style: TextStyle(
-              color: palette.successForeground,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

@@ -9,6 +9,7 @@ class BotIcoLogSection extends StatelessWidget {
   /// 创建 ICO 注资日志摘要及明细区
   ///
   /// [key] Flutter 组件标识
+  /// [record] 单条托管记录
   /// [result] ICO 订单结果
   /// [fallback] 无订单明细时的兜底摘要
   /// [expanded] 明细是否已展开
@@ -16,12 +17,16 @@ class BotIcoLogSection extends StatelessWidget {
   /// [buildCharacter] 日志角色构建器
   const BotIcoLogSection({
     super.key,
+    required this.record,
     required this.result,
     required this.fallback,
     required this.expanded,
     required this.onToggleExpanded,
     required this.buildCharacter,
   });
+
+  /// 单条托管记录
+  final BotRecord record;
 
   /// ICO 订单结果
   final BotOrderResult result;
@@ -46,14 +51,33 @@ class BotIcoLogSection extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final palette = BotPalette(colorScheme);
     final orders = result.orders;
+    final issue = botLogIssue(
+      record,
+      operationMessages: [
+        for (final order in orders)
+          if (order.status != BotRecordStatus.succeeded &&
+              order.status != BotRecordStatus.skipped)
+            order.message,
+        if (result.diagnostic case final diagnostic?) diagnostic.message,
+      ],
+    );
     if (orders.isEmpty) {
-      return Text(
-        fallback,
-        style: TextStyle(
-          color: colorScheme.onSurfaceVariant,
-          fontSize: 13,
-          height: 1.45,
-        ),
+      return Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          if (result.diagnostic?.character case final character?)
+            buildCharacter(character),
+          Text(
+            issue.isEmpty ? fallback : issue,
+            style: TextStyle(
+              color: colorScheme.onSurfaceVariant,
+              fontSize: 13,
+              height: 1.45,
+            ),
+          ),
+        ],
       );
     }
 
@@ -99,8 +123,8 @@ class BotIcoLogSection extends StatelessWidget {
 
     final singleFailureInSummary =
         orders.length == 1 &&
-        orders.first.status != BotRecordStatus.succeeded &&
-        orders.first.message.isNotEmpty;
+        orders.first.message.trim().isNotEmpty &&
+        orders.first.message.trim() == issue;
     final formattedTotal = botFormatBigIntCents(confirmedCents);
 
     String summary;
@@ -118,8 +142,8 @@ class BotIcoLogSection extends StatelessWidget {
           '已完成 $succeeded／${orders.length} 笔注资，已投入 $formattedTotal${tail.isEmpty ? '' : '，${tail.join('，')}'}';
     } else if (orders.length == 1) {
       final only = orders.first;
-      summary = only.message.isNotEmpty
-          ? only.message
+      summary = issue.isNotEmpty
+          ? issue
           : (only.status == BotRecordStatus.failed ? '注资未完成' : '注资结果暂无法确认');
     } else {
       final tail = <String>[
@@ -130,6 +154,7 @@ class BotIcoLogSection extends StatelessWidget {
       summary =
           '0／${orders.length} 笔注资完成${tail.isEmpty ? '' : '，${tail.join('，')}'}';
     }
+    if (orders.length > 1 && issue.isNotEmpty) summary = '$summary，$issue';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

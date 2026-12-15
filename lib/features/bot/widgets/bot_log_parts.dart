@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
+import 'package:magrail_app/core/widgets/character_avatar.dart';
+import 'package:magrail_app/features/bot/controller/bot_records_controller.dart';
 import 'package:magrail_app/features/bot/model/bot_records.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 import 'bot_primitives.dart';
 import 'bot_ui_tokens.dart';
@@ -11,6 +14,75 @@ import 'bot_ui_tokens.dart';
 /// [isTemple] 是否显示当前账户的圣殿封面
 typedef BotLogCharacterBuilder =
     Widget Function(BotRecordCharacter character, {bool isTemple});
+
+/// 在日志角色条目显示时读取头像
+class BotLogCharacterAvatar extends StatefulWidget {
+  /// 创建日志角色头像
+  ///
+  /// [key] Flutter 组件标识
+  /// [controller] 提供当前日志会话的头像查询和缓存
+  /// [characterId] 日志中的角色 ID
+  const BotLogCharacterAvatar({
+    super.key,
+    required this.controller,
+    required this.characterId,
+  });
+
+  /// 当前日志会话的头像查询和缓存
+  final BotRecordsController controller;
+
+  /// 日志中的角色 ID
+  final String characterId;
+
+  /// 创建头像加载状态
+  @override
+  State<BotLogCharacterAvatar> createState() => _BotLogCharacterAvatarState();
+}
+
+/// 请求当前条目的角色头像
+class _BotLogCharacterAvatarState extends State<BotLogCharacterAvatar> {
+  /// 条目首次显示时读取头像
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.requestAvatar(widget.characterId);
+  }
+
+  /// 条目换用其他角色或会话时读取对应头像
+  ///
+  /// [oldWidget] 更新前的角色条目
+  @override
+  void didUpdateWidget(covariant BotLogCharacterAvatar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.characterId != oldWidget.characterId ||
+        widget.controller != oldWidget.controller) {
+      widget.controller.requestAvatar(widget.characterId);
+    }
+  }
+
+  /// 构建角色头像或加载占位
+  ///
+  /// [context] 当前组件树上下文
+  @override
+  Widget build(BuildContext context) {
+    final controller = widget.controller;
+    final id = widget.characterId;
+    if (controller.isAvatarLoading(id)) {
+      return Skeletonizer.zone(
+        child: Bone(
+          width: 22,
+          height: 22,
+          borderRadius: BorderRadius.circular(11),
+        ),
+      );
+    }
+    return CharacterAvatar(
+      imageUrl: controller.avatarFor(id),
+      size: 22,
+      borderRadius: 11,
+    );
+  }
+}
 
 /// 合并后的单角色确认股份奖励
 typedef BotCombinedReward = ({BotRecordCharacter character, String amount});
@@ -100,6 +172,71 @@ String botFirstFailureMessage(Map<int, String> failures) {
     }
   }
   return '';
+}
+
+/// 取得日志摘要中可展示的业务原因
+///
+/// [record] 单条托管记录
+/// [operationMessages] 失败操作返回的业务说明
+String botLogIssue(
+  BotRecord record, {
+  Iterable<String> operationMessages = const [],
+}) {
+  final failure = botFirstFailureMessage(record.failures);
+  if (failure.isNotEmpty) return failure;
+  for (final message in operationMessages) {
+    final text = message.trim();
+    if (text.isNotEmpty) return text;
+  }
+  return record.diagnostic?.message.trim() ?? '';
+}
+
+/// 展示角色及该角色获得的股份
+class BotLogRewardLine extends StatelessWidget {
+  /// 创建股份奖励明细
+  ///
+  /// [reward] 角色及其取得的股份
+  /// [buildCharacter] 日志角色构建器
+  const BotLogRewardLine({
+    super.key,
+    required this.reward,
+    required this.buildCharacter,
+  });
+
+  /// 角色及其取得的股份
+  final BotCombinedReward reward;
+
+  /// 日志角色构建器
+  final BotLogCharacterBuilder buildCharacter;
+
+  /// 构建股份奖励明细
+  ///
+  /// [context] 当前组件树上下文
+  @override
+  Widget build(BuildContext context) {
+    final palette = BotPalette(Theme.of(context).colorScheme);
+    return SizedBox(
+      width: double.infinity,
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          buildCharacter(reward.character),
+          Text(
+            '获得 ${botFormatIntegerString(reward.amount)} 股',
+            style: TextStyle(
+              color: palette.successForeground,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// 可折叠的结构化日志明细面板

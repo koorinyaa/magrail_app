@@ -317,6 +317,7 @@ class BotIcoSummaryChip extends StatelessWidget {
     final info = lookup.cachedIcoTarget(icoId);
     final (badge, tone) = switch (info?.status) {
       BotIcoTargetStatus.ended => ('已结束', BotChipTone.neutral),
+      BotIcoTargetStatus.pendingReview => ('待核对', BotChipTone.warning),
       BotIcoTargetStatus.unavailable => ('状态暂不可查', BotChipTone.warning),
       _ => (null, BotChipTone.neutral),
     };

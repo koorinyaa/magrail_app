@@ -113,7 +113,7 @@ BotCardPreloadPlan buildBotCardPreloadPlan(
               .whereType<Map<String, Object?>>()
               .take(previewLimit)) {
         icoTargets.add(item);
-        icoKeys.add('${item['icoId']}:${item['characterId']}');
+        icoKeys.add('${item['icoId']}:${item['characterId']}:${item['endAt']}');
       }
     }
   }
@@ -226,8 +226,7 @@ bool isBotTaskSaved({
         (cur['bonusState'] != true || cur['bonusDay'] == saved['bonusDay']) &&
         (charityOnly ||
             cur['scratchState'] != true ||
-            (saved['scratchCount'] != null &&
-                cur['scratchCount'] == saved['scratchCount']));
+            cur['scratchTakeover'] == saved['scratchTakeover']);
   }
   if (!baseline.includes(task)) {
     return false;
@@ -250,12 +249,6 @@ Map<String, Object?> buildBotInitialTaskSettings(
     return task.initialSettings();
   }
   final current = draft.settingsFor(BotTask.rewards);
-  return {
-    ...current,
-    if (charityOnly) ...{
-      'scratchState': false,
-      'scratchCount': null,
-    } else
-      'scratchCount': current['scratchCount'] ?? 3,
-  };
+  if (charityOnly) current['scratchState'] = false;
+  return current;
 }

@@ -27,7 +27,7 @@ String botTaskDisplayName(BotTask task) {
 /// [charityOnly] 是否为公益账号模式
 String botTaskDescription(BotTask task, {required bool charityOnly}) {
   return switch (task) {
-    BotTask.rewards => charityOnly ? '领取签到奖励和每周分红' : '领取签到奖励和每周分红\n刮刮乐',
+    BotTask.rewards => charityOnly ? '领取签到奖励和每周分红' : '领取签到奖励和每周分红\n圣殿对战',
     BotTask.ico => charityOnly ? '自动参与 ICO\n紧急抢救或全量参与' : '自动参与 ICO\n指定角色自动注资',
     BotTask.chaos => '设置消耗圣殿的选择方式',
     BotTask.guidepost => '设置消耗圣殿与目标角色',
@@ -146,8 +146,7 @@ String botTaskSummary(
       parts.add('每周分红 · $dayText');
     }
     if (!charityOnly && settings['scratchState'] == true) {
-      final count = settings['scratchCount'] as int?;
-      parts.add(count == null ? '刮刮乐 · 待确认购买次数' : '刮刮乐 · 每日 $count 次');
+      parts.add(settings['scratchTakeover'] == true ? '圣殿对战 · 接手已有对局' : '圣殿对战');
     }
     return parts.join('\n');
   }

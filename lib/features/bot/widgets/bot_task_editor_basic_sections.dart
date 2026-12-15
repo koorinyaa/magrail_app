@@ -9,7 +9,7 @@ import 'bot_sheet_scaffold.dart';
 import 'bot_task_editor_summary_boxes.dart';
 import 'bot_ui_tokens.dart';
 
-/// 签到、每周分红与环保刮刮乐任务编辑表单
+/// 签到、每周分红与圣殿对战的设置表单
 class BotRewardsTaskForm extends StatelessWidget {
   /// 创建签到与奖励表单
   ///
@@ -42,7 +42,6 @@ class BotRewardsTaskForm extends StatelessWidget {
     final bonusState = draft['bonusState'] == true;
     final bonusDay = draft['bonusDay'] as int? ?? 6;
     final scratchState = draft['scratchState'] == true;
-    final scratchCount = draft['scratchCount'] as int?;
 
     return BotSettingGroup(
       title: '签到与奖励选项',
@@ -67,22 +66,21 @@ class BotRewardsTaskForm extends StatelessWidget {
             ],
             onChanged: (value) => onPatch({'bonusDay': value}),
           ),
-        if (!charityOnly)
-          BotSettingSelectRow<int>(
-            label: '环保刮刮乐',
-            description: '每次 ₵1,000，遇到失败或结果未知时停止当天后续购买',
-            value: scratchState ? scratchCount : 0,
-            options: const [
-              BotSelectOption(value: 0, label: '关闭'),
-              BotSelectOption(value: 1, label: '每日 1 次'),
-              BotSelectOption(value: 2, label: '每日 2 次'),
-              BotSelectOption(value: 3, label: '每日 3 次'),
-            ],
-            onChanged: (value) => onPatch({
-              'scratchState': value != 0,
-              'scratchCount': value == 0 ? scratchCount : value,
-            }),
+        if (!charityOnly) ...[
+          BotSettingSwitchRow(
+            label: '圣殿对战',
+            description: '按当日可用额度一次购票，使用默认主将自动对战并保留全部奖励。',
+            value: scratchState,
+            onChanged: (value) => onPatch({'scratchState': value}),
           ),
+          if (scratchState)
+            BotSettingSwitchRow(
+              label: '接手已有对局',
+              description: '自动完成已有对局，包括免费练习和主动挑战，并领取有奖对局的奖励。',
+              value: draft['scratchTakeover'] == true,
+              onChanged: (value) => onPatch({'scratchTakeover': value}),
+            ),
+        ],
       ],
     );
   }

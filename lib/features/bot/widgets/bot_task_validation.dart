@@ -16,18 +16,13 @@ String? botTaskValidationError(
     case BotTask.rewards:
       final daily = settings['dailyState'] == true;
       final bonus = settings['bonusState'] == true;
-      final scratch = !charityOnly && settings['scratchState'] == true;
-      if (!daily && !bonus && !scratch) {
+      final duel = !charityOnly && settings['scratchState'] == true;
+      if (!daily && !bonus && !duel) {
         return '请至少选择一项托管内容';
       }
       final bonusDay = settings['bonusDay'];
       if (bonus && (bonusDay is! int || bonusDay < 0 || bonusDay > 6)) {
         return '请选择领取时间';
-      }
-      final scratchCount = settings['scratchCount'];
-      if (scratch &&
-          (scratchCount is! int || scratchCount < 1 || scratchCount > 3)) {
-        return '请选择每日购买次数';
       }
       return null;
     case BotTask.ico:

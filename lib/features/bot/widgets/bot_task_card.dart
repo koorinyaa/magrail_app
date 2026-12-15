@@ -15,7 +15,6 @@ class BotTaskCard extends StatelessWidget {
   /// [settings] 当前草稿中该任务的设置字典
   /// [configured] 当前草稿是否与已保存基线一致
   /// [needsCompletion] 当前修改是否缺少保存所需的有效设置
-  /// [needsConfirmation] 刮刮乐是否处于待确认次数状态
   /// [charityOnly] 是否为公益账号模式
   /// [disabled] 是否禁用编辑操作
   /// [lookup] 小圣杯查询服务
@@ -29,7 +28,6 @@ class BotTaskCard extends StatelessWidget {
     required this.settings,
     required this.configured,
     required this.needsCompletion,
-    required this.needsConfirmation,
     required this.charityOnly,
     required this.disabled,
     required this.lookup,
@@ -50,9 +48,6 @@ class BotTaskCard extends StatelessWidget {
 
   /// 当前修改是否缺少保存所需的有效设置
   final bool needsCompletion;
-
-  /// 刮刮乐是否处于待确认次数状态
-  final bool needsConfirmation;
 
   /// 是否为公益账号模式
   final bool charityOnly;
@@ -92,17 +87,12 @@ class BotTaskCard extends StatelessWidget {
       includeTemple: manualTemples.isEmpty,
       charityOnly: charityOnly,
     );
-    final statusLabel = switch ((
-      needsCompletion,
-      needsConfirmation,
-      configured,
-    )) {
-      (true, _, _) => '待补齐',
-      (_, true, _) => '待确认',
-      (_, _, true) => '已配置',
+    final statusLabel = switch ((needsCompletion, configured)) {
+      (true, _) => '待补齐',
+      (_, true) => '已配置',
       _ => '待保存',
     };
-    final statusTone = needsCompletion || needsConfirmation || !configured
+    final statusTone = needsCompletion || !configured
         ? BotChipTone.warning
         : BotChipTone.success;
 
@@ -421,6 +411,7 @@ class BotTaskCard extends StatelessWidget {
     final info = lookup.cachedIcoTarget(icoId);
     final (badge, tone) = switch (info?.status) {
       BotIcoTargetStatus.ended => ('已结束', BotChipTone.neutral),
+      BotIcoTargetStatus.pendingReview => ('待核对', BotChipTone.warning),
       BotIcoTargetStatus.unavailable => ('状态暂不可查', BotChipTone.warning),
       _ => (null, BotChipTone.neutral),
     };

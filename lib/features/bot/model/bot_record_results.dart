@@ -15,14 +15,16 @@ sealed class BotRecordResult {
     return switch (data['type']) {
       'reward' => BotRewardResult._(
         _text(data['text']),
-        _rewardAmount(data['amount']),
+        data['amount'] == null ? null : _amountText(data['amount']),
       ),
       'scratch' || 'magic' => BotUseResult._fromJson(data),
+      'duel' => BotDuelResult._fromJson(data),
       'ico' => BotOrderResult._(
         'ico',
         _objects(
           data['orders'],
         ).map(BotOrderRecord._ico).toList(growable: false),
+        diagnostic: _icoDiagnostic(data['diagnostic']),
       ),
       'buildTemple' => BotOrderResult._(
         'buildTemple',
@@ -41,12 +43,13 @@ sealed class BotRecordResult {
   }
 }
 
-/// 校验非负奖励金额，保留原始金额文本
+/// 读取非负金额，保留原始金额文本
 ///
-/// [value] 已核实的金额文本，空值表示只保留奖励说明
-String? _rewardAmount(Object? value) {
-  if (value == null) return null;
+/// [value] 接口返回的金额文本
+/// [allowEmpty] 是否允许用空字符串表示金额缺失
+String _amountText(Object? value, {bool allowEmpty = false}) {
   final amount = _text(value);
+  if (allowEmpty && amount.isEmpty) return amount;
   if (!RegExp(r'^[0-9]+(?:\.[0-9]+)?$').hasMatch(amount)) _invalid();
   return amount;
 }
@@ -106,10 +109,7 @@ final class BotUseResult extends BotRecordResult {
       unknownCount: unknownCount,
       rewardsComplete: rewardsComplete,
       targetMode: _optionalText(data['targetMode']),
-      rewards: [
-        for (final reward in _objects(data['rewards']))
-          (character: _character(reward), amount: _id(reward['amount'])),
-      ],
+      rewards: _recordRewards(data['rewards']),
       uses: [
         if (data['type'] == 'magic')
           for (final use in _objects(data['uses'])) BotUseRecord._fromJson(use),
@@ -133,7 +133,7 @@ final class BotUseResult extends BotRecordResult {
   final String targetMode;
 
   /// 已确认奖励及对应角色
-  final List<({BotRecordCharacter character, String amount})> rewards;
+  final List<BotRecordReward> rewards;
 
   /// 逐次道具操作
   final List<BotUseRecord> uses;
@@ -179,11 +179,46 @@ final class BotUseRecord {
 /// 日志记录中的角色身份
 typedef BotRecordCharacter = ({String id, String name});
 
+/// 日志记录中的角色与已获得股数
+typedef BotRecordReward = ({BotRecordCharacter character, String amount});
+
 /// 读取角色 ID 和允许为空的显示名称
 ///
 /// [data] 含角色信息的结构化对象
 BotRecordCharacter _character(Map<String, Object?> data) =>
     (id: _id(data['characterId']), name: _text(data['name']));
+
+/// 读取角色奖励，股数保留为字符串
+///
+/// [value] 结构化结果中的奖励数组
+List<BotRecordReward> _recordRewards(Object? value) => [
+  for (final reward in _objects(value))
+    (character: _character(reward), amount: _id(reward['amount'])),
+];
+
+/// ICO 注资发送前的原因和目标资料
+typedef BotIcoDiagnostic = ({
+  String reason,
+  String message,
+  String? icoId,
+  BotRecordCharacter? character,
+});
+
+/// 读取 ICO 发送前诊断
+///
+/// [value] ICO 结果中的诊断对象，可为空
+BotIcoDiagnostic? _icoDiagnostic(Object? value) {
+  if (value == null) return null;
+  final data = _object(value);
+  final icoId = data['icoId'];
+  final characterId = data['characterId'];
+  return (
+    reason: _text(data['reason']),
+    message: _text(data['message']).trim(),
+    icoId: icoId == null ? null : _id(icoId),
+    character: characterId == null ? null : _character(data),
+  );
+}
 
 /// 以逐笔明细为主的执行结果
 final class BotOrderResult extends BotRecordResult {
@@ -191,13 +226,17 @@ final class BotOrderResult extends BotRecordResult {
   ///
   /// [type] 结果任务标识
   /// [orders] 逐笔执行明细
-  const BotOrderResult._(this.type, this.orders);
+  /// [diagnostic] ICO 发送前诊断，可为空
+  const BotOrderResult._(this.type, this.orders, {this.diagnostic});
 
   /// 结果任务标识
   final String type;
 
   /// 逐笔执行明细
   final List<BotOrderRecord> orders;
+
+  /// ICO 发送前诊断，可为空
+  final BotIcoDiagnostic? diagnostic;
 }
 
 /// ICO 注资、献祭或充能的一笔执行结果

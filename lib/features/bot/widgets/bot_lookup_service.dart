@@ -80,6 +80,7 @@ class BotLookupService extends ChangeNotifier {
   final Map<int, BotCharacterLookup> _characterCache = {};
   final Map<int, BotCharacterLookup> _fisheyeCache = {};
   final Map<int, BotIcoLookup> _icoTargetCache = {};
+  final Set<int> _icoTargetRequests = {};
 
   List<IcoCharacterEntry>? _icoCatalog;
   DateTime? _icoCatalogLoadedAt;
@@ -143,6 +144,7 @@ class BotLookupService extends ChangeNotifier {
     _characterCache.clear();
     _fisheyeCache.clear();
     _icoTargetCache.clear();
+    _icoTargetRequests.clear();
     _icoExpiryTimer?.cancel();
     _icoExpiryTimer = null;
     _scheduledIcoExpiry = null;
@@ -193,7 +195,7 @@ class BotLookupService extends ChangeNotifier {
     bool forFisheye = false,
   }) => forFisheye ? _fisheyeCache[characterId] : _characterCache[characterId];
 
-  /// 读取已缓存的 ICO 目标核对状态，已知到期的目标在回显时显示已结束
+  /// 读取已缓存的 ICO 目标和核对状态
   ///
   /// [icoId] ICO 募集记录 ID
   BotIcoLookup? cachedIcoTarget(int icoId) => _icoTargetCache[icoId];

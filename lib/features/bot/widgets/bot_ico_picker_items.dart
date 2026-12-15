@@ -68,6 +68,11 @@ class _SelectedIcoCardState extends State<_SelectedIcoCard> {
     final icoId = widget.target['icoId'] as int;
     final charId = widget.target['characterId'] as int;
     final info = widget.lookup.cachedIcoTarget(icoId);
+    final savedEnd = widget.target['endAt'];
+    final endTime =
+        info?.endTime ??
+        (savedEnd is String ? DateTime.tryParse(savedEnd) : null);
+    final status = info?.status;
 
     return BotSurfaceCard(
       padding: const EdgeInsets.all(10),
@@ -111,13 +116,20 @@ class _SelectedIcoCardState extends State<_SelectedIcoCard> {
                             fontSize: 12,
                           ),
                         ),
-                        if (info?.status == BotIcoTargetStatus.ended) ...[
+                        if (status == BotIcoTargetStatus.ended) ...[
                           const SizedBox(width: 6),
                           const BotStatusChip(
                             label: '已结束',
                             tone: BotChipTone.neutral,
                           ),
-                        ] else if (info?.status ==
+                        ] else if (status ==
+                            BotIcoTargetStatus.pendingReview) ...[
+                          const SizedBox(width: 6),
+                          const BotStatusChip(
+                            label: '待核对',
+                            tone: BotChipTone.warning,
+                          ),
+                        ] else if (status ==
                             BotIcoTargetStatus.unavailable) ...[
                           const SizedBox(width: 6),
                           const BotStatusChip(
@@ -139,7 +151,7 @@ class _SelectedIcoCardState extends State<_SelectedIcoCard> {
                           fontSize: 11,
                         ),
                       )
-                    else if (info.status == BotIcoTargetStatus.ongoing) ...[
+                    else if (status == BotIcoTargetStatus.ongoing)
                       Text(
                         '${botFormatExactInt(info.users)} 人 · 已筹 ${botFormatCents(info.totalCents)}',
                         maxLines: 2,
@@ -148,18 +160,18 @@ class _SelectedIcoCardState extends State<_SelectedIcoCard> {
                           color: colorScheme.onSurfaceVariant,
                           fontSize: 11,
                         ),
-                      ),
-                      if (info.endTime case final endTime?)
-                        Text(
-                          botFormatBeijingDateTime(endTime),
-                          style: TextStyle(
-                            color: colorScheme.onSurfaceVariant,
-                            fontSize: 11,
-                          ),
-                        ),
-                    ] else
+                      )
+                    else
                       Text(
                         'ICO #$icoId',
+                        style: TextStyle(
+                          color: colorScheme.onSurfaceVariant,
+                          fontSize: 11,
+                        ),
+                      ),
+                    if (endTime != null && status != BotIcoTargetStatus.ended)
+                      Text(
+                        botFormatBeijingDateTime(endTime),
                         style: TextStyle(
                           color: colorScheme.onSurfaceVariant,
                           fontSize: 11,

@@ -95,6 +95,9 @@ enum BotIcoTargetStatus {
   /// 正在进行中
   ongoing,
 
+  /// 截止时间已过，仍需复查募集结果
+  pendingReview,
+
   /// 已明确确认结束
   ended,
 
@@ -113,7 +116,6 @@ class BotIcoLookup {
   /// [status] 接口核对时的状态
   /// [totalCents] 当前已筹资金额，单位为分
   /// [users] 当前参与人数
-  /// [endRaw] 原始结束时间文本
   /// [endTime] 解析后的结束时间点
   const BotIcoLookup({
     required this.icoId,
@@ -123,7 +125,6 @@ class BotIcoLookup {
     required this._status,
     this.totalCents = 0,
     this.users = 0,
-    this.endRaw = '',
     this.endTime,
   });
 
@@ -141,13 +142,13 @@ class BotIcoLookup {
 
   final BotIcoTargetStatus _status;
 
-  /// 当前核对状态，已知结束时间到达后立即按已结束展示
+  /// 当前核对状态，截止时间到达后等待查询结果
   BotIcoTargetStatus get status {
     final end = endTime;
-    if (_status == BotIcoTargetStatus.ongoing &&
+    if (_status != BotIcoTargetStatus.ended &&
         end != null &&
         !end.isAfter(DateTime.now())) {
-      return BotIcoTargetStatus.ended;
+      return BotIcoTargetStatus.pendingReview;
     }
     return _status;
   }
@@ -157,9 +158,6 @@ class BotIcoLookup {
 
   /// 当前参与人数
   final int users;
-
-  /// 原始结束时间文本
-  final String endRaw;
 
   /// 解析后的结束时间点
   final DateTime? endTime;

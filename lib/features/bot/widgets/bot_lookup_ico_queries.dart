@@ -75,33 +75,53 @@ extension BotLookupServiceIcoQueries on BotLookupService {
       status: BotIcoTargetStatus.ongoing,
       totalCents: _toNonNegativeCents(entry.total),
       users: entry.users,
-      endRaw: entry.end,
       endTime: botParseIcoEndTime(entry.end),
     );
     _scheduleIcoTargetExpiry();
   }
 
-  /// 为缓存中最近的 ICO 截止时间安排一次通知，所有监听方共用同一计时器
+  /// 在已知截止时间到点时更新显示，并复查刚到期的 ICO
   void _scheduleIcoTargetExpiry() {
+    final now = DateTime.now();
     DateTime? next;
     for (final target in _icoTargetCache.values) {
       final deadline = target.endTime;
       if (deadline != null &&
-          target.status == BotIcoTargetStatus.ongoing &&
+          target.status != BotIcoTargetStatus.ended &&
+          deadline.isAfter(now) &&
           (next == null || deadline.isBefore(next))) {
         next = deadline;
       }
     }
-    final scheduled = _scheduledIcoExpiry;
-    if (next == null || (scheduled != null && !next.isBefore(scheduled))) {
+    if (next == _scheduledIcoExpiry) {
       return;
     }
     _icoExpiryTimer?.cancel();
     _scheduledIcoExpiry = next;
-    _icoExpiryTimer = Timer(next.difference(DateTime.now()), () {
+    if (next == null) {
+      _icoExpiryTimer = null;
+      return;
+    }
+    final scheduled = next;
+    _icoExpiryTimer = Timer(scheduled.difference(now), () {
       _icoExpiryTimer = null;
       _scheduledIcoExpiry = null;
+      final now = DateTime.now();
+      final due = [
+        for (final target in _icoTargetCache.values)
+          if (target.endTime case final deadline?)
+            if (!deadline.isBefore(scheduled) &&
+                !deadline.isAfter(now) &&
+                target.status == BotIcoTargetStatus.pendingReview)
+              <String, Object?>{
+                'icoId': target.icoId,
+                'characterId': target.characterId,
+              },
+      ];
       _scheduleIcoTargetExpiry();
+      if (due.isNotEmpty) {
+        unawaited(fetchIcoTargetStates(due));
+      }
       _notifySafe();
     });
   }
@@ -118,7 +138,7 @@ extension BotLookupServiceIcoQueries on BotLookupService {
     if (binding == null) {
       return;
     }
-    final pending = <Map<String, Object?>>[];
+    final pending = <({int icoId, int characterId, DateTime? deadline})>[];
     for (final target in targets) {
       final icoId = target['icoId'] as int?;
       final characterId = target['characterId'] as int?;
@@ -128,18 +148,32 @@ extension BotLookupServiceIcoQueries on BotLookupService {
           characterId <= 0) {
         continue;
       }
-      final existing = _icoTargetCache[icoId];
-      if (forceRefresh ||
-          existing == null ||
-          existing.status == BotIcoTargetStatus.unavailable) {
-        pending.add(target);
+      final savedEnd = target['endAt'];
+      final deadline = savedEnd is String ? DateTime.tryParse(savedEnd) : null;
+      final cached = _icoTargetCache[icoId];
+      final existing = cached?.characterId == characterId ? cached : null;
+      final knownDeadline = existing?.endTime;
+      final needsDeadline =
+          deadline != null &&
+          (knownDeadline == null || deadline.isAfter(knownDeadline));
+      if (existing?.status == BotIcoTargetStatus.ended) {
+        continue;
+      }
+      if ((forceRefresh ||
+              existing?.status != BotIcoTargetStatus.ongoing ||
+              needsDeadline) &&
+          _icoTargetRequests.add(icoId)) {
+        pending.add((
+          icoId: icoId,
+          characterId: characterId,
+          deadline: deadline,
+        ));
       }
     }
     if (pending.isEmpty) {
       return;
     }
 
-    var changed = false;
     for (
       var start = 0;
       start < pending.length;
@@ -149,8 +183,11 @@ extension BotLookupServiceIcoQueries on BotLookupService {
           .skip(start)
           .take(BotLookupService._batchSize)
           .toList(growable: false);
+      final cachedAtStart = {
+        for (final target in batch) target.icoId: _icoTargetCache[target.icoId],
+      };
       final charIds = batch
-          .map((item) => item['characterId'] as int)
+          .map((item) => item.characterId)
           .toSet()
           .toList(growable: false);
       try {
@@ -161,162 +198,88 @@ extension BotLookupServiceIcoQueries on BotLookupService {
         if (!_isCurrent(binding.session, binding.version)) {
           return;
         }
-        final now = DateTime.now();
         for (final target in batch) {
-          final icoId = target['icoId'] as int;
-          final charId = target['characterId'] as int;
-          final previous = _icoTargetCache[icoId];
-          final prevName = previous != null && previous.characterId == charId
-              ? previous.name
-              : '';
-          final prevAvatar = previous != null && previous.characterId == charId
-              ? previous.avatarUrl
-              : '';
-          final info = basics[charId];
-          _icoTargetCache[icoId] = _resolveIcoTargetLookup(
-            icoId: icoId,
-            charId: charId,
-            info: info,
-            prevName: prevName,
-            prevAvatar: prevAvatar,
-            now: now,
+          final previous = _icoTargetCache[target.icoId];
+          _icoTargetCache[target.icoId] = _resolveIcoTargetLookup(
+            icoId: target.icoId,
+            charId: target.characterId,
+            info: basics[target.characterId],
+            previous: previous?.characterId == target.characterId
+                ? previous
+                : null,
+            savedDeadline: target.deadline,
           );
         }
-        changed = true;
       } catch (_) {
         if (!_isCurrent(binding.session, binding.version)) {
           return;
         }
         for (final target in batch) {
-          final icoId = target['icoId'] as int;
-          final charId = target['characterId'] as int;
-          final previous = _icoTargetCache[icoId];
-          final sameChar = previous != null && previous.characterId == charId;
-          // 保留已知截止时间或已确认结束的状态，以便继续正确回显
-          if (sameChar &&
-              (previous.endTime != null ||
-                  previous.status == BotIcoTargetStatus.ended)) {
+          final previous = _icoTargetCache[target.icoId];
+          if (!identical(previous, cachedAtStart[target.icoId])) {
             continue;
           }
-          _icoTargetCache[icoId] = BotIcoLookup(
-            icoId: icoId,
-            characterId: charId,
-            name: sameChar ? previous.name : '',
-            avatarUrl: sameChar ? previous.avatarUrl : '',
-            status: BotIcoTargetStatus.unavailable,
+          _icoTargetCache[target.icoId] = _resolveIcoTargetLookup(
+            icoId: target.icoId,
+            charId: target.characterId,
+            info: null,
+            previous: previous?.characterId == target.characterId
+                ? previous
+                : null,
+            savedDeadline: target.deadline,
           );
-          changed = true;
+        }
+      } finally {
+        if (binding.version == _bindingVersion) {
+          _icoTargetRequests.removeAll(batch.map((target) => target.icoId));
         }
       }
     }
-    if (changed) {
-      _scheduleIcoTargetExpiry();
-      _notifySafe();
-    }
+    _scheduleIcoTargetExpiry();
+    _notifySafe();
   }
 
-  /// 根据 chara/list 返回结果判定已选 ICO 目标状态，缺失记录或无效结束时间判为暂不可查
+  /// 根据角色资料核对 ICO 状态，缺少角色或募集资料时保留上次读到的资料
   ///
   /// [icoId] 目标 ICO 募集记录 ID
   /// [charId] 目标角色 ID
   /// [info] 批量基础资料返回条目，缺失时为空
-  /// [prevName] 先前缓存的角色名称
-  /// [prevAvatar] 先前缓存的头像地址
-  /// [now] 当前核对时间点
+  /// [previous] 同笔募集先前缓存的资料
+  /// [savedDeadline] MagrailBot 配置中的截止时间，可为空
   BotIcoLookup _resolveIcoTargetLookup({
     required int icoId,
     required int charId,
     required CharacterDetailBasicInfo? info,
-    required String prevName,
-    required String prevAvatar,
-    required DateTime now,
+    required BotIcoLookup? previous,
+    required DateTime? savedDeadline,
   }) {
-    if (info == null) {
-      // chara/list 缺失记录不冒充已结束，保留身份并允许重试
-      return BotIcoLookup(
-        icoId: icoId,
-        characterId: charId,
-        name: prevName,
-        avatarUrl: prevAvatar,
-        status: BotIcoTargetStatus.unavailable,
-      );
-    }
-
-    final resolvedName = info.name.isNotEmpty ? info.name : prevName;
-    final resolvedAvatar = info.icon.trim().isNotEmpty
-        ? _normalizeIcon(info.icon)
-        : prevAvatar;
-
-    if (info.pageType == CharacterDetailPageType.trade) {
-      return BotIcoLookup(
-        icoId: icoId,
-        characterId: charId,
-        name: resolvedName,
-        avatarUrl: resolvedAvatar,
-        status: BotIcoTargetStatus.ended,
-      );
-    }
-
-    if (info.pageType != CharacterDetailPageType.ico) {
-      return BotIcoLookup(
-        icoId: icoId,
-        characterId: charId,
-        name: resolvedName,
-        avatarUrl: resolvedAvatar,
-        status: BotIcoTargetStatus.unavailable,
-      );
-    }
-
-    final icoInfo = info.icoInfo;
-    if (icoInfo == null || icoInfo.id <= 0) {
-      return BotIcoLookup(
-        icoId: icoId,
-        characterId: charId,
-        name: resolvedName,
-        avatarUrl: resolvedAvatar,
-        status: BotIcoTargetStatus.unavailable,
-      );
-    }
-
-    if (icoInfo.id != icoId) {
-      // 角色已进入另一条明确有效的 ICO 募集记录，原记录已结束
-      return BotIcoLookup(
-        icoId: icoId,
-        characterId: charId,
-        name: resolvedName,
-        avatarUrl: resolvedAvatar,
-        status: BotIcoTargetStatus.ended,
-      );
-    }
-
-    final totalCents = _toNonNegativeCents(icoInfo.total);
-    final endTime = botParseIcoEndTime(icoInfo.end);
-    if (endTime == null) {
-      // 结束时间缺失或无法解析时判为暂不可查，不误标结束也不冒充进行中
-      return BotIcoLookup(
-        icoId: icoId,
-        characterId: charId,
-        name: resolvedName,
-        avatarUrl: resolvedAvatar,
-        status: BotIcoTargetStatus.unavailable,
-        totalCents: totalCents,
-        users: icoInfo.users,
-        endRaw: icoInfo.end,
-      );
-    }
-
+    final name = info?.name.trim() ?? '';
+    final avatar = _normalizeIcon(info?.icon ?? '');
+    final ico = info?.icoInfo;
+    final current = ico?.id == icoId ? ico : null;
+    final liveDeadline = botParseIcoEndTime(current?.end ?? '');
+    final deadline = liveDeadline ?? savedDeadline ?? previous?.endTime;
+    // 角色缺项或查不到募集状态时，结束时间只用于展示和安排复查
+    final status = switch (info?.pageType) {
+      CharacterDetailPageType.trade => BotIcoTargetStatus.ended,
+      CharacterDetailPageType.ico
+          when ico != null && ico.id > 0 && ico.id != icoId =>
+        BotIcoTargetStatus.ended,
+      CharacterDetailPageType.ico when current != null && deadline != null =>
+        BotIcoTargetStatus.ongoing,
+      _ => BotIcoTargetStatus.unavailable,
+    };
     return BotIcoLookup(
       icoId: icoId,
       characterId: charId,
-      name: resolvedName,
-      avatarUrl: resolvedAvatar,
-      status: endTime.isAfter(now)
-          ? BotIcoTargetStatus.ongoing
-          : BotIcoTargetStatus.ended,
-      totalCents: totalCents,
-      users: icoInfo.users,
-      endRaw: icoInfo.end,
-      endTime: endTime,
+      name: name.isEmpty ? (previous?.name ?? '') : name,
+      avatarUrl: avatar.isEmpty ? (previous?.avatarUrl ?? '') : avatar,
+      status: status,
+      totalCents: current == null
+          ? (previous?.totalCents ?? 0)
+          : _toNonNegativeCents(current.total),
+      users: current?.users ?? previous?.users ?? 0,
+      endTime: deadline,
     );
   }
 

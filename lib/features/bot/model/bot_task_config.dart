@@ -1,6 +1,6 @@
 /// MagrailBot 配置页可管理的任务及其接口键
 enum BotTask {
-  /// 签到、每周分红和环保刮刮乐
+  /// 签到、每周分红和圣殿对战
   rewards('奖励领取'),
 
   /// ICO 自动参与和自动注资
@@ -38,7 +38,7 @@ enum BotTask {
       'dailyState': false,
       'bonusState': false,
       'scratchState': false,
-      'scratchCount': 3,
+      'scratchTakeover': true,
       'bonusDay': 6,
     },
     ico => {'mode': 'off', 'amountCents': 500000, 'targets': <Object>[]},
@@ -72,7 +72,7 @@ class BotTaskConfig {
     'dailyState',
     'bonusState',
     'scratchState',
-    'scratchCount',
+    'scratchTakeover',
     'bonusDay',
   ];
 
@@ -86,13 +86,16 @@ class BotTaskConfig {
   /// [json] 配置记录中的 config 对象
   factory BotTaskConfig.fromJson(Map<String, Object?> json) {
     final rawOrder = json['taskOrder'];
+    final scratchTakeover = json.containsKey('scratchTakeover')
+        ? json['scratchTakeover']
+        : true;
     if (rawOrder is! List ||
         rawOrder.length != BotTask.values.length ||
         !BotTask.values.every((task) => rawOrder.contains(task.name)) ||
         json['dailyState'] is! bool ||
         json['bonusState'] is! bool ||
         json['scratchState'] is! bool ||
-        (json['scratchCount'] != null && json['scratchCount'] is! int) ||
+        scratchTakeover is! bool ||
         json['bonusDay'] is! int ||
         json['startTime'] is! String) {
       throw const FormatException('托管配置格式无效');
@@ -121,6 +124,7 @@ class BotTaskConfig {
     return BotTaskConfig._({
       ...tasks,
       ...{for (final field in _rewardFields) field: json[field]},
+      'scratchTakeover': scratchTakeover,
       'startTime': json['startTime'],
       'taskOrder': List<String>.from(rawOrder),
     });
@@ -243,7 +247,7 @@ class BotTaskConfig {
     }
     if (charityOnly) {
       result['scratchState'] = false;
-      result['scratchCount'] = null;
+      result.remove('scratchTakeover');
     }
     return result;
   }

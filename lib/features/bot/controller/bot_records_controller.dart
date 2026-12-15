@@ -48,6 +48,8 @@ class BotRecordsController extends ChangeNotifier {
   final CharacterDetailRepository? _characterRepository;
   final Map<int, String> _avatars = {};
   final Set<int> _avatarRequests = {};
+  final List<int> _queuedAvatarIds = [];
+  bool _loadingAvatars = false;
   final Map<String, BotRecord> _records = {};
   bool _disposed = false;
   bool _invalidated = false;
@@ -105,6 +107,12 @@ class BotRecordsController extends ChangeNotifier {
   /// [id] 日志中的角色 ID
   String avatarFor(String id) =>
       canRead ? (_avatars[int.tryParse(id)] ?? '') : '';
+
+  /// 角色头像资料是否正在读取
+  ///
+  /// [id] 日志中的角色 ID
+  bool isAvatarLoading(String id) =>
+      canRead && _avatarRequests.contains(int.tryParse(id));
 
   /// 切换任务筛选并重新读取首页
   ///
@@ -239,43 +247,57 @@ class BotRecordsController extends ChangeNotifier {
   /// [token] 当前分页请求的取消标记
   bool _isCurrent(CancelToken token) => canRead && identical(_pending, token);
 
-  /// 批量补充展开明细中的角色头像
+  /// 为已显示的角色排队读取头像，同一批布局中的角色合并请求
   ///
-  /// [characters] 本条记录的去重前角色身份
-  Future<void> loadAvatars(Iterable<BotRecordCharacter> characters) async {
+  /// [id] 日志中的角色 ID
+  void requestAvatar(String id) {
+    final characterId = int.tryParse(id);
+    if (_characterRepository == null ||
+        !canRead ||
+        characterId == null ||
+        characterId <= 0 ||
+        _avatars.containsKey(characterId) ||
+        !_avatarRequests.add(characterId)) {
+      return;
+    }
+    _queuedAvatarIds.add(characterId);
+    if (!_loadingAvatars) {
+      _loadingAvatars = true;
+      scheduleMicrotask(() => unawaited(_loadQueuedAvatars()));
+    }
+  }
+
+  /// 按批次读取角色头像，日志分页独立加载
+  Future<void> _loadQueuedAvatars() async {
     final repository = _characterRepository;
-    if (repository == null || !canRead) return;
-    final ids = [
-      for (final id
-          in characters
-              .map((item) => int.tryParse(item.id))
-              .whereType<int>()
-              .toSet())
-        if (!_avatars.containsKey(id) && _avatarRequests.add(id)) id,
-    ];
-    // 每批只读取明细中实际使用的角色，避免展开较大任务时请求过多资料
     const batchSize = 24;
-    for (var start = 0; start < ids.length; start += batchSize) {
-      if (!canRead) return;
-      final batch = ids.skip(start).take(batchSize).toList();
-      try {
-        final profiles = await repository.fetchCharacterBasicInfoList(
-          batch,
-          requireSuccess: true,
-        );
-        if (!canRead) return;
-        for (final id in batch) {
-          final avatar = profiles[id]?.icon.trim() ?? '';
-          _avatars[id] = avatar.isEmpty
-              ? ''
-              : TinygrailAssetUrls.normalizeAvatar(avatar);
+    try {
+      if (repository == null) return;
+      // 按批读取新出现的角色，在滚动和展开明细时共用同一队列
+      while (canRead && _queuedAvatarIds.isNotEmpty) {
+        final batch = _queuedAvatarIds.take(batchSize).toList();
+        _queuedAvatarIds.removeRange(0, batch.length);
+        try {
+          final profiles = await repository.fetchCharacterBasicInfoList(
+            batch,
+            requireSuccess: true,
+          );
+          if (!canRead) return;
+          for (final id in batch) {
+            final avatar = profiles[id]?.icon.trim() ?? '';
+            _avatars[id] = avatar.isEmpty
+                ? ''
+                : TinygrailAssetUrls.normalizeAvatar(avatar);
+          }
+        } catch (_) {
+          // 网络失败时允许角色条目重新显示后再次读取
+        } finally {
+          _avatarRequests.removeAll(batch);
+          if (canRead) notifyListeners();
         }
-        notifyListeners();
-      } catch (_) {
-        // 头像读取失败不改变任务的已确认状态
-      } finally {
-        _avatarRequests.removeAll(batch);
       }
+    } finally {
+      _loadingAvatars = false;
     }
   }
 
@@ -296,6 +318,7 @@ class BotRecordsController extends ChangeNotifier {
     _error = null;
     _avatars.clear();
     _avatarRequests.clear();
+    _queuedAvatarIds.clear();
     notifyListeners();
   }
 

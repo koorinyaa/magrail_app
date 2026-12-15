@@ -1,3 +1,4 @@
+part 'bot_duel_record_result.dart';
 part 'bot_record_results.dart';
 
 /// 任务记录的执行结果
@@ -45,7 +46,7 @@ const botRecordTaskLabels = {
   'rewards': '签到与奖励',
   'daily': '签到',
   'bonus': '每周分红',
-  'scratch': '环保刮刮乐',
+  'scratch': '圣殿对战',
   'ico': 'ICO',
   'chaos': '混沌魔方',
   'guidepost': '虚空道标',
@@ -64,7 +65,7 @@ String formatBotRecordTime(DateTime time, {bool dateOnly = false}) {
   return dateOnly ? iso.substring(0, 10) : iso.substring(11, 19);
 }
 
-/// 一条托管记录
+/// 单条托管记录
 final class BotRecord {
   /// 创建托管记录
   ///
@@ -77,6 +78,7 @@ final class BotRecord {
   /// [message] 配置保存或历史文本
   /// [result] 可展示的结构化执行结果
   /// [failures] 按操作序号索引的失败原因
+  /// [diagnostic] 服务端提供的任务诊断，可为空
   const BotRecord._({
     required this.id,
     required this.date,
@@ -87,9 +89,10 @@ final class BotRecord {
     this.message,
     this.result,
     this.failures = const {},
+    this.diagnostic,
   });
 
-  /// 解析一条记录并核对账户
+  /// 解析单条记录并核对账户
   ///
   /// [value] 接口记录对象
   /// [userId] 发起查询时已核验的数字账户
@@ -116,23 +119,25 @@ final class BotRecord {
         );
       case 'task':
         final task = _text(map['task']);
+        final result = BotRecordResult.fromJson(map['result']);
         return BotRecord._(
           id: id,
           date: date,
           label: switch (task) {
             'daily' => '领取签到奖励',
             'ico' => 'ICO 投资',
-            'scratch' => '刮刮乐',
+            'scratch' when result is BotUseResult => '环保刮刮乐',
             _ => botRecordTaskLabels[task] ?? '托管任务',
           },
           task: task,
           status: BotRecordStatus.parse(map['status']),
           reason: _optionalText(map['reason']),
-          result: BotRecordResult.fromJson(map['result']),
+          result: result,
           failures: {
             for (final item in _objects(map['failures'] ?? const []))
               _wholeNumber(item['ordinal']): _text(item['message']),
           },
+          diagnostic: _taskDiagnostic(map['diagnostic']),
         );
       default:
         _invalid();
@@ -165,6 +170,31 @@ final class BotRecord {
 
   /// 按操作序号索引的失败原因
   final Map<int, String> failures;
+
+  /// 服务端提供的任务诊断，可为空
+  final BotTaskDiagnostic? diagnostic;
+}
+
+/// 服务端记录的操作阶段、原因、业务说明和发送状态
+typedef BotTaskDiagnostic = ({
+  String stage,
+  String reason,
+  String message,
+  String dispatch,
+});
+
+/// 读取可展示的任务诊断
+///
+/// [value] 任务记录中的诊断对象，可为空
+BotTaskDiagnostic? _taskDiagnostic(Object? value) {
+  if (value == null) return null;
+  final data = _object(value);
+  return (
+    stage: _text(data['stage']),
+    reason: _text(data['reason']),
+    message: _text(data['message']).trim(),
+    dispatch: _text(data['dispatch']),
+  );
 }
 
 /// 一页已核验的托管记录及分页范围
@@ -249,7 +279,7 @@ String _text(Object? value) => value is String ? value : _invalid();
 /// [value] 接口字段
 String _optionalText(Object? value) => value == null ? '' : _text(value);
 
-/// 读取不带前导零的正整数字符串，保留完整位数
+/// 读取正整数字符串，首位必须为 1 到 9
 ///
 /// [value] 接口返回的编号或股数
 String _id(Object? value) {

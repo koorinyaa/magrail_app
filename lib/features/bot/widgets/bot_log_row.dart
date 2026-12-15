@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:magrail_app/core/widgets/character_avatar.dart';
 import 'package:magrail_app/features/bot/controller/bot_records_controller.dart';
 import 'package:magrail_app/features/bot/model/bot_records.dart';
 
+import 'bot_log_duel_section.dart';
 import 'bot_log_ico_section.dart';
 import 'bot_log_order_sections.dart';
 import 'bot_log_parts.dart';
@@ -14,13 +14,13 @@ import 'bot_lookup_service.dart';
 import 'bot_primitives.dart';
 import 'bot_ui_tokens.dart';
 
-/// 单条操作日志行，展示中性摘要并按需展开六类结构化结果与角色明细
+/// 展示单条操作日志的摘要及可展开明细
 class BotLogRow extends StatefulWidget {
   /// 创建单条操作日志行
   ///
   /// [key] Flutter 组件标识
   /// [record] 单条托管记录
-  /// [controller] 日志控制器，用于按需加载展开明细中的角色头像
+  /// [controller] 日志控制器，提供角色头像和会话状态
   /// [lookup] 当前账户的圣殿封面查询与缓存
   /// [onOpenCharacter] 点击角色跳转原生角色详情的回调
   const BotLogRow({
@@ -53,16 +53,12 @@ class BotLogRow extends StatefulWidget {
 class _BotLogRowState extends State<BotLogRow> {
   var _expanded = false;
 
-  /// 展开明细时按需读取未缓存的角色头像和圣殿封面
+  /// 展开明细时读取其中涉及的圣殿封面
   void _toggleExpanded() {
     final next = !_expanded;
     setState(() => _expanded = next);
     if (next && widget.controller.canRead) {
       final result = widget.record.result;
-      final chars = _collectAvatarCharacters(result);
-      if (chars.isNotEmpty) {
-        unawaited(widget.controller.loadAvatars(chars));
-      }
       final templeCharacters = switch (result) {
         BotUseResult(:final uses) => uses.map((use) => use.character),
         BotOrderResult(type: 'stardust', :final orders) =>
@@ -85,6 +81,8 @@ class _BotLogRowState extends State<BotLogRow> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final record = widget.record;
+    final result = record.result;
+    final pendingDuel = result is BotDuelResult && result.pending;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -110,8 +108,10 @@ class _BotLogRowState extends State<BotLogRow> {
               if (record.status != null) ...[
                 const SizedBox(width: 6),
                 BotStatusChip(
-                  label: record.status!.label,
-                  tone: botLogStatusTone(record.status!),
+                  label: pendingDuel ? '待处理' : record.status!.label,
+                  tone: pendingDuel
+                      ? BotChipTone.warning
+                      : botLogStatusTone(record.status!),
                 ),
               ],
               const Spacer(),
@@ -151,8 +151,18 @@ class _BotLogRowState extends State<BotLogRow> {
     }
 
     final result = record.result;
+    if (result is BotDuelResult) {
+      return BotDuelLogSection(
+        record: record,
+        result: result,
+        expanded: _expanded,
+        onToggleExpanded: _toggleExpanded,
+        buildCharacter: _buildLogCharacter,
+      );
+    }
     if (result is BotOrderResult && result.type == 'ico') {
       return BotIcoLogSection(
+        record: record,
         result: result,
         fallback: _fallbackTaskMessage(record),
         expanded: _expanded,
@@ -162,6 +172,7 @@ class _BotLogRowState extends State<BotLogRow> {
     }
     if (result is BotOrderResult && result.type == 'buildTemple') {
       return BotBuildTempleLogSection(
+        record: record,
         result: result,
         fallback: _fallbackTaskMessage(record),
         expanded: _expanded,
@@ -321,7 +332,10 @@ class _BotLogRowState extends State<BotLogRow> {
             if (templeCoverUrl case final coverUrl?)
               BotTempleThumbnail(coverUrl: coverUrl, height: 24)
             else
-              CharacterAvatar(imageUrl: avatarUrl, size: 22, borderRadius: 11),
+              BotLogCharacterAvatar(
+                controller: widget.controller,
+                characterId: character.id,
+              ),
             const SizedBox(width: 6),
             Flexible(
               child: Text.rich(
@@ -351,28 +365,11 @@ class _BotLogRowState extends State<BotLogRow> {
     );
   }
 
-  /// 收集本条记录展开明细中按角色头像展示的条目
-  ///
-  /// [result] 单条托管记录的结构化结果
-  List<BotRecordCharacter> _collectAvatarCharacters(BotRecordResult? result) {
-    if (result is BotUseResult) {
-      return [
-        for (final use in result.uses)
-          if (use.target != null) use.target!,
-        for (final reward in result.rewards) reward.character,
-      ];
-    }
-    if (result is BotOrderResult) {
-      return [for (final order in result.orders) order.character];
-    }
-    return const [];
-  }
-
   /// 生成无结构化明细时的兜底摘要
   ///
   /// [record] 单条托管记录
   String _fallbackTaskMessage(BotRecord record) {
-    final failure = botFirstFailureMessage(record.failures);
+    final failure = botLogIssue(record);
     if (failure.isNotEmpty) {
       return failure;
     }

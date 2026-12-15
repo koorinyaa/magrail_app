@@ -11,6 +11,7 @@ class BotBuildTempleLogSection extends StatelessWidget {
   /// 创建自动建塔献祭日志摘要及明细区
   ///
   /// [key] Flutter 组件标识
+  /// [record] 单条托管记录
   /// [result] 献祭订单结果
   /// [fallback] 无订单明细时的兜底摘要
   /// [expanded] 明细是否已展开
@@ -18,12 +19,16 @@ class BotBuildTempleLogSection extends StatelessWidget {
   /// [buildCharacter] 日志角色构建器
   const BotBuildTempleLogSection({
     super.key,
+    required this.record,
     required this.result,
     required this.fallback,
     required this.expanded,
     required this.onToggleExpanded,
     required this.buildCharacter,
   });
+
+  /// 单条托管记录
+  final BotRecord record;
 
   /// 献祭订单结果
   final BotOrderResult result;
@@ -82,10 +87,16 @@ class BotBuildTempleLogSection extends StatelessWidget {
       }
     }
 
+    final issue = botLogIssue(
+      record,
+      operationMessages: orders
+          .where((order) => order.status != BotRecordStatus.succeeded)
+          .map((order) => order.message),
+    );
     final singleFailureInSummary =
         orders.length == 1 &&
-        orders.first.status != BotRecordStatus.succeeded &&
-        orders.first.message.isNotEmpty;
+        orders.first.message.trim().isNotEmpty &&
+        orders.first.message.trim() == issue;
 
     String summary;
     if (succeeded == orders.length) {
@@ -106,8 +117,8 @@ class BotBuildTempleLogSection extends StatelessWidget {
           '已完成 $succeeded／${orders.length} 笔献祭，已献祭 ${botFormatIntegerString(confirmedShares.toString())} 股${tail.isEmpty ? '' : '，${tail.join('，')}'}';
     } else if (orders.length == 1) {
       final only = orders.first;
-      summary = only.message.isNotEmpty
-          ? only.message
+      summary = issue.isNotEmpty
+          ? issue
           : (only.status == BotRecordStatus.failed ? '献祭未完成' : '献祭结果未确认');
     } else {
       final tail = <String>[
@@ -117,6 +128,7 @@ class BotBuildTempleLogSection extends StatelessWidget {
       summary =
           '0／${orders.length} 笔献祭完成${tail.isEmpty ? '' : '，${tail.join('，')}'}';
     }
+    if (orders.length > 1 && issue.isNotEmpty) summary = '$summary，$issue';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -337,13 +349,23 @@ class BotStardustLogSection extends StatelessWidget {
     final succeeded = orders
         .where((o) => o.status == BotRecordStatus.succeeded)
         .length;
+    final issue = botLogIssue(
+      record,
+      operationMessages: orders
+          .where((order) => order.status != BotRecordStatus.succeeded)
+          .map((order) => order.message),
+    );
     final parts = <String>[
       succeeded == orders.length
           ? '已完成 $succeeded 笔充能'
           : '已完成 $succeeded／${orders.length} 笔充能',
-      if (record.reason == 'unconfirmed') '充能结果暂无法确认，本轮已停止',
-      if (record.reason == 'interrupted') '本轮部分操作未完成',
-      if (record.reason == 'inventory_empty') '星光碎片已用完',
+      if (issue.isNotEmpty)
+        issue
+      else ...[
+        if (record.reason == 'unconfirmed') '充能结果暂无法确认，本轮已停止',
+        if (record.reason == 'interrupted') '本轮部分操作未完成',
+        if (record.reason == 'inventory_empty') '星光碎片已用完',
+      ],
     ];
 
     return Column(

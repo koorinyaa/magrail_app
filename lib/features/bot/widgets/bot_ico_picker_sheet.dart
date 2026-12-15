@@ -158,13 +158,15 @@ class _BotIcoPickerSheetState extends State<_BotIcoPickerSheet> {
     final colorScheme = Theme.of(context).colorScheme;
     final palette = BotPalette(colorScheme);
     final obsolete = _isSessionObsolete;
-    final hasUnavailable =
+    final hasUnresolved =
         !obsolete &&
         _targets.any((t) {
           final icoId = t['icoId'] as int?;
-          return icoId != null &&
-              widget.lookup.cachedIcoTarget(icoId)?.status ==
-                  BotIcoTargetStatus.unavailable;
+          final status = icoId == null
+              ? null
+              : widget.lookup.cachedIcoTarget(icoId)?.status;
+          return status == BotIcoTargetStatus.unavailable ||
+              status == BotIcoTargetStatus.pendingReview;
         });
     final validationError = obsolete ? null : _validationError;
 
@@ -187,12 +189,12 @@ class _BotIcoPickerSheetState extends State<_BotIcoPickerSheet> {
             ),
             const SizedBox(height: 10),
           ],
-          if (hasUnavailable) ...[
+          if (hasUnresolved) ...[
             Row(
               children: [
                 Expanded(
                   child: Text(
-                    '部分角色状态暂不可查',
+                    '部分 ICO 状态待核对',
                     style: TextStyle(
                       color: palette.warningForeground,
                       fontSize: 12,

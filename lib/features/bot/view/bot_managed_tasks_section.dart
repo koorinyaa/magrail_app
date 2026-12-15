@@ -209,29 +209,13 @@ class BotManagedTasksSection extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           alignment: WrapAlignment.spaceBetween,
           children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text(
-                  '托管任务',
-                  style: TextStyle(
-                    color: colorScheme.onSurface,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  '已托管 ${visibleTasks.length} 项',
-                  style: TextStyle(
-                    color: colorScheme.onSurfaceVariant,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
+            Text(
+              '托管任务',
+              style: TextStyle(
+                color: colorScheme.onSurface,
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+              ),
             ),
             Row(
               mainAxisSize: MainAxisSize.min,
@@ -315,11 +299,6 @@ class BotManagedTasksSection extends StatelessWidget {
                     charityOnly: charityOnly,
                   ) !=
                   null;
-              final needsConfirmation =
-                  !charityOnly &&
-                  task == BotTask.rewards &&
-                  settings['scratchState'] == true &&
-                  settings['scratchCount'] == null;
               final card = Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: BotTaskCard(
@@ -327,7 +306,6 @@ class BotManagedTasksSection extends StatelessWidget {
                   settings: settings,
                   configured: isTaskSaved(draft, task, charityOnly),
                   needsCompletion: needsCompletion,
-                  needsConfirmation: needsConfirmation,
                   charityOnly: charityOnly,
                   disabled: !config.editable,
                   lookup: lookup,
