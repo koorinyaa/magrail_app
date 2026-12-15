@@ -171,12 +171,26 @@ class _MagrailAppState extends State<MagrailApp> {
     }
   }
 
-  /// 每个进程仅提示一次准备完成的补丁，后台完成时延至重新进入前台
+  /// 每次运行只提示一次待生效的补丁状态，后台完成时延至重新进入前台
   void _handleUpdateStateChanged() {
     final controller = widget.dependencies.updateController;
+    if (_patchReadyNotified ||
+        controller.isChecking ||
+        !controller.restartRequired) {
+      return;
+    }
+
+    // 等 GitHub 安装包提示收起后，再打开重启提示
+    scheduleMicrotask(_showPendingPatchNotice);
+  }
+
+  /// 在前台显示补丁重启提示，展示前重新检查补丁和页面状态
+  void _showPendingPatchNotice() {
+    if (!mounted) return;
+
+    final controller = widget.dependencies.updateController;
     final context = _rootNavigatorKey.currentContext;
-    if (!mounted ||
-        _patchReadyNotified ||
+    if (_patchReadyNotified ||
         controller.isChecking ||
         !controller.restartRequired ||
         WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed ||
@@ -186,10 +200,12 @@ class _MagrailAppState extends State<MagrailApp> {
     }
 
     _patchReadyNotified = true;
-    AppToast.info(
-      context,
-      text: controller.rollbackPending ? '更新已撤回，请完全退出后重新打开' : '更新已准备好，下次启动生效',
-    );
+    if (controller.rollbackPending) {
+      AppToast.info(context, text: '更新已撤回，请完全退出后重新打开');
+      return;
+    }
+
+    unawaited(showAppPatchReadyDialog(context));
   }
 
   /// 静默恢复当前用户并上报活跃状态

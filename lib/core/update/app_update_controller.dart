@@ -16,7 +16,7 @@ final _latestReleasePageUrl = Uri.parse(
 // 更新提示记录保留 30 天，避免长期保留旧版本提示状态
 const _promptRecordLifetime = Duration(days: 30);
 
-// 并行检查最多等待 15 秒，超时后仍允许从 GitHub 获取整包
+// 每项检查最多等待 15 秒，补丁超时后开始检查 GitHub 安装包
 const _updateCheckTimeout = Duration(seconds: 15);
 
 /// 应用更新检查结果
@@ -87,7 +87,7 @@ class AppUpdateController extends ChangeNotifier {
   /// 当前进程实际运行的补丁号，空值表示基础包代码
   int? get currentPatch => _patchUpdater.currentPatch;
 
-  /// 是否仍在后台准备补丁，整包检查超时不会取消引擎下载
+  /// 是否仍在后台准备补丁，查询 GitHub 时仍可继续下载
   bool get isPreparingPatch => _patchUpdater.isChecking;
 
   /// 是否有更新或回滚需要下次完整启动生效
@@ -102,16 +102,16 @@ class AppUpdateController extends ChangeNotifier {
   /// 最新 Release 信息
   AppReleaseInfo? get latestRelease => _latestRelease;
 
-  /// 是否需要提供整包更新，优先等待已下载的新补丁生效
+  /// 是否需要提示通过 GitHub 安装包更新
   bool get hasUpdate => !_isChecking && _needsFullUpdate();
 
-  /// 是否有可下载的正式整包，其版本号高于当前运行版本
+  /// 是否有高于当前运行版本的 GitHub 安装包可供下载
   bool get hasNewerFullRelease =>
       !_isChecking && _needsFullUpdate(allowRollback: false);
 
-  /// 判断是否需要提供 GitHub 整包
+  /// 判断是否需要提供 GitHub 安装包
   ///
-  /// [allowRollback] 是否在补丁回滚时提供整包后备
+  /// [allowRollback] 是否在补丁回滚时提供 GitHub 安装包
   bool _needsFullUpdate({bool allowRollback = true}) {
     final release = _latestRelease;
     return release != null &&
@@ -120,16 +120,11 @@ class AppUpdateController extends ChangeNotifier {
             _compareVersions(release.version, currentVersion) > 0);
   }
 
-  /// 并行检查 GitHub 与补丁，优先热更新且为整包后备保留有限等待时间
+  /// 优先检查补丁，补丁未就绪时再检查 GitHub 安装包
   Future<AppUpdateCheckResult> checkForUpdate() {
-    final activeCheck = _activeCheck;
-    if (activeCheck != null) {
-      return activeCheck;
-    }
-
-    final check = _runUpdateCheck();
-    _activeCheck = check;
-    return check;
+    return _activeCheck ??= Future.microtask(_runUpdateCheck).whenComplete(() {
+      _activeCheck = null;
+    });
   }
 
   /// 判断当前新版本是否需要自动提示
@@ -200,32 +195,34 @@ class AppUpdateController extends ChangeNotifier {
   /// 重新进入前台时核对引擎已经完成的下载，不额外发起网络请求
   Future<void> refreshPatchState() => _patchUpdater.refreshState();
 
-  /// 执行有限等待的并行检查，补丁失败不影响 GitHub 结果
+  /// 等待补丁检查或超时，再决定是否需要查询 GitHub
   Future<AppUpdateCheckResult> _runUpdateCheck() async {
     _isChecking = true;
+    _latestRelease = null;
     _notify();
     unawaited(loadInstalledVersion());
     var githubCheckFailed = false;
 
     try {
-      final githubCheck = _repository
-          .fetchLatestRelease()
-          .timeout(_updateCheckTimeout)
-          .then<void>((release) {
-            if (!_disposed) _latestRelease = release;
-          })
-          .catchError((Object error) {
-            githubCheckFailed = true;
-            // 不沿用上次成功结果声称本次检查已完成
-            if (!_disposed) _latestRelease = null;
-          });
-      final patchCheck = _patchUpdater.checkForUpdate().timeout(
-        _updateCheckTimeout,
-        onTimeout: () {
-          // 引擎请求继续执行，晚到的下载结果仍可撤销整包后备状态
-        },
-      );
-      await Future.wait<void>([githubCheck, patchCheck]);
+      if (!_patchUpdater.updatePending) {
+        await _patchUpdater.checkForUpdate().timeout(
+          _updateCheckTimeout,
+          onTimeout: () {
+            // 超时后补丁继续下载，下载完成时收起 GitHub 安装包提示
+          },
+        );
+      }
+
+      if (!_disposed && !_patchUpdater.updatePending) {
+        try {
+          final release = await _repository.fetchLatestRelease().timeout(
+            _updateCheckTimeout,
+          );
+          if (!_disposed) _latestRelease = release;
+        } catch (_) {
+          githubCheckFailed = true;
+        }
+      }
 
       return AppUpdateCheckResult(
         currentVersion: currentVersion,
@@ -236,7 +233,6 @@ class AppUpdateController extends ChangeNotifier {
       );
     } finally {
       _isChecking = false;
-      _activeCheck = null;
       _notify();
     }
   }

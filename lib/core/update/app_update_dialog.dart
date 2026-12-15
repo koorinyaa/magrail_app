@@ -4,6 +4,20 @@ import 'package:magrail_app/core/update/app_release_info.dart';
 import 'package:magrail_app/core/update/app_update_controller.dart';
 import 'package:magrail_app/core/widgets/app_confirm_dialog.dart';
 
+/// 提示用户重新打开应用以启用已下载的补丁
+///
+/// [context] 当前组件树上下文
+Future<bool> showAppPatchReadyDialog(BuildContext context) {
+  return showAppConfirmDialog(
+    context,
+    title: '更新已准备好',
+    message: '完全退出并重新打开 Magrail 后，更新将生效。',
+    confirmText: '知道了',
+    showCancelButton: false,
+    icon: Icons.system_update_alt_rounded,
+  );
+}
+
 /// 显示应用更新弹窗
 ///
 /// [context] 当前组件树上下文
@@ -39,7 +53,7 @@ Future<bool> showAppUpdateDialog(
     cancelText: '稍后',
     icon: Icons.system_update_alt_rounded,
     onConfirm: () async {
-      // 下载超时后补丁仍可能完成，不再打开已经失去必要性的整包页面
+      // 补丁下载完成后，跳过打开 GitHub 安装包下载页面
       if (!controller.hasUpdate) return true;
       final opened = await controller.openLatestReleasePage();
       if (!opened && context.mounted) {
@@ -51,7 +65,7 @@ Future<bool> showAppUpdateDialog(
   );
 }
 
-/// 在补丁晚到时关闭对应更新面板，避免继续提示下载整包
+/// 补丁下载完成后收起 GitHub 安装包提示
 class _AppUpdateMessage extends StatefulWidget {
   /// 创建更新说明
   ///

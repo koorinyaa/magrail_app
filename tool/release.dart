@@ -24,7 +24,7 @@ release 上传基础版本，Android 成功后自动生成分架构包
 patch 仅上传 staging 测试通道
 ''';
 
-/// 从项目版本生成内容版本，并统一调用整包或测试补丁发布命令
+/// 从项目版本生成内容版本，并统一调用安装包或测试补丁发布命令
 ///
 /// [arguments] 操作、目标平台及补丁基础版本，支持 --help 查看用法
 Future<void> main(List<String> arguments) async {
@@ -45,7 +45,9 @@ Future<void> main(List<String> arguments) async {
     if (arguments.length != expectedLength) {
       throw const FormatException('命令参数数量不正确');
     }
-    final platform = prepareOnly ? null : (packageOnly ? 'android' : arguments[1]);
+    final platform = prepareOnly
+        ? null
+        : (packageOnly ? 'android' : arguments[1]);
     if (!prepareOnly && platform != 'android' && platform != 'ios') {
       throw const FormatException('平台仅支持 android 或 ios');
     }
@@ -56,7 +58,9 @@ Future<void> main(List<String> arguments) async {
         r'^--release-version=(\d+\.\d+\.\d+\+[1-9]\d*)$',
       ).firstMatch(arguments[2]);
       if (match == null) {
-        throw const FormatException('补丁必须指定完整基础版本，例如 --release-version=1.3.1+4006');
+        throw const FormatException(
+          '补丁必须指定完整基础版本，例如 --release-version=1.3.1+4006',
+        );
       }
       releaseVersion = match.group(1)!;
     }
@@ -181,7 +185,8 @@ void _writeContentVersion(Directory root, String version) {
   final file = File.fromUri(
     root.uri.resolve('lib/core/update/app_content_version.dart'),
   );
-  final source = '// 由 tool/release.dart 根据 pubspec.yaml 自动生成，请勿手动修改\n'
+  final source =
+      '// 由 tool/release.dart 根据 pubspec.yaml 自动生成，请勿手动修改\n'
       '\n'
       '/// 当前运行代码提供的完整内容版本，与对应 GitHub Release 标签保持一致\n'
       "const appContentVersion = '$version';\n";

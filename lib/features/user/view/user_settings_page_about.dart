@@ -285,12 +285,10 @@ class _AboutPageState extends State<_AboutPage> {
       if (result.hasUpdate) {
         await showAppUpdateDialog(context, controller: widget.updateController);
       } else if (widget.updateController.restartRequired) {
-        AppToast.info(
-          context,
-          text: widget.updateController.rollbackPending
-              ? '更新已撤回，请完全退出后重新打开'
-              : '更新已准备好，下次启动生效',
-        );
+        // 下载完成由应用统一弹窗，此页保留待生效状态
+        if (widget.updateController.rollbackPending) {
+          AppToast.info(context, text: '更新已撤回，请完全退出后重新打开');
+        }
       } else if (result.checkFailed) {
         AppToast.error(context, text: '检查未完成，请稍后重试');
       } else if (widget.updateController.isPreparingPatch) {

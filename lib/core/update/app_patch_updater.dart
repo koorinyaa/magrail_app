@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:shorebird_code_push/shorebird_code_push.dart';
 
-// 引擎自动下载可能仍在进行，有限轮询覆盖慢网络下晚于整包等待窗口的结果
+// 补丁可能晚于 GitHub 安装包检查完成，轮询用于确认后台下载结果
 const _patchStateWait = Duration(minutes: 2);
 const _patchStatePollInterval = Duration(milliseconds: 500);
 
@@ -55,9 +55,9 @@ class AppPatchUpdater extends ChangeNotifier {
     }
   }
 
-  /// 检查补丁并在下载后核对磁盘状态，所有失败均保留整包后备路径
+  /// 检查补丁并在下载后核对磁盘状态，失败时仍可检查 GitHub 安装包
   Future<void> _runCheck() async {
-    // 调试及非移动平台不初始化补丁引擎，继续使用 GitHub 整包检查
+    // 调试及非移动平台不初始化补丁引擎，只检查 GitHub 安装包
     if (!kReleaseMode ||
         (defaultTargetPlatform != TargetPlatform.android &&
             defaultTargetPlatform != TargetPlatform.iOS)) {
