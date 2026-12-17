@@ -95,7 +95,7 @@ class _TempleAssetActions extends StatelessWidget {
         label: '精炼',
         toastLabel: '精炼',
         icon: LucideIcons.sparkles,
-        opensRefineSheet: true,
+        opensRefinePage: true,
       ),
       const _TempleAssetActionData(
         label: '修改',
@@ -189,18 +189,13 @@ class _TempleAssetActionButton extends StatelessWidget {
     );
   }
 
-  /// 处理操作点击
+  /// 分派圣殿操作，精炼从独立页面发起
   ///
   /// [context] 当前组件树上下文
   void _handleTap(BuildContext context) {
     final magicAction = action.magicAction;
-    if (action.opensRefineSheet) {
-      if (data.actionContext == null) {
-        AppToast.error(context, text: '缺少操作上下文');
-        return;
-      }
-
-      showTempleAssetRefineSheet(context, data: data);
+    if (action.opensRefinePage) {
+      unawaited(openTempleAssetRefinePage(context, data: data));
       return;
     }
 
@@ -416,7 +411,7 @@ class _TempleAssetActionData {
   /// [imageAsset] 本地图标资源
   /// [magicAction] 魔法道具操作类型
   /// [usesStarPowerIcon] 是否使用星之力图标
-  /// [opensRefineSheet] 是否打开精炼抽屉
+  /// [opensRefinePage] 是否打开精炼页面
   /// [updatesCover] 是否更新圣殿封面
   /// [resetsCover] 是否重置圣殿图片
   /// [opensLinkSheet] 是否打开圣殿 LINK 抽屉
@@ -430,7 +425,7 @@ class _TempleAssetActionData {
     this.imageAsset,
     this.magicAction,
     this.usesStarPowerIcon = false,
-    this.opensRefineSheet = false,
+    this.opensRefinePage = false,
     this.updatesCover = false,
     this.resetsCover = false,
     this.opensLinkSheet = false,
@@ -457,8 +452,8 @@ class _TempleAssetActionData {
   /// 是否使用星之力图标
   final bool usesStarPowerIcon;
 
-  /// 是否打开精炼抽屉
-  final bool opensRefineSheet;
+  /// 是否打开精炼页面
+  final bool opensRefinePage;
 
   /// 是否更新圣殿封面
   final bool updatesCover;

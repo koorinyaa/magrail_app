@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import 'package:magrail_app/core/utils/app_safe_area_insets.dart';
-import 'package:magrail_app/core/widgets/app_bottom_sheet_drag_handle.dart';
 import 'package:magrail_app/features/bot/controller/bot_config_controller.dart';
 import 'package:magrail_app/shared/widgets/app_bottom_sheet.dart';
+import 'package:magrail_app/shared/widgets/app_bottom_sheet_header.dart';
 import 'package:smooth_sheets/smooth_sheets.dart';
 
 import 'bot_setting_fields.dart';
@@ -121,7 +121,7 @@ class BotSheetScaffold extends StatelessWidget {
   /// 是否启用确认按钮
   final bool confirmEnabled;
 
-  /// 构建底部抽屉框架
+  /// 构建抽屉，并按照草稿权限控制操作区和正文
   ///
   /// [context] 当前组件树上下文
   @override
@@ -139,27 +139,30 @@ class BotSheetScaffold extends StatelessWidget {
       alpha: palette.isDark ? 0.28 : 0.45,
     );
 
-    final topBar = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (showDragHandle)
-          const Padding(
-            padding: EdgeInsets.only(top: 10),
-            child: AppBottomSheetDragHandle(),
-          ),
-        Padding(
-          padding: AppSafeAreaInsets.fromLTRB(
-            context,
-            left: 16,
-            top: 10,
-            right: 16,
-            bottom: 12,
-          ),
-          child: _buildHeader(context, editable: editable),
-        ),
-        Divider(height: 1, thickness: 1, color: dividerColor),
-      ],
+    final topBar = AppCenteredBottomSheetHeader(
+      title: title,
+      subtitle: subtitle,
+      leading: onConfirm == null
+          ? null
+          : IconButton.filled(
+              onPressed: confirmEnabled && editable
+                  ? () {
+                      if (BotDraftEditScope.canEdit(context)) onConfirm?.call();
+                    }
+                  : null,
+              icon: const Icon(LucideIcons.check, size: 20),
+              style: IconButton.styleFrom(
+                fixedSize: const Size.square(44),
+                padding: EdgeInsets.zero,
+                shape: const CircleBorder(),
+                backgroundColor: colorScheme.primary,
+                foregroundColor: colorScheme.onPrimary,
+              ),
+            ),
+      onClose: onClose,
+      closeButtonBackground: palette.neutralChipBackground,
+      dividerColor: dividerColor,
+      showDragHandle: showDragHandle,
     );
 
     final bottomBar = footer == null
@@ -190,7 +193,7 @@ class BotSheetScaffold extends StatelessWidget {
             ),
           );
 
-    // 底部操作栏通过 always + ignoreBottomInset 始终贴合可见底边并保留正文占位
+    // 为固定操作栏预留正文空间，避免滚动到末尾时内容被遮住
     final content = SheetContentScaffold(
       backgroundColor: Colors.transparent,
       bottomBarVisibility: const BottomBarVisibility.always(
@@ -233,107 +236,6 @@ class BotSheetScaffold extends StatelessWidget {
           bottom: footer == null || obsolete,
           child: content,
         ),
-      ),
-    );
-  }
-
-  /// 构建居中标题，两侧保留相同宽度以对齐标题栏操作
-  ///
-  /// [context] 当前组件树上下文
-  /// [editable] 当前编辑器是否允许应用修改
-  Widget _buildHeader(BuildContext context, {required bool editable}) {
-    final colorScheme = Theme.of(context).colorScheme;
-    Widget? leading;
-    if (onConfirm != null) {
-      leading = IconButton.filled(
-        onPressed: confirmEnabled && editable
-            ? () {
-                if (BotDraftEditScope.canEdit(context)) onConfirm?.call();
-              }
-            : null,
-        icon: const Icon(LucideIcons.check, size: 20),
-        style: IconButton.styleFrom(
-          fixedSize: const Size.square(44),
-          padding: EdgeInsets.zero,
-          shape: const CircleBorder(),
-          backgroundColor: colorScheme.primary,
-          foregroundColor: colorScheme.onPrimary,
-        ),
-      );
-    }
-    return Row(
-      children: [
-        SizedBox(
-          width: kMinInteractiveDimension,
-          child: Center(child: leading),
-        ),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: colorScheme.onSurface,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                if (subtitle case final text?)
-                  Text(
-                    text,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: colorScheme.onSurfaceVariant,
-                      fontSize: 12,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-        SizedBox(
-          width: kMinInteractiveDimension,
-          child: Center(child: _BotSheetCloseButton(onPressed: onClose)),
-        ),
-      ],
-    );
-  }
-}
-
-/// Bot 抽屉标题栏右侧的圆形关闭按钮
-class _BotSheetCloseButton extends StatelessWidget {
-  /// 创建抽屉关闭按钮
-  ///
-  /// [onPressed] 关闭按钮点击回调
-  const _BotSheetCloseButton({required this.onPressed});
-
-  /// 关闭按钮点击回调
-  final VoidCallback onPressed;
-
-  /// 构建抽屉关闭按钮
-  ///
-  /// [context] 当前组件树上下文
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final palette = BotPalette(colorScheme);
-    return IconButton.filled(
-      onPressed: onPressed,
-      icon: const Icon(LucideIcons.x, size: 20),
-      style: IconButton.styleFrom(
-        fixedSize: const Size.square(44),
-        padding: EdgeInsets.zero,
-        shape: const CircleBorder(),
-        backgroundColor: palette.neutralChipBackground,
-        foregroundColor: colorScheme.onSurfaceVariant,
       ),
     );
   }

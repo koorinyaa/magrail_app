@@ -10,7 +10,7 @@ class _TempleAssetMagicTemplePreview extends StatelessWidget {
   /// 当前圣殿资产卡片展示数据
   final TempleAssetCardData data;
 
-  /// 构建魔法道具确认中的当前圣殿
+  /// 在道具确认页显示当前圣殿封面、等级和资产进度
   ///
   /// [context] 当前组件树上下文
   @override
@@ -22,11 +22,7 @@ class _TempleAssetMagicTemplePreview extends StatelessWidget {
     final progress = !data.hasTemple || data.sacrifices <= 0
         ? 0.0
         : (data.assets / data.sacrifices).clamp(0.0, 1.0).toDouble();
-    final progressColor = switch (data.level) {
-      2 => const Color(0xFFEAB308),
-      3 => const Color(0xFFA855F7),
-      _ => const Color(0xFF9CA3AF),
-    };
+    final progressColor = templeLevelThemeColor(data.level);
     final trackColor = colorScheme.onSurfaceVariant.withValues(
       alpha: isDark ? 0.24 : 0.14,
     );
@@ -74,8 +70,22 @@ class _TempleAssetMagicTemplePreview extends StatelessWidget {
                             Positioned(
                               left: 6,
                               top: 6,
-                              child: _TempleAssetMagicTempleLevelBadge(
-                                data: data,
+                              child: TempleLevelBadge(
+                                templeLevel: data.level,
+                                refine: data.refine,
+                                height: 20,
+                                minWidth: 26,
+                                horizontalPadding: 8,
+                                fontSize: 10,
+                              ),
+                            ),
+                          if (data.hasTemple)
+                            Positioned.fill(
+                              child: TempleCoverBorderOverlay(
+                                refine: data.refine,
+                                borderRadius: BorderRadius.circular(12),
+                                platinumBorderWidth: 2.2,
+                                showStandardBorder: false,
                               ),
                             ),
                         ],
@@ -116,57 +126,6 @@ class _TempleAssetMagicTemplePreview extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// 魔法道具确认中的圣殿等级胶囊
-class _TempleAssetMagicTempleLevelBadge extends StatelessWidget {
-  /// 创建魔法道具确认中的圣殿等级胶囊
-  ///
-  /// [data] 当前圣殿资产卡片展示数据
-  const _TempleAssetMagicTempleLevelBadge({required this.data});
-
-  /// 当前圣殿资产卡片展示数据
-  final TempleAssetCardData data;
-
-  /// 构建魔法道具确认中的圣殿等级胶囊
-  ///
-  /// [context] 当前组件树上下文
-  @override
-  Widget build(BuildContext context) {
-    final themeColor = switch (data.level) {
-      2 => const Color(0xFFEAB308),
-      3 => const Color(0xFFA855F7),
-      _ => const Color(0xFF9CA3AF),
-    };
-    final text = data.refine > 0 ? '+${data.refine}' : '${data.level}';
-
-    return Container(
-      height: 20,
-      constraints: const BoxConstraints(minWidth: 26),
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: themeColor.withValues(alpha: 0.78),
-        borderRadius: BorderRadius.circular(999),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.07),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Text(
-        text,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 10,
-          fontWeight: FontWeight.w800,
-          height: 1,
-        ),
-      ),
     );
   }
 }

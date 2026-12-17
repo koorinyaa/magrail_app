@@ -3,15 +3,31 @@ import 'dart:collection';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:magrail_app/core/auth/tinygrail_auth_repository.dart';
 
 import 'api_exception.dart';
+
+/// 保留 HTTP 状态码和响应数据，供调用方同时检查传输与业务结果
+class ApiJsonResponse {
+  /// 创建 JSON 响应
+  ///
+  /// [statusCode] 服务端返回的 HTTP 状态码
+  /// [data] 服务端返回的原始响应体
+  const ApiJsonResponse({required this.statusCode, required this.data});
+
+  /// 服务端返回的 HTTP 状态码
+  final int? statusCode;
+
+  /// 服务端返回的原始响应体
+  final Object? data;
+}
 
 /// Tinygrail API 客户端
 class ApiClient {
   /// 创建 API 客户端
   ///
   /// [_dio] Dio 实例
-  /// [readSessionGeneration] 读取当前登录状态编号，用于判断排队请求是否仍属于当前登录
+  /// [_readSessionGeneration] 读取当前授权会话编号，供发送前校验请求归属
   ApiClient(this._dio, {required this._readSessionGeneration}) {
     // 在鉴权拦截器选择凭据后再次校验，避免旧请求使用后来切换的账号
     _dio.interceptors.add(
@@ -30,8 +46,9 @@ class ApiClient {
   final Queue<Completer<void>> _waitingRequests = Queue<Completer<void>>();
   int _activeRequestCount = 0;
 
-  /// 排队发送 GET JSON 请求
+  /// 排队发送 GET 请求并返回响应数据
   ///
+  /// [T] 期望的响应数据类型
   /// [path] API 路径
   /// [queryParameters] URL 查询参数
   /// [cancelToken] 本次 GET 请求的取消令牌
@@ -39,8 +56,8 @@ class ApiClient {
     String path, {
     Map<String, Object?>? queryParameters,
     CancelToken? cancelToken,
-  }) {
-    return _sendJson<T>(
+  }) async {
+    final response = await _runQueued<Response<T>>(
       (sessionGeneration) => _dio.get<T>(
         path,
         options: Options(extra: {_sessionGenerationKey: sessionGeneration}),
@@ -49,10 +66,49 @@ class ApiClient {
       ),
       cancelToken: cancelToken,
     );
+    return response.data as T;
   }
 
-  /// 排队发送 POST JSON 请求
+  /// 排队发送 GET 请求并返回 HTTP 状态码和响应数据
   ///
+  /// [path] API 路径
+  /// [queryParameters] URL 查询参数
+  /// [headers] 附加请求头
+  /// [expectedSessionGeneration] 请求所属的授权会话编号，可为空
+  /// [cancelToken] 本次 GET 请求的取消令牌
+  Future<ApiJsonResponse> getJsonResponse(
+    String path, {
+    Map<String, Object?>? queryParameters,
+    Map<String, Object?>? headers,
+    int? expectedSessionGeneration,
+    CancelToken? cancelToken,
+  }) async {
+    final response = await _runQueued<Response<Object?>>(
+      (sessionGeneration) => _dio.get<Object?>(
+        path,
+        options: Options(
+          headers: headers,
+          extra: _buildResponseExtra(
+            sessionGeneration: sessionGeneration,
+            expectedSessionGeneration: expectedSessionGeneration,
+            allowAuthRetry: true,
+          ),
+        ),
+        queryParameters: queryParameters,
+        cancelToken: cancelToken,
+      ),
+      expectedSessionGeneration: expectedSessionGeneration,
+      cancelToken: cancelToken,
+    );
+    return ApiJsonResponse(
+      statusCode: response.statusCode,
+      data: response.data,
+    );
+  }
+
+  /// 排队发送 POST JSON 请求并返回响应数据
+  ///
+  /// [T] 期望的响应数据类型
   /// [path] API 路径
   /// [data] 请求体数据，会在发送前序列化为 JSON
   /// [queryParameters] URL 查询参数
@@ -62,7 +118,7 @@ class ApiClient {
     Map<String, Object?>? queryParameters,
   }) async {
     final encodedData = data == null ? null : jsonEncode(data);
-    return _sendJson<T>(
+    final response = await _runQueued<Response<T>>(
       (sessionGeneration) => _dio.post<T>(
         path,
         data: encodedData,
@@ -73,17 +129,88 @@ class ApiClient {
         queryParameters: queryParameters,
       ),
     );
+    return response.data as T;
   }
 
-  /// 取得请求名额并校验发送前的会话边界
+  /// 排队发送 POST JSON 请求并返回 HTTP 状态码和响应数据
   ///
-  /// [request] 取得名额后发送的 JSON 请求
+  /// [path] API 路径
+  /// [data] 请求体数据，会在发送前序列化为 JSON
+  /// [queryParameters] URL 查询参数
+  /// [headers] 附加请求头
+  /// [expectedSessionGeneration] 请求所属的授权会话编号，可为空
+  /// [allowAuthRetry] Cookie 验证失败后是否允许改用访问令牌重发
+  Future<ApiJsonResponse> postJsonResponse(
+    String path, {
+    Object? data,
+    Map<String, Object?>? queryParameters,
+    Map<String, Object?>? headers,
+    int? expectedSessionGeneration,
+    bool allowAuthRetry = true,
+  }) async {
+    final encodedData = data == null ? null : jsonEncode(data);
+    final response = await _runQueued<Response<Object?>>(
+      (sessionGeneration) => _dio.post<Object?>(
+        path,
+        data: encodedData,
+        options: Options(
+          contentType: Headers.jsonContentType,
+          headers: headers,
+          extra: _buildResponseExtra(
+            sessionGeneration: sessionGeneration,
+            expectedSessionGeneration: expectedSessionGeneration,
+            allowAuthRetry: allowAuthRetry,
+          ),
+        ),
+        queryParameters: queryParameters,
+      ),
+      expectedSessionGeneration: expectedSessionGeneration,
+    );
+    return ApiJsonResponse(
+      statusCode: response.statusCode,
+      data: response.data,
+    );
+  }
+
+  /// 写入会话校验与凭据重试所需的请求标记
+  ///
+  /// [sessionGeneration] 排队时绑定的授权会话编号
+  /// [expectedSessionGeneration] 调用方指定的授权会话编号，可为空
+  /// [allowAuthRetry] Cookie 验证失败后是否允许改用访问令牌重发
+  Map<String, Object?> _buildResponseExtra({
+    required int? sessionGeneration,
+    required int? expectedSessionGeneration,
+    required bool allowAuthRetry,
+  }) {
+    return <String, Object?>{
+      _sessionGenerationKey: sessionGeneration,
+      TinygrailAuthRepository.requestGenerationExtraKey:
+          ?expectedSessionGeneration,
+      if (!allowAuthRetry)
+        TinygrailAuthRepository.disableAuthRetryExtraKey: true,
+    };
+  }
+
+  /// 取得请求名额，核对授权会话后发送，完成或失败均释放名额
+  ///
+  /// [R] 请求返回值的类型
+  /// [request] 取得名额后发送的请求
+  /// [expectedSessionGeneration] 调用方指定的授权会话编号，可为空
   /// [cancelToken] 排队与发送期间使用的取消令牌
-  Future<T> _sendJson<T>(
-    Future<Response<T>> Function(int? sessionGeneration) request, {
+  Future<R> _runQueued<R>(
+    Future<R> Function(int? sessionGeneration) request, {
+    int? expectedSessionGeneration,
     CancelToken? cancelToken,
   }) async {
-    final sessionGeneration = _readSessionGeneration();
+    final currentGeneration = _readSessionGeneration();
+    if (expectedSessionGeneration != null &&
+        expectedSessionGeneration != currentGeneration) {
+      throw const ApiException(
+        message: '授权状态已变更，请重试',
+        kind: ApiExceptionKind.sessionChanged,
+      );
+    }
+    final sessionGeneration = expectedSessionGeneration ?? currentGeneration;
     try {
       await _acquireRequestSlot(cancelToken);
       try {
@@ -91,10 +218,12 @@ class ApiClient {
         if (cancelError != null) throw cancelError;
         // 排队期间退出或切换会话后，不再携带新会话凭据发送旧请求
         if (sessionGeneration != _readSessionGeneration()) {
-          throw const ApiException(message: '登录状态已变更，请重试');
+          throw const ApiException(
+            message: '授权状态已变更，请重试',
+            kind: ApiExceptionKind.sessionChanged,
+          );
         }
-        final response = await request(sessionGeneration);
-        return response.data as T;
+        return await request(sessionGeneration);
       } finally {
         // 成功、异常、超时及发送期间取消均需释放名额
         _releaseRequestSlot();
@@ -119,7 +248,10 @@ class ApiClient {
       handler.reject(
         DioException(
           requestOptions: options,
-          error: const ApiException(message: '登录状态已变更，请重试'),
+          error: const ApiException(
+            message: '授权状态已变更，请重试',
+            kind: ApiExceptionKind.sessionChanged,
+          ),
         ),
       );
       return;
@@ -148,7 +280,7 @@ class ApiClient {
     await waiter.future;
   }
 
-  /// 按排队顺序移交名额，无等待请求时减少在途计数
+  /// 按排队顺序移交名额，无人排队时归还名额并减少占用计数
   void _releaseRequestSlot() {
     if (_waitingRequests.isNotEmpty) {
       _waitingRequests.removeFirst().complete();

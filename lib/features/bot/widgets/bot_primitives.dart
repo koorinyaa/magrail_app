@@ -3,6 +3,7 @@ import 'package:lucide_flutter/lucide_flutter.dart';
 import 'package:magrail_app/core/utils/tinygrail_asset_urls.dart';
 import 'package:magrail_app/core/widgets/character_avatar.dart';
 import 'package:magrail_app/core/widgets/temple_cover_image.dart';
+import 'package:magrail_app/shared/widgets/app_status_chip.dart';
 
 import 'bot_ui_tokens.dart';
 
@@ -274,7 +275,7 @@ class BotSurfaceCard extends StatelessWidget {
   }
 }
 
-/// 柔和状态胶囊标签
+/// 按托管状态色调显示标签
 class BotStatusChip extends StatelessWidget {
   /// 创建柔和状态胶囊标签
   ///
@@ -308,7 +309,7 @@ class BotStatusChip extends StatelessWidget {
   /// 标签圆角
   final BorderRadius borderRadius;
 
-  /// 构建柔和状态胶囊标签
+  /// 根据托管状态色调选取标签前景色和背景色
   ///
   /// [context] 当前组件树上下文
   @override
@@ -338,36 +339,13 @@ class BotStatusChip extends StatelessWidget {
       ),
     };
 
-    return DecoratedBox(
-      decoration: BoxDecoration(color: bg, borderRadius: borderRadius),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: minHeight),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                Icon(icon, size: 11, color: fg),
-                const SizedBox(width: 4),
-              ],
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: fg,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    height: 1.15,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    return AppStatusChip(
+      label: label,
+      foreground: fg,
+      background: bg,
+      icon: icon,
+      minHeight: minHeight,
+      borderRadius: borderRadius,
     );
   }
 }

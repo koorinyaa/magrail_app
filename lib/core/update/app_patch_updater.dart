@@ -36,7 +36,7 @@ class AppPatchUpdater extends ChangeNotifier {
   /// 已有更新补丁等待下次启动，尚不能作为当前内容版本
   bool get updatePending => restartRequired && !rollbackPending;
 
-  /// 检查并下载正式通道补丁，共用在途任务且不影响当前进程运行
+  /// 检查并下载正式通道补丁，已有检查尚未完成时沿用该任务
   Future<void> checkForUpdate() {
     return _activeCheck ??= _runCheck().whenComplete(() {
       _activeCheck = null;

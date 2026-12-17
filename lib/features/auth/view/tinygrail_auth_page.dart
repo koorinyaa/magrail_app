@@ -17,7 +17,7 @@ class TinygrailAuthPage extends StatefulWidget {
   /// [key] Flutter 组件标识
   /// [authRepository] Tinygrail 授权仓库
   /// [preferences] 本地偏好设置
-  /// [onAuthenticated] 授权成功并保存登录凭据后关闭页面前执行的回调
+  /// [onAuthenticated] 确认授权凭据可用后、关闭页面前执行的回调，可为空
   const TinygrailAuthPage({
     super.key,
     required this.authRepository,
@@ -31,7 +31,7 @@ class TinygrailAuthPage extends StatefulWidget {
   /// 本地偏好设置
   final AppPreferences preferences;
 
-  /// 授权成功并保存登录凭据后关闭页面前执行的回调
+  /// 确认授权凭据可用后、关闭页面前执行的回调，可为空
   final Future<void> Function()? onAuthenticated;
 
   /// 创建 Tinygrail 授权页面状态
@@ -51,7 +51,7 @@ class _TinygrailAuthPageState extends State<TinygrailAuthPage> {
   @override
   void initState() {
     super.initState();
-    // 授权页面固定本次域名，后台刷新默认配置不重载正在进行的登录
+    // 固定本次授权使用的域名，避免后台更新镜像配置时重载页面
     _useBangumiMirror = widget.preferences.useBangumiMirror;
     _bangumiMirrorHost = widget.preferences.effectiveBangumiMirrorHost;
     _controller = WebViewController()
@@ -78,7 +78,7 @@ class _TinygrailAuthPageState extends State<TinygrailAuthPage> {
       body: CustomScrollView(
         physics: const NeverScrollableScrollPhysics(),
         slivers: [
-          const SecondaryPageSliverAppBar(title: '登录授权'),
+          const SecondaryPageSliverAppBar(title: '小圣杯授权'),
           SliverFillRemaining(
             hasScrollBody: false,
             child: SafeArea(

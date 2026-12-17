@@ -5,7 +5,7 @@ import 'package:magrail_app/core/utils/user_error_message.dart';
 
 /// Tinygrail 授权状态
 enum AuthStatus {
-  /// 正在检查本地登录凭据
+  /// 正在检查本地授权凭据
   checking,
 
   /// 当前没有可用 Tinygrail 会话
@@ -89,7 +89,7 @@ class AuthCubit extends Cubit<AuthState> {
 
   final TinygrailAuthRepository _authRepository;
 
-  /// 检查 Tinygrail 会话
+  /// 检查本地凭据并更新授权状态
   Future<void> checkSession() async {
     if (isClosed) {
       return;
@@ -106,7 +106,7 @@ class AuthCubit extends Cubit<AuthState> {
       );
     } catch (error) {
       _emitIfActive(
-        AuthState.failure(resolveUserErrorMessage(error, fallback: '检查登录状态失败')),
+        AuthState.failure(resolveUserErrorMessage(error, fallback: '检查授权状态失败')),
       );
     }
   }

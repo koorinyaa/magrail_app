@@ -302,7 +302,7 @@ class _MainHomeViewState extends State<MainHomeView> {
       case UserAssetsFetchStatus.success:
         return true;
       case UserAssetsFetchStatus.authExpired:
-        AppToast.error(context, text: '登录已过期');
+        AppToast.error(context, text: '授权已过期');
         final isAuthorized = await _openAuthPage();
         return isAuthorized == true;
       case UserAssetsFetchStatus.failure:

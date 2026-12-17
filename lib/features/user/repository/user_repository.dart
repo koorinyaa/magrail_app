@@ -30,7 +30,7 @@ import 'package:magrail_app/features/user/model/user_trade_log_api_item.dart';
 part 'user_repository/user_repository_page_queries.dart';
 part 'user_repository/user_repository_assets.dart';
 
-/// 用户仓库及当前登录资料缓存状态
+/// 读取用户资料与资产，并管理当前账户的缓存与余额
 class UserRepository extends ChangeNotifier with _UserRepositoryPageQueries {
   /// 创建用户仓库
   ///
@@ -58,9 +58,36 @@ class UserRepository extends ChangeNotifier with _UserRepositoryPageQueries {
   final AppActivityReporter _activityReporter;
   @override
   final AuctionRepository _auctionRepository;
+  // 按会话与用户隔离余额，避免请求晚到时覆盖已同步的数值
+  UserSessionBalanceSnapshot? _syncedBalance;
+  int _syncedBalanceRevision = 0;
+  // 缓存写入和退出清理共用队列，避免较早的操作晚于较新的操作落盘
+  Future<void> _assetsCacheWriteTask = Future<void>.value();
 
   /// 用户页面复用的拍卖仓库
   AuctionRepository get auctionRepository => _auctionRepository;
+
+  /// 本地偏好设置
+  AppPreferences get preferences => _preferences;
+
+  /// Tinygrail 授权仓库
+  TinygrailAuthRepository get authRepository => _authRepository;
+
+  /// 监听当前小圣杯账户会话边界变化
+  Listenable get currentUserSessionChanges => _authRepository.sessionChanges;
+
+  /// 最近的余额同步版本号，供调用方判断请求期间余额是否更新
+  int get balanceSyncRevision => _syncedBalanceRevision;
+
+  /// 当前授权会话最近同步的余额，暂无有效记录时为空
+  UserSessionBalanceSnapshot? get currentSessionSyncedBalance {
+    final synced = _syncedBalance;
+    if (synced == null ||
+        !_authRepository.isSessionGenerationCurrent(synced.generation)) {
+      return null;
+    }
+    return synced;
+  }
 
   // 当前用户缓存超过 7 天未更新后不再用于首屏展示
   static const Duration _currentUserCacheLifetime = Duration(days: 7);
@@ -82,7 +109,7 @@ class UserRepository extends ChangeNotifier with _UserRepositoryPageQueries {
     return _authRepository.isSessionGenerationCurrent(generation);
   }
 
-  /// 读取当前登录用户资产缓存
+  /// 读取当前用户资产缓存，缓存失效时返回空值并清理资料与预览
   UserDetailProfile? readCachedCurrentUserAssets() {
     final rawCache = _preferences.currentUserAssetsCache;
     if (rawCache == null || rawCache.isEmpty) {
@@ -126,7 +153,7 @@ class UserRepository extends ChangeNotifier with _UserRepositoryPageQueries {
     return cached?.name == username;
   }
 
-  /// 读取当前登录用户角色资产预览缓存
+  /// 读取指定用户的本地角色资产预览，缓存失效时返回空值并清理预览
   ///
   /// [username] 用户名
   UserCharaOverviewCache? readCachedCurrentUserCharaOverview(String username) {
@@ -158,10 +185,9 @@ class UserRepository extends ChangeNotifier with _UserRepositoryPageQueries {
     }
   }
 
-  /// 获取用户资产
+  /// 请求用户资产，当前用户的请求在会话变更后丢弃结果
   ///
-  /// [username] 用户名，不传时获取当前登录用户
-  /// 当前用户请求在会话变更后不写入缓存或发布旧结果
+  /// [username] 用户名，可为空。为空时获取当前用户
   Future<UserAssetsFetchResult> fetchUserAssets({String? username}) {
     return _fetchAssets(username: username);
   }
@@ -395,17 +421,38 @@ class UserRepository extends ChangeNotifier with _UserRepositoryPageQueries {
     }
   }
 
-  /// 持久化当前用户资料并通知监听者
+  /// 用同一会话和账户在请求开始后同步的余额更新资料
+  ///
+  /// [profile] 待合并的用户资料
+  /// [sessionGeneration] 本次读取绑定的授权会话编号
+  /// [sinceRevision] 本次读取开始时的余额发布版本号
+  UserDetailProfile applyNewerSyncedBalance(
+    UserDetailProfile profile, {
+    required int sessionGeneration,
+    required int sinceRevision,
+  }) {
+    return _applyNewerSyncedBalance(
+      profile,
+      sessionGeneration: sessionGeneration,
+      sinceRevision: sinceRevision,
+    );
+  }
+
+  /// 保存当前用户资料，写入时保留更新的余额并通知监听者
   ///
   /// [profile] 用户资产资料
-  Future<void> cacheCurrentUserAssets(UserDetailProfile profile) async {
-    await _preferences.setCurrentUserAssetsCache(
-      jsonEncode({
-        'UpdatedAt': _cacheUpdatedAtMilliseconds(),
-        'Profile': profile.toJson(),
-      }),
+  /// [sessionGeneration] 本次读取绑定的授权会话编号，可为空
+  /// [startedAtBalanceRevision] 资产请求开始时的余额版本号，可为空
+  Future<void> cacheCurrentUserAssets(
+    UserDetailProfile profile, {
+    int? sessionGeneration,
+    int? startedAtBalanceRevision,
+  }) {
+    return _cacheAssetsWithBalanceOrder(
+      profile,
+      sessionGeneration: sessionGeneration,
+      startedAtBalanceRevision: startedAtBalanceRevision,
     );
-    notifyListeners();
   }
 
   /// 缓存当前登录用户角色资产预览
@@ -417,12 +464,59 @@ class UserRepository extends ChangeNotifier with _UserRepositoryPageQueries {
     return _preferences.setCurrentUserCharaOverviewCache(jsonEncode(cacheJson));
   }
 
-  /// 清除当前用户资料和预览缓存并通知监听者
+  /// 同步当前授权会话的账户余额，更新匹配的缓存并通知监听者
+  ///
+  /// [balance] 服务端返回的账户余额，须为有限数，可以为负值
+  /// [sessionGeneration] 同步操作所属的授权会话编号
+  /// [userId] 余额所属用户的正整数 ID
+  Future<void> syncCurrentUserBalance({
+    required double balance,
+    required int sessionGeneration,
+    required int userId,
+  }) {
+    return _syncBalanceForSession(
+      balance: balance,
+      sessionGeneration: sessionGeneration,
+      userId: userId,
+    );
+  }
+
+  /// 按发起顺序执行用户缓存写入与清理
+  ///
+  /// [action] 等待前一项完成后执行的缓存操作
+  Future<void> _enqueueAssetsCacheWrite(Future<void> Function() action) {
+    final task = _assetsCacheWriteTask.then((_) => action());
+    _assetsCacheWriteTask = task.then<void>((_) {}, onError: (Object _) {});
+    return task;
+  }
+
+  /// 通知当前用户资料与余额监听者刷新
+  void _notifyChanged() {
+    notifyListeners();
+  }
+
+  /// 将当前用户资料序列化写入本地缓存
+  ///
+  /// [profile] 用户资产资料
+  Future<void> _writeCurrentUserAssetsCache(UserDetailProfile profile) {
+    return _preferences.setCurrentUserAssetsCache(
+      jsonEncode({
+        'UpdatedAt': _cacheUpdatedAtMilliseconds(),
+        'Profile': profile.toJson(),
+      }),
+    );
+  }
+
+  /// 清除当前用户余额快照、资料与资产预览缓存并通知监听者
   Future<void> clearCurrentUserAssetsCache() async {
-    await Future.wait([
-      _preferences.clearCurrentUserAssetsCache(),
-      _preferences.clearCurrentUserCharaOverviewCache(),
-    ]);
+    _syncedBalance = null;
+    _syncedBalanceRevision += 1;
+    await _enqueueAssetsCacheWrite(() async {
+      await Future.wait([
+        _preferences.clearCurrentUserAssetsCache(),
+        _preferences.clearCurrentUserCharaOverviewCache(),
+      ]);
+    });
     notifyListeners();
   }
 
@@ -470,24 +564,6 @@ class UserRepository extends ChangeNotifier with _UserRepositoryPageQueries {
   @override
   String _encodeUsername(String username) {
     return Uri.encodeComponent(username);
-  }
-
-  /// 读取当前缓存更新时间戳
-  int _cacheUpdatedAtMilliseconds() {
-    return DateTime.now().millisecondsSinceEpoch;
-  }
-
-  /// 判断缓存是否已过期
-  ///
-  /// [updatedAtMilliseconds] 缓存更新时间戳
-  bool _isCacheExpired(int updatedAtMilliseconds) {
-    if (updatedAtMilliseconds <= 0) {
-      return true;
-    }
-
-    final elapsedMilliseconds =
-        DateTime.now().millisecondsSinceEpoch - updatedAtMilliseconds;
-    return elapsedMilliseconds > _currentUserCacheLifetime.inMilliseconds;
   }
 
   /// 解析用户分页响应

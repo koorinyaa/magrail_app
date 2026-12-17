@@ -80,7 +80,7 @@ class BotSessionController extends ChangeNotifier {
 
   /// 核验当前账户后进入配置，用户入口附带授权确认时提交本机最新凭据
   ///
-  /// [entryAuthorization] 从用户页打开 Bot 时核对的小圣杯账户 ID 和登录状态编号
+  /// [entryAuthorization] 进入托管配置时校验的小圣杯账户 ID 和授权会话编号，可为空
   Future<void> enter({
     ({int generation, int userId})? entryAuthorization,
   }) => _run((operation) async {
@@ -102,7 +102,7 @@ class BotSessionController extends ChangeNotifier {
     if (entryAuthorization != null &&
         (entryAuthorization.generation != _tinygrailGeneration ||
             entryAuthorization.userId != identity.userId)) {
-      throw const BotApiException(message: '小圣杯登录已变化，请重新打开 MagrailBot');
+      throw const BotApiException(message: '小圣杯授权已变化，请重新打开 MagrailBot');
     }
     final token = await _storage.read(_key(identity.userId));
     if (!_current(operation)) return;
@@ -436,13 +436,13 @@ class BotSessionController extends ChangeNotifier {
   bool _current(CancelToken operation) =>
       !_disposed && identical(operation, _operation);
 
-  /// 取消在途活跃请求及其后续核验
+  /// 取消记录前台使用的请求及随后的会话核验
   void _cancelActivity() {
     _activityRequest?.cancel();
     _activityRequest = null;
   }
 
-  /// 废弃不同小圣杯账户的所有在途会话操作及本页身份
+  /// 小圣杯账户变更时，取消旧会话尚未完成的操作并清除当前身份
   void _accountChanged() {
     if (_disposed) return;
     final generation = _auth.captureSessionGeneration();
@@ -465,7 +465,7 @@ class BotSessionController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 移除账户监听并取消在途操作
+  /// 移除账户监听，取消尚未完成的会话操作和活跃请求
   @override
   void dispose() {
     _disposed = true;

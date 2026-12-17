@@ -101,7 +101,7 @@ class TinygrailSearchController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 清空结果并使在途请求失效
+  /// 清空搜索结果，忽略尚未返回的搜索响应
   ///
   /// [rawKeyword] 新的搜索框输入，用于同步当前查询范围
   void reset({String rawKeyword = ''}) {

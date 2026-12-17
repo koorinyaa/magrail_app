@@ -286,6 +286,17 @@ class _TempleAssetCoverCard extends StatelessWidget {
                 right: 8,
                 child: TempleCoverPlaybackButton(),
               ),
+            if (badgeData != null)
+              Positioned.fill(
+                child: TempleCoverBorderOverlay(
+                  refine: badgeData.refine,
+                  borderRadius: BorderRadius.circular(
+                    _templeAssetThumbnailRadius,
+                  ),
+                  platinumBorderWidth: 2.2,
+                  showStandardBorder: false,
+                ),
+              ),
           ],
         ),
       ),
@@ -368,51 +379,19 @@ class _TempleAssetLevelBadge extends StatelessWidget {
   /// 圣殿资产卡片展示数据
   final TempleAssetCardData data;
 
-  /// 构建圣殿资产等级徽标
+  /// 显示圣殿等级，有精炼等级时优先显示精炼等级
   ///
   /// [context] 当前组件树上下文
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return TempleLevelBadge(
+      templeLevel: data.level,
+      refine: data.refine,
       height: 22,
-      constraints: const BoxConstraints(minWidth: 28),
-      padding: const EdgeInsets.symmetric(horizontal: 9),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: _themeColor.withValues(alpha: 0.78),
-        borderRadius: BorderRadius.circular(999),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.07),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Text(
-        _levelText,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 10.5,
-          fontWeight: FontWeight.w800,
-          height: 1,
-        ),
-      ),
+      minWidth: 28,
+      horizontalPadding: 9,
+      fontSize: 10.5,
     );
-  }
-
-  /// 圣殿等级文本
-  String get _levelText {
-    if (data.refine > 0) {
-      return '+${data.refine}';
-    }
-
-    return '${data.level}';
-  }
-
-  /// 圣殿主题色
-  Color get _themeColor {
-    return _templeLevelColor(data.level);
   }
 }
 

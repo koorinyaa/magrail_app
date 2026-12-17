@@ -56,6 +56,10 @@ class AppPreferences extends ChangeNotifier {
       'reveal_private_user_holdings_enabled';
   static const _useLiquidGlassKey = 'use_liquid_glass';
   static const _showBotActionKey = 'show_bot_action';
+
+  /// 精炼结算动效开关在本地偏好设置中的 key
+  static const _templeRefineAnimationEnabledKey =
+      'temple_refine_animation_enabled';
   static const _lastPromptedReleaseTagKey = 'last_prompted_release_tag';
   static const _lastPromptedReleaseTagSavedAtKey =
       'last_prompted_release_tag_saved_at';
@@ -365,6 +369,25 @@ class AppPreferences extends ChangeNotifier {
     if (await file.readAsString() != value) {
       throw StateError('更新 Bot 授权记录失败');
     }
+  }
+
+  /// 读取精炼结算动效开关，未设置时默认启用
+  bool get templeRefineAnimationEnabled {
+    return _preferences.getBool(_templeRefineAnimationEnabledKey) ?? true;
+  }
+
+  /// 保存精炼结算动效开关，写入成功后通知监听者
+  ///
+  /// [value] 是否启用圣殿精炼结算动效
+  Future<void> setTempleRefineAnimationEnabled(bool value) async {
+    final saved = await _preferences.setBool(
+      _templeRefineAnimationEnabledKey,
+      value,
+    );
+    if (!saved) {
+      throw StateError('保存精炼动效设置失败');
+    }
+    notifyListeners();
   }
 
   /// 读取上次自动提示的新版本标签

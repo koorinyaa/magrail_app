@@ -514,7 +514,7 @@ class _IcoStartAuthPrompt extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
 
     if (!showAuthGuide) {
-      return const _IcoStartStatus(text: '正在检查登录状态');
+      return const _IcoStartStatus(text: '正在检查授权状态');
     }
 
     return Column(

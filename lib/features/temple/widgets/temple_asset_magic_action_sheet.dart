@@ -14,6 +14,7 @@ import 'package:magrail_app/core/utils/user_error_message.dart';
 import 'package:magrail_app/core/widgets/app_bottom_sheet_drag_handle.dart';
 import 'package:magrail_app/core/widgets/app_confirm_dialog.dart';
 import 'package:magrail_app/core/widgets/character_avatar.dart';
+import 'package:magrail_app/core/widgets/temple_cover_border_overlay.dart';
 import 'package:magrail_app/core/widgets/temple_cover_image.dart';
 import 'package:magrail_app/features/chara/model/tinygrail_character_reward_item.dart';
 import 'package:magrail_app/features/chara/widgets/tinygrail_character_reward_card.dart';

@@ -364,9 +364,9 @@ class _CharacterDetailLoadingBody extends StatelessWidget {
   }
 }
 
-/// 角色详情已上市主体占位区
+/// 已上市角色的详情内容
 class _CharacterDetailTradeBody extends StatelessWidget {
-  /// 创建角色详情已上市主体占位区
+  /// 创建已上市角色的详情内容
   ///
   /// [key] Flutter 组件标识
   /// [tradeHeader] 当前角色已上市头部资料
@@ -499,7 +499,7 @@ class _CharacterDetailTradeBody extends StatelessWidget {
   /// 实际流通控制器
   final CharacterDetailCirculationController circulationController;
 
-  /// 构建角色详情已上市主体占位区
+  /// 构建已上市角色的资料、用户资产和交易区
   ///
   /// [context] 当前组件树上下文
   @override
@@ -555,6 +555,7 @@ class _CharacterDetailTradeBody extends StatelessWidget {
                       '${tradeHeader.currentUserId ?? 0}',
                     ),
                     repository: repository,
+                    userRepository: userRepository,
                     header: tradeHeader,
                     onChanged: onAuctionChanged,
                   ),

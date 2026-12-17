@@ -59,7 +59,7 @@ String _messageForStatusCode(int? statusCode, {required String fallback}) {
   }
 
   return switch (statusCode) {
-    401 || 403 => '登录已过期，请重新授权',
+    401 || 403 => '授权已过期，请重新授权',
     404 => '请求的内容不存在',
     429 => '请求过于频繁，请稍后重试',
     >= 500 => '服务器暂时不可用，请稍后重试',

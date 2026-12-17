@@ -104,6 +104,27 @@ final class UserDetailProfile {
     );
   }
 
+  /// 复制用户资料并替换余额
+  ///
+  /// [balance] 新的账户余额
+  UserDetailProfile copyWithBalance(num balance) {
+    return UserDetailProfile(
+      userId: userId,
+      name: name,
+      nickname: nickname,
+      rank: rank,
+      avatar: avatar,
+      balance: balance,
+      assets: assets,
+      type: type,
+      state: state,
+      showDaily: showDaily,
+      showWeekly: showWeekly,
+      showHoliday: showHoliday,
+      holidayName: holidayName,
+    );
+  }
+
   /// 从 JSON 创建用户详情页展示资料
   ///
   /// [json] 原始响应 JSON

@@ -367,7 +367,7 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
     _isOpeningProfile = true;
     final generation = ++_profileNavigationGeneration;
     try {
-      // 用户资产页保护正式会话边界：无可用登录凭据时先授权，取消授权则保持当前标签页
+      // 缺少授权凭据时先打开授权页，取消后留在当前标签页
       final hasSession = await widget.authRepository.hasSession();
       if (!_isProfileNavigationCurrent(generation)) {
         return;
@@ -412,7 +412,7 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
           if (!mounted) {
             return;
           }
-          AppToast.error(context, text: '登录已过期');
+          AppToast.error(context, text: '授权已过期');
           final isAuthorized = await _openAuthPage(
             onAuthenticated: () => _loadProfileAndSwitchAfterAuth(generation),
           );
@@ -482,7 +482,7 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
           _currentTab = MainTab.profile;
         });
       case UserAssetsFetchStatus.authExpired:
-        AppToast.error(context, text: '登录已过期');
+        AppToast.error(context, text: '授权已过期');
       case UserAssetsFetchStatus.failure:
         AppToast.error(context, text: result.message ?? '用户资产加载失败');
     }

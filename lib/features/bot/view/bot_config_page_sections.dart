@@ -119,7 +119,7 @@ class BotConfigPageBody extends StatelessWidget {
       return BotSessionGateCard(
         icon: LucideIcons.userX,
         title: '无法读取当前小圣杯账户',
-        message: sessions.errorMessage ?? '请先登录小圣杯账号后再进入 MagrailBot。',
+        message: sessions.errorMessage ?? '请先授权小圣杯账号后再进入 MagrailBot。',
         primaryLabel: '重试',
         primaryLoading: sessions.isBusy,
         onPrimaryPressed: onRetryEnter,

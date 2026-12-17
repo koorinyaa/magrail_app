@@ -30,12 +30,12 @@ class CharacterDetailController extends ChangeNotifier {
   /// 创建角色详情页状态控制器
   ///
   /// [preferences] 本地偏好设置
-  /// [initialCharacterId] 初始角色 ID
-  /// [initialName] 初始角色名称
-  /// [initialAvatarUrl] 初始角色头像地址
-  /// [initialAvatarHeroTag] 初始入口头像转场标识
+  /// [initialCharacterId] 初始角色 ID，可为空
+  /// [initialName] 初始角色名称，可为空
+  /// [initialAvatarUrl] 初始角色头像地址，可为空
+  /// [initialAvatarHeroTag] 初始入口头像转场标识，可为空
   /// [repository] 角色详情仓库
-  /// [userRepository] 用户仓库
+  /// [userRepository] 提供用户资产并通知同一授权会话的余额变化
   CharacterDetailController({
     required this._preferences,
     required this._repository,
@@ -46,7 +46,9 @@ class CharacterDetailController extends ChangeNotifier {
     String? initialAvatarHeroTag,
   }) : _initialName = initialName ?? '',
        _initialAvatarUrl = initialAvatarUrl ?? '',
-       _initialAvatarHeroTag = initialAvatarHeroTag ?? '';
+       _initialAvatarHeroTag = initialAvatarHeroTag ?? '' {
+    _userRepository.addListener(_handleUserRepositoryChanged);
+  }
 
   // 历史头像切换只保留最近十个
   static const int _maxHistoryItems = 10;
@@ -60,6 +62,12 @@ class CharacterDetailController extends ChangeNotifier {
   final String _initialAvatarUrl;
   final String _initialAvatarHeroTag;
   UserDetailProfile? _currentUser;
+
+  /// 当前用户资料对应的授权会话编号，可为空
+  int? _currentUserSessionGeneration;
+
+  /// 页面已应用的余额更新序号，用于忽略重复或较旧的更新
+  int _lastAppliedBalanceRevision = 0;
 
   CharacterDetailHistoryItem? _current;
   List<CharacterDetailHistoryItem> _history =
@@ -193,20 +201,30 @@ class CharacterDetailController extends ChangeNotifier {
     );
   }
 
-  /// 重新验证当前 Tinygrail 用户会话
+  /// 重新核对小圣杯授权并读取用户资产，用户变化时刷新当前角色
   Future<void> refreshCurrentUserSession() async {
-    await _resolveCurrentUser(refreshCurrentCharacter: true);
+    await _CharacterDetailControllerUserAssets(
+      this,
+    )._resolveCurrentUser(refreshCurrentCharacter: true);
   }
 
   /// 释放角色详情页状态控制器
   @override
   void dispose() {
     _isDisposed = true;
+    _userRepository.removeListener(_handleUserRepositoryChanged);
     _bangumiRepository.close();
     super.dispose();
   }
 
-  /// 初始化角色详情历史与当前角色
+  /// 接收当前用户在同一授权会话内的新余额
+  void _handleUserRepositoryChanged() {
+    _CharacterDetailControllerUserAssets(
+      this,
+    )._syncCurrentUserBalanceFromRepository();
+  }
+
+  /// 读取角色浏览历史。有初始角色时打开详情并加载当前用户资产
   void initialize() {
     _history = _CharacterDetailControllerHistory(this)._readHistory();
     final characterId = _initialCharacterId;
@@ -224,71 +242,11 @@ class CharacterDetailController extends ChangeNotifier {
       notify: false,
     );
 
-    unawaited(_resolveCurrentUser(refreshCurrentCharacter: true));
-  }
-
-  /// 刷新当前登录用户并按需刷新当前角色
-  ///
-  /// [refreshCurrentCharacter] 是否在用户状态变化后刷新当前角色
-  Future<void> _resolveCurrentUser({
-    required bool refreshCurrentCharacter,
-  }) async {
-    if (_isDisposed || _isResolvingCurrentUser) {
-      return;
-    }
-
-    _isResolvingCurrentUser = true;
-    _notifyIfActive();
-
-    final previousUserId = _currentUser?.userId;
-    var hasSession = false;
-    try {
-      hasSession = await _userRepository.hasCurrentUserSession();
-    } catch (_) {
-      hasSession = false;
-    }
-    if (_isDisposed) {
-      return;
-    }
-
-    if (!hasSession) {
-      await _userRepository.clearCurrentUserAssetsCache();
-      if (_isDisposed) {
-        return;
-      }
-
-      _currentUser = null;
-      _CharacterDetailControllerUserAssets(this)._clearCurrentUserAssets();
-    } else {
-      final result = await _userRepository.fetchUserAssets();
-      if (_isDisposed) {
-        return;
-      }
-
-      if (result.status == UserAssetsFetchStatus.success &&
-          result.profile != null) {
-        _currentUser = result.profile;
-      } else {
-        _currentUser = null;
-        _CharacterDetailControllerUserAssets(this)._clearCurrentUserAssets();
-      }
-    }
-
-    _hasResolvedCurrentUser = true;
-    _isResolvingCurrentUser = false;
-
-    final currentCharacterId = _current?.characterId;
-    final nextUserId = _currentUser?.userId;
-    if (refreshCurrentCharacter &&
-        currentCharacterId != null &&
-        currentCharacterId > 0 &&
-        previousUserId != nextUserId) {
-      _notifyIfActive();
-      await _refreshCharacterInfo(currentCharacterId, force: true);
-      return;
-    }
-
-    _notifyIfActive();
+    unawaited(
+      _CharacterDetailControllerUserAssets(
+        this,
+      )._resolveCurrentUser(refreshCurrentCharacter: true),
+    );
   }
 
   /// 切换到历史角色

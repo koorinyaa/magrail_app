@@ -7,6 +7,10 @@ class Formatters {
 
   static const int _tenThousand = 10000;
   static const int _hundredMillion = 100000000;
+  static const String _tinygrailCurrencySymbol = '₵';
+  static final BigInt _tenThousandBigInt = BigInt.from(_tenThousand);
+  static final BigInt _hundredMillionBigInt = BigInt.from(_hundredMillion);
+  static final BigInt _hundredBigInt = BigInt.from(100);
 
   /// 常规货币数字格式
   static final NumberFormat currency = NumberFormat('#,##0.##');
@@ -20,7 +24,7 @@ class Formatters {
   ///
   /// [value] 货币数值
   static String tinygrailCurrency(num value) {
-    return '₵${_formatTruncatedDecimal(value, currency)}';
+    return '$_tinygrailCurrencySymbol${_formatTruncatedDecimal(value, currency)}';
   }
 
   /// 格式化数字千分组
@@ -38,6 +42,49 @@ class Formatters {
     return value
         .toStringAsFixed(fractionDigits)
         .replaceFirst(RegExp(r'\.?0+$'), '');
+  }
+
+  /// 按小圣杯的单位缩略金额，并在数值前加上货币符号
+  ///
+  /// [value] 货币数值
+  static String tinygrailCompactCurrency(num value) {
+    return tinygrailCompactValue(value, prefix: _tinygrailCurrencySymbol);
+  }
+
+  /// 按小圣杯的万与亿单位缩略大整数金额，用整数运算截取最多两位小数
+  ///
+  /// [value] 需要保留整数精度的金额
+  static String tinygrailCompactBigIntCurrency(BigInt value) {
+    final amount = value.abs();
+    final prefix = value.isNegative
+        ? '-$_tinygrailCurrencySymbol'
+        : _tinygrailCurrencySymbol;
+    if (amount < _tenThousandBigInt) {
+      final digits = amount.toString();
+      // 万以下的金额最多需要一个千分位分隔符
+      final grouped = digits.length == 4
+          ? '${digits[0]},${digits.substring(1)}'
+          : digits;
+      return '$prefix$grouped';
+    }
+
+    final useHundredMillions = amount >= _hundredMillionBigInt;
+    final unit = useHundredMillions
+        ? _hundredMillionBigInt
+        : _tenThousandBigInt;
+    final suffix = useHundredMillions ? 'e' : 'w';
+    final scaledHundredths = (amount * _hundredBigInt) ~/ unit;
+    final integerPart = scaledHundredths ~/ _hundredBigInt;
+    final fractionPart = (scaledHundredths % _hundredBigInt).toInt();
+    final String fractionText;
+    if (fractionPart == 0) {
+      fractionText = '';
+    } else if (fractionPart % 10 == 0) {
+      fractionText = '.${fractionPart ~/ 10}';
+    } else {
+      fractionText = '.${fractionPart.toString().padLeft(2, '0')}';
+    }
+    return '$prefix$integerPart$fractionText$suffix';
   }
 
   /// 格式化 Tinygrail 数值缩略

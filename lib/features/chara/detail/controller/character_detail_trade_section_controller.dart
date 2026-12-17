@@ -3,6 +3,7 @@ import 'package:magrail_app/core/utils/formatters.dart';
 import 'package:magrail_app/core/utils/user_error_message.dart';
 import 'package:magrail_app/features/chara/detail/model/character_detail_trade_data.dart';
 import 'package:magrail_app/features/chara/detail/repository/character_detail_repository.dart';
+import 'package:magrail_app/features/user/repository/user_repository.dart';
 
 /// 角色详情交易区控制器
 class CharacterDetailTradeSectionController extends ChangeNotifier {
@@ -11,22 +12,45 @@ class CharacterDetailTradeSectionController extends ChangeNotifier {
   /// [repository] 角色详情仓库
   /// [characterId] 角色 ID
   /// [currentPrice] 当前价
+  /// [userRepository] 提供同一授权会话内的余额更新，可为空
+  /// [currentUserId] 页面已核验的授权用户 ID，用于核对交易资料归属，可为空
   CharacterDetailTradeSectionController({
     required CharacterDetailRepository repository,
     required int characterId,
     required double currentPrice,
+    UserRepository? userRepository,
+    int? currentUserId,
   }) : _repository = repository,
-       _characterId = characterId {
+       _userRepository = userRepository,
+       _characterId = characterId,
+       _expectedUserId = currentUserId {
     priceController = TextEditingController(
       text: _formatInputPrice(currentPrice),
     );
     amountController = TextEditingController(text: '0');
     priceController.addListener(_handleInputChanged);
     amountController.addListener(_handleInputChanged);
+    _lastAppliedBalanceRevision = userRepository?.balanceSyncRevision ?? 0;
+    _userRepository?.addListener(_handleUserRepositoryChanged);
   }
 
   final CharacterDetailRepository _repository;
+
+  /// 发布余额更新的用户仓库，可为空
+  final UserRepository? _userRepository;
   final int _characterId;
+
+  /// 当前页面已核验的用户 ID，可为空
+  final int? _expectedUserId;
+
+  /// 当前交易资料对应的授权会话编号，可为空
+  int? _tradingSessionGeneration;
+
+  /// 当前交易资料所属的用户 ID，可为空
+  int? _tradingUserId;
+
+  /// 表单已应用的余额更新序号，用于忽略重复或较旧的更新
+  int _lastAppliedBalanceRevision = 0;
   CharacterDetailTradeDepth _depth = const CharacterDetailTradeDepth.empty();
   CharacterDetailUserTrading _trading =
       const CharacterDetailUserTrading.empty();
@@ -145,11 +169,14 @@ class CharacterDetailTradeSectionController extends ChangeNotifier {
     return reload(showLoading: true);
   }
 
-  /// 重新加载交易区数据
+  /// 并行加载委托深度和用户交易资料，保留读取期间收到的较新余额
   ///
   /// [showLoading] 是否显示加载骨架
   Future<void> reload({bool showLoading = true}) async {
     final loadSerial = ++_loadSerial;
+    final sessionGeneration = _userRepository
+        ?.captureCurrentUserSessionGeneration();
+    final startBalanceRevision = _userRepository?.balanceSyncRevision ?? 0;
     if (showLoading) {
       _isLoading = true;
       _loadError = null;
@@ -164,9 +191,34 @@ class CharacterDetailTradeSectionController extends ChangeNotifier {
       if (!_isCurrentLoad(loadSerial)) {
         return;
       }
+      if (sessionGeneration != null &&
+          !(_userRepository?.isCurrentUserSessionGenerationCurrent(
+                sessionGeneration,
+              ) ??
+              true)) {
+        return;
+      }
 
       _depth = results[0] as CharacterDetailTradeDepth;
-      _trading = results[1] as CharacterDetailUserTrading;
+      var nextTrading = results[1] as CharacterDetailUserTrading;
+      final resolvedUserId = _resolveTradingUserId(nextTrading);
+      final latestSynced = _userRepository?.currentSessionSyncedBalance;
+      var appliedRevision = startBalanceRevision;
+      if (sessionGeneration != null &&
+          resolvedUserId != null &&
+          latestSynced != null &&
+          latestSynced.generation == sessionGeneration &&
+          latestSynced.userId == resolvedUserId) {
+        if (latestSynced.revision > startBalanceRevision) {
+          // 优先使用请求发出后收到的同一账户余额，避免旧交易资料覆盖它
+          nextTrading = nextTrading.copyWithBalance(latestSynced.balance);
+        }
+        appliedRevision = latestSynced.revision;
+      }
+      _tradingSessionGeneration = sessionGeneration;
+      _tradingUserId = resolvedUserId;
+      _lastAppliedBalanceRevision = appliedRevision;
+      _trading = nextTrading;
       _loadError = null;
     } catch (error) {
       if (!_isCurrentLoad(loadSerial)) {
@@ -314,6 +366,7 @@ class CharacterDetailTradeSectionController extends ChangeNotifier {
   void dispose() {
     _isDisposed = true;
     _loadSerial += 1;
+    _userRepository?.removeListener(_handleUserRepositoryChanged);
     priceController
       ..removeListener(_handleInputChanged)
       ..dispose();
@@ -321,6 +374,57 @@ class CharacterDetailTradeSectionController extends ChangeNotifier {
       ..removeListener(_handleInputChanged)
       ..dispose();
     super.dispose();
+  }
+
+  /// 在交易资料就绪后，将同一授权会话和用户的新余额同步到表单
+  void _handleUserRepositoryChanged() {
+    if (_isDisposed || _isLoading) {
+      return;
+    }
+
+    final sessionGeneration = _tradingSessionGeneration;
+    final tradingUserId = _tradingUserId;
+    if (sessionGeneration == null ||
+        tradingUserId == null ||
+        tradingUserId <= 0 ||
+        !(_userRepository?.isCurrentUserSessionGenerationCurrent(
+              sessionGeneration,
+            ) ??
+            false)) {
+      return;
+    }
+
+    final synced = _userRepository?.currentSessionSyncedBalance;
+    if (synced == null ||
+        synced.generation != sessionGeneration ||
+        synced.userId != tradingUserId ||
+        synced.revision <= _lastAppliedBalanceRevision) {
+      return;
+    }
+
+    _lastAppliedBalanceRevision = synced.revision;
+    if (_trading.balance == synced.balance) {
+      return;
+    }
+
+    _trading = _trading.copyWithBalance(synced.balance);
+    _notifyListeners();
+  }
+
+  /// 确定交易资料所属的用户。两个有效用户 ID 不一致或均缺失时返回空值
+  ///
+  /// [trading] 接口返回的当前用户角色交易资料
+  int? _resolveTradingUserId(CharacterDetailUserTrading trading) {
+    final responseUserId = trading.id > 0 ? trading.id : null;
+    final expectedUserId = _expectedUserId != null && _expectedUserId > 0
+        ? _expectedUserId
+        : null;
+    if (responseUserId != null &&
+        expectedUserId != null &&
+        responseUserId != expectedUserId) {
+      return null;
+    }
+    return responseUserId ?? expectedUserId;
   }
 
   /// 处理输入变化

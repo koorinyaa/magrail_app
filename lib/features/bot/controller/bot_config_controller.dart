@@ -125,7 +125,7 @@ class BotConfigController extends ChangeNotifier {
     if (baseline != null && dirty) change(baseline);
   }
 
-  /// 核对新的 Bot 会话并隔离旧配置和在途请求
+  /// 核对当前 Bot 会话，会话变化时取消旧请求，并按账户决定是否保留草稿
   void _sessionChanged() {
     final session = sessions.session;
     final previous = _binding;
@@ -561,7 +561,7 @@ class BotConfigController extends ChangeNotifier {
       identical(request, _requests) &&
       sessions.isCurrent(binding);
 
-  /// 释放监听并使所有在途业务结果失效
+  /// 移除会话监听并取消尚未完成的配置请求
   @override
   void dispose() {
     _disposed = true;

@@ -12,6 +12,7 @@ import 'package:magrail_app/features/chara/detail/controller/character_detail_tr
 import 'package:magrail_app/features/chara/detail/model/character_detail_trade_data.dart';
 import 'package:magrail_app/features/chara/detail/model/character_detail_trade_header.dart';
 import 'package:magrail_app/features/chara/detail/repository/character_detail_repository.dart';
+import 'package:magrail_app/features/user/repository/user_repository.dart';
 import 'package:magrail_app/shared/widgets/app_bottom_sheet_header.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -35,17 +36,22 @@ class CharacterDetailTradeSection extends StatefulWidget {
   ///
   /// [key] Flutter 组件标识
   /// [repository] 角色详情仓库
+  /// [userRepository] 用户仓库，用于同步交易表单余额，可为空
   /// [header] 已上市角色头部资料
   /// [onChanged] 交易变化后的刷新回调
   const CharacterDetailTradeSection({
     super.key,
     required this.repository,
+    this.userRepository,
     required this.header,
     required this.onChanged,
   });
 
   /// 角色详情仓库
   final CharacterDetailRepository repository;
+
+  /// 提供表单余额更新的用户仓库，可为空
+  final UserRepository? userRepository;
 
   /// 已上市角色头部资料
   final CharacterDetailTradeHeader header;
@@ -138,12 +144,14 @@ class _CharacterDetailTradeSectionState
     );
   }
 
-  /// 创建交易区控制器
+  /// 为当前角色和授权用户创建控制器并加载交易资料
   void _createController() {
     _controller = CharacterDetailTradeSectionController(
       repository: widget.repository,
+      userRepository: widget.userRepository,
       characterId: widget.header.characterId,
       currentPrice: widget.header.current,
+      currentUserId: widget.header.currentUserId,
     );
     unawaited(_controller.initialize());
   }

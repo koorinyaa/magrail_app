@@ -12,6 +12,8 @@ import 'package:magrail_app/core/storage/secure_storage.dart';
 import 'tinygrail_auth_callback.dart';
 import 'tinygrail_site_config.dart';
 
+part 'tinygrail_auth_repository_interceptors.dart';
+
 /// Tinygrail 会话凭据、授权回调与 Cookie 优先鉴权
 class TinygrailAuthRepository {
   /// 创建 Tinygrail 认证仓库并接入共享客户端的鉴权处理
@@ -37,9 +39,15 @@ class TinygrailAuthRepository {
 
   static const _accessTokenKey = 'tinygrail_access_token';
   static const _identityCookieName = '.AspNetCore.Identity.Application';
-  static const _requestGenerationKey = 'tinygrailAuthGeneration';
   static const _requestModeKey = 'tinygrailAuthMode';
   static const _tokenRetryKey = 'tinygrailTokenRetried';
+
+  /// 记录请求所属授权会话编号的 key
+  static const String requestGenerationExtraKey = 'tinygrailAuthGeneration';
+
+  /// 值为 true 时禁止改用访问令牌重发的 key
+  /// 适用于重复发送可能产生副作用的请求
+  static const String disableAuthRetryExtraKey = 'tinygrailDisableAuthRetry';
   final Dio _dio;
   final CookieJar _cookieJar;
   final CookieManager _cookieManager;
@@ -68,36 +76,36 @@ class TinygrailAuthRepository {
   /// [callbackUri] 授权回调地址
   Future<void> consumeCallback(Uri callbackUri) async {
     if (_credentialsBlocked) {
-      throw StateError('登录状态正在变更，请重试');
+      throw StateError('授权状态正在变更，请重试');
     }
     final revision = ++_authorizationRevision;
     final generation = _sessionGeneration;
     final credentials = await consumeTinygrailAuthCallback(callbackUri);
     if (credentials.token == null &&
         !credentials.cookies.any(_isIdentityCookie)) {
-      throw StateError('授权未返回可用的登录凭据');
+      throw StateError('授权未返回可用的授权凭据');
     }
     await _enqueueCredentialWrite(() async {
       if (revision != _authorizationRevision ||
           generation != _sessionGeneration) {
-        throw StateError('登录状态已变更，请重新授权');
+        throw StateError('授权状态已变更，请重新授权');
       }
       _isChangingCredentials = true;
       final wasActive = _isSessionGenerationActive;
       _invalidateSessionGeneration(advanceBoundary: true);
       try {
-        // 新登录标识先持久化，避免新凭据与上一登录的授权确认共用标识
+        // 先保存新会话标识，避免沿用上一会话的 Bot 授权确认
         try {
           await _createSessionInstanceId();
         } catch (_) {
-          // 登录标识无法写入时保留原有凭据及登录状态
+          // 会话标识保存失败时恢复原会话，原凭据仍可用
           if (wasActive && revision == _authorizationRevision) {
             _activateSessionGeneration();
           }
-          throw StateError('暂时无法保存新登录，请重试');
+          throw StateError('暂时无法保存新授权，请重试');
         }
         if (revision != _authorizationRevision) {
-          throw StateError('登录状态已变更，请重新授权');
+          throw StateError('授权状态已变更，请重新授权');
         }
         _accessToken = null;
         _isTokenLoaded = true;
@@ -114,7 +122,7 @@ class TinygrailAuthRepository {
             credentials.cookies,
           );
           if (revision != _authorizationRevision) {
-            throw StateError('登录状态已变更，请重新授权');
+            throw StateError('授权状态已变更，请重新授权');
           }
           _accessToken = credentials.token;
           _cookieRejected = false;
@@ -220,14 +228,14 @@ class TinygrailAuthRepository {
     int generation,
   ) async {
     if (!isSessionGenerationCurrent(generation) || _credentialsBlocked) {
-      throw StateError('登录状态已变更，请重试');
+      throw StateError('授权状态已变更，请重试');
     }
     final cookies = await _cookieJar.loadForRequest(
       TinygrailSiteConfig.apiBaseUri,
     );
     await _loadAccessToken();
     if (!isSessionGenerationCurrent(generation) || _credentialsBlocked) {
-      throw StateError('登录状态已变更，请重试');
+      throw StateError('授权状态已变更，请重试');
     }
     String? identityCookie;
     for (final cookie in cookies) {
@@ -273,11 +281,11 @@ class TinygrailAuthRepository {
     }
   }
 
-  /// 使用当前优先凭据请求 Tinygrail 远端退出登录
+  /// 向 Tinygrail 发送当前会话的退出请求
   Future<void> logoutRemote() async {
     await _dio.post<dynamic>(
       'account/logout',
-      options: Options(extra: {_requestGenerationKey: _sessionGeneration}),
+      options: Options(extra: {requestGenerationExtraKey: _sessionGeneration}),
     );
   }
 
@@ -316,7 +324,7 @@ class TinygrailAuthRepository {
       // 完整标识落盘后替换正式文件，并在更新凭据前回读确认
       await pending.rename(_sessionInstanceFile.path);
       if (await _readSessionInstanceFile() != instanceId) {
-        throw StateError('保存登录标识失败');
+        throw StateError('保存授权标识失败');
       }
     } catch (_) {
       try {
@@ -356,218 +364,6 @@ class TinygrailAuthRepository {
   /// [cookie] CookieJar 已过滤本地过期时间的 Cookie
   bool _isIdentityCookie(Cookie cookie) {
     return cookie.name == _identityCookieName && cookie.value.trim().isNotEmpty;
-  }
-
-  /// 判断当前请求是否属于固定 HTTPS Tinygrail API
-  ///
-  /// [uri] 当前请求地址
-  bool _isTinygrailApi(Uri uri) {
-    return uri.scheme == 'https' &&
-        uri.host == TinygrailSiteConfig.siteUri.host &&
-        uri.port == 443 &&
-        uri.userInfo.isEmpty &&
-        uri.path.startsWith('/api/') &&
-        uri.path != '/api/account/callback' &&
-        uri.path != '/api/account/callback/';
-  }
-
-  /// 读取 Cookie 后选择单一鉴权凭据，并检查请求所属会话
-  ///
-  /// [options] 当前请求配置
-  /// [handler] Dio 请求拦截处理器
-  void _attachCredentials(
-    RequestOptions options,
-    RequestInterceptorHandler handler,
-  ) async {
-    options.headers.removeWhere(
-      (key, _) => key.toLowerCase() == 'x-access-token',
-    );
-    if (!_isTinygrailApi(options.uri)) {
-      handler.next(options);
-      return;
-    }
-    final generation = options.extra.putIfAbsent(
-      _requestGenerationKey,
-      () => _sessionGeneration,
-    );
-    try {
-      // 复用 CookieManager 的路径排序与加载，不预先在其他拦截器附加 Cookie
-      options.headers[HttpHeaders.cookieHeader] = await _cookieManager
-          .loadCookies(options);
-      final cookieHeader = options.headers[HttpHeaders.cookieHeader] as String?;
-      final hasIdentityCookie =
-          cookieHeader
-              ?.split(';')
-              .any(
-                (value) =>
-                    value.trim().startsWith('$_identityCookieName=') &&
-                    value.trim().length > _identityCookieName.length + 1,
-              ) ??
-          false;
-      if (!_cookieRejected &&
-          hasIdentityCookie &&
-          options.extra[_tokenRetryKey] != true) {
-        options.extra[_requestModeKey] = 'cookie';
-      } else {
-        // token 请求移除全部 Cookie，CookieManager 下次仍可读取正式 CookieJar
-        options.headers.removeWhere(
-          (key, _) => key.toLowerCase() == HttpHeaders.cookieHeader,
-        );
-        await _loadAccessToken();
-        options.extra[_requestModeKey] = 'none';
-        if (_accessToken != null && !_tokenRejected) {
-          options.headers['x-access-token'] = _accessToken;
-          options.extra[_requestModeKey] = 'token';
-        }
-      }
-      if (generation != _sessionGeneration || _credentialsBlocked) {
-        throw const ApiException(message: '登录状态已变更，请重试');
-      }
-      // API 重定向交由调用方视为异常，防止自定义凭据头被转交其他地址
-      options.followRedirects = false;
-      handler.next(options);
-    } catch (error) {
-      handler.reject(
-        DioException(
-          requestOptions: options,
-          error: error is ApiException
-              ? error
-              : const ApiException(message: '读取登录凭据失败'),
-        ),
-      );
-    }
-  }
-
-  /// 在当前会话的凭据队列内保存响应 Cookie，旧响应不能恢复已退出的会话
-  ///
-  /// [response] 可能携带 Set-Cookie 的 Tinygrail API 响应
-  Future<void> _saveResponseCookies(Response<dynamic> response) async {
-    final options = response.requestOptions;
-    if (!_isTinygrailApi(options.uri)) return;
-    await _enqueueCredentialWrite(() async {
-      if (options.extra[_requestGenerationKey] != _sessionGeneration ||
-          _credentialsBlocked) {
-        throw const ApiException(message: '登录状态已变更，请重试');
-      }
-      await _cookieManager.saveCookies(response);
-    });
-  }
-
-  /// 识别当前用户资产接口明确的未授权业务响应
-  ///
-  /// [response] 服务器响应，指定用户资料缺失不属于当前用户鉴权失败
-  bool _isAuthFailure(Response<dynamic> response) {
-    if (response.statusCode == 401) return true;
-    final data = response.data;
-    return response.requestOptions.uri.path == '/api/chara/user/assets' &&
-        data is Map &&
-        data['State'] == 1 &&
-        data['Message'] == '此用户暂无资产信息。' &&
-        data['Value'] == null;
-  }
-
-  /// 处理已确认的 Cookie 鉴权失败，并在同一请求名额内回退一次
-  ///
-  /// [options] 首次请求配置
-  Future<Response<dynamic>?> _retryWithToken(RequestOptions options) async {
-    if (options.extra[_requestGenerationKey] != _sessionGeneration ||
-        _credentialsBlocked ||
-        !_isTinygrailApi(options.uri)) {
-      return null;
-    }
-    if (options.extra[_requestModeKey] == 'token') {
-      _tokenRejected = true;
-      return null;
-    }
-    if (options.extra[_requestModeKey] != 'cookie' ||
-        options.extra[_tokenRetryKey] == true) {
-      return null;
-    }
-    _cookieRejected = true;
-    await _loadAccessToken();
-    if (options.extra[_requestGenerationKey] != _sessionGeneration ||
-        _credentialsBlocked ||
-        _accessToken == null ||
-        _tokenRejected) {
-      return null;
-    }
-    final headers = Map<String, dynamic>.from(options.headers)
-      ..removeWhere(
-        (key, _) =>
-            key.toLowerCase() == HttpHeaders.cookieHeader ||
-            key.toLowerCase() == 'x-access-token',
-      );
-    // 复用请求体、取消令牌和会话标记，不重新占用共享客户端的并发名额
-    return _dio.fetch<dynamic>(
-      options.copyWith(
-        headers: headers,
-        extra: {...options.extra, _tokenRetryKey: true},
-      ),
-    );
-  }
-
-  /// 处理 HTTP 成功响应中的明确未授权状态，其他业务失败不重试
-  ///
-  /// [response] 当前响应
-  /// [handler] Dio 响应拦截处理器
-  void _handleAuthResponse(
-    Response<dynamic> response,
-    ResponseInterceptorHandler handler,
-  ) async {
-    try {
-      await _saveResponseCookies(response);
-      final retry = _isAuthFailure(response)
-          ? await _retryWithToken(response.requestOptions)
-          : null;
-      handler.next(retry ?? response);
-    } on DioException catch (error) {
-      handler.reject(error);
-    } catch (error) {
-      handler.reject(
-        DioException(
-          requestOptions: response.requestOptions,
-          error: error is ApiException
-              ? error
-              : const ApiException(message: '保存登录状态失败'),
-        ),
-      );
-    }
-  }
-
-  /// 只在 HTTP 401 时回退，403、超时、断网和其他错误不重试
-  ///
-  /// [error] 当前请求异常
-  /// [handler] Dio 异常拦截处理器
-  void _handleAuthError(
-    DioException error,
-    ErrorInterceptorHandler handler,
-  ) async {
-    try {
-      if (error.response case final response?) {
-        await _saveResponseCookies(response);
-      }
-      if (error.response?.statusCode != 401) {
-        handler.next(error);
-        return;
-      }
-      final retry = await _retryWithToken(error.requestOptions);
-      if (retry == null) {
-        handler.next(error);
-      } else {
-        handler.resolve(retry);
-      }
-    } on DioException catch (retryError) {
-      handler.next(retryError);
-    } catch (failure) {
-      handler.next(
-        DioException(
-          requestOptions: error.requestOptions,
-          error: failure is ApiException
-              ? failure
-              : const ApiException(message: '恢复登录状态失败'),
-        ),
-      );
-    }
   }
 
   /// 启用新会话并更新登录状态编号

@@ -186,7 +186,7 @@ class CharacterDetailCirculationController extends ChangeNotifier {
       var activeRequests = 0;
       var requestFinished = Completer<void>();
 
-      /// 顺序领取任务，任意失败立即取消其余在途请求
+      /// 按顺序领取任务，任一任务失败时取消其余尚未完成的请求
       Future<void> worker() async {
         try {
           while (_isCurrent(generation) && !token.isCancelled) {
@@ -351,7 +351,7 @@ class CharacterDetailCirculationController extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
-  /// 释放计时器并取消在途请求
+  /// 释放计时器并取消尚未完成的流通数据查询
   @override
   void dispose() {
     _disposed = true;

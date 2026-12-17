@@ -9,11 +9,13 @@ import 'package:smooth_sheets/smooth_sheets.dart';
 /// [builder] 抽屉正文构建器
 /// [barrierDismissible] 是否允许点击遮罩关闭
 /// [swipeDismissible] 是否允许拖动抽屉和下拉关闭
+/// [physics] 抽屉的拖动规则，默认在滚动边缘停止
 Future<T?> showAppBottomSheet<T>(
   BuildContext context, {
   required WidgetBuilder builder,
   bool barrierDismissible = true,
   bool swipeDismissible = true,
+  SheetPhysics physics = const ClampingSheetPhysics(),
 }) {
   final barrierLabel = MaterialLocalizations.of(
     context,
@@ -56,7 +58,7 @@ Future<T?> showAppBottomSheet<T>(
         return Sheet(
           initialOffset: fullDetent,
           snapGrid: const SheetSnapGrid.single(snap: fullDetent),
-          // 固定抽屉的列表继续滚动，滚动到边缘时不带动抽屉
+          physics: physics,
           scrollConfiguration: swipeDismissible
               ? const SheetScrollConfiguration()
               : SheetScrollConfiguration.disabled,

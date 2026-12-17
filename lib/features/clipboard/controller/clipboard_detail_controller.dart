@@ -59,7 +59,8 @@ class ClipboardDetailController extends NavigatorObserver {
   void resume() {
     if (_disposed) return;
     _isForeground = true;
-    // 首帧和前台事件重叠时共用在途读取，查询或弹窗期间仍检查内容变化
+    // 首帧和前台事件同时触发时，沿用尚未完成的剪切板读取
+    // 查询或弹窗期间仍检查剪切板内容是否变化
     if (_isReading) return;
     unawaited(_readClipboard());
   }

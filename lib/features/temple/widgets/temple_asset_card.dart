@@ -10,6 +10,7 @@ import 'package:magrail_app/core/utils/tinygrail_asset_urls.dart';
 import 'package:magrail_app/core/utils/tinygrail_formatters.dart';
 import 'package:magrail_app/core/viewer/fullscreen_image_viewer_page.dart';
 import 'package:magrail_app/core/widgets/level_badge.dart';
+import 'package:magrail_app/core/widgets/temple_card.dart';
 import 'package:magrail_app/core/widgets/temple_cover_image.dart';
 import 'package:magrail_app/features/temple/model/temple_asset_card_data.dart';
 import 'package:magrail_app/features/temple/model/temple_asset_magic_assets.dart';
@@ -138,13 +139,7 @@ class TempleAssetCardSkeleton extends StatelessWidget {
   }
 }
 
-/// 解析圣殿等级主题色
+/// 按圣殿等级选取固定资产进度条颜色
 ///
 /// [level] 圣殿等级
-Color _templeLevelColor(int level) {
-  return switch (level) {
-    2 => const Color(0xFFEAB308),
-    3 => const Color(0xFFA855F7),
-    _ => const Color(0xFF9CA3AF),
-  };
-}
+Color _templeLevelColor(int level) => templeLevelThemeColor(level);

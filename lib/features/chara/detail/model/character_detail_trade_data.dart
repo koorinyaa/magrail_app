@@ -171,6 +171,22 @@ final class CharacterDetailUserTrading {
   /// 是否存在当前委托
   bool get hasActiveOrders => activeOrderCount > 0;
 
+  /// 返回更新余额后的当前用户交易资料副本
+  ///
+  /// [balance] 服务端返回的最新资金余额
+  CharacterDetailUserTrading copyWithBalance(double balance) {
+    return CharacterDetailUserTrading(
+      id: id,
+      balance: balance,
+      amount: amount,
+      sacrifices: sacrifices,
+      asks: asks,
+      bids: bids,
+      askHistory: askHistory,
+      bidHistory: bidHistory,
+    );
+  }
+
   /// 从 JSON 创建当前用户角色交易资料
   ///
   /// [json] 原始交易资料 JSON

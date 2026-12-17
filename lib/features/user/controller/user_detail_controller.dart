@@ -15,6 +15,8 @@ import 'package:magrail_app/features/user/model/user_sync_rate.dart';
 import 'package:magrail_app/features/user/model/user_temple_api_item.dart';
 import 'package:magrail_app/features/user/repository/user_repository.dart';
 
+part 'user_detail_controller_overview.dart';
+
 /// 用户详情页控制器
 class UserDetailController extends ChangeNotifier {
   /// 创建用户详情页控制器
@@ -30,6 +32,7 @@ class UserDetailController extends ChangeNotifier {
        _snapshotCoordinator = snapshotCoordinator,
        _charaOverviewLoader = UserCharaOverviewLoader(repository: repository),
        _username = username {
+    _repository.addListener(_handleUserRepositoryChanged);
     _snapshotCoordinator.addListener(_handleSnapshotCoordinatorChanged);
   }
 
@@ -40,6 +43,9 @@ class UserDetailController extends ChangeNotifier {
   final String? _username;
 
   UserDetailProfile? _profile;
+  // 记录资料所属会话和已显示的余额版本，避免旧余额或其他账号的余额覆盖当前值
+  int? _profileSessionGeneration;
+  int _lastAppliedBalanceRevision = 0;
   // 当前角色资产预览归属用户，用于账号切换时放行新请求并丢弃旧响应
   String? _charaOverviewUsername;
   List<UserLinkApiItem>? _links;
@@ -122,7 +128,7 @@ class UserDetailController extends ChangeNotifier {
   /// 是否正在查看当前登录用户
   bool get isCurrentUser => _repository.isCachedCurrentUser(_username);
 
-  /// 初始化用户详情页
+  /// 恢复当前用户的缓存资料并刷新详情页
   Future<void> initialize() async {
     if (_isInitialized) {
       return;
@@ -133,8 +139,21 @@ class UserDetailController extends ChangeNotifier {
     if (_username == null || _username.isEmpty) {
       final cached = _repository.readCachedCurrentUserAssets();
       if (cached != null) {
-        _profile = cached;
-        _restoreCachedCharaOverview(cached.name);
+        final generation = _repository.captureCurrentUserSessionGeneration();
+        final synced = _repository.currentSessionSyncedBalance;
+        var initialProfile = cached;
+        if (generation != null &&
+            synced != null &&
+            synced.generation == generation &&
+            synced.userId == cached.userId) {
+          initialProfile = cached.copyWithBalance(synced.balance);
+          _lastAppliedBalanceRevision = synced.revision;
+        } else {
+          _lastAppliedBalanceRevision = _repository.balanceSyncRevision;
+        }
+        _profileSessionGeneration = generation;
+        _profile = initialProfile;
+        _restoreCachedCharaOverview(initialProfile.name);
         _notifyIfActive();
         await refresh(silent: true);
         return;
@@ -144,9 +163,9 @@ class UserDetailController extends ChangeNotifier {
     await refresh();
   }
 
-  /// 刷新用户资产资料
+  /// 重新请求用户资料和资产预览，保留请求期间收到的更新余额
   ///
-  /// [silent] 是否静默刷新
+  /// [silent] 是否在刷新期间保留已有内容和错误状态
   Future<void> refresh({bool silent = false}) async {
     if (_isDisposed || _isLoading || _isRefreshing) {
       return;
@@ -161,6 +180,7 @@ class UserDetailController extends ChangeNotifier {
     }
     _notifyIfActive();
 
+    final startedBalanceRevision = _repository.balanceSyncRevision;
     var sessionGeneration = isCurrentUser
         ? _repository.captureCurrentUserSessionGeneration()
         : null;
@@ -195,14 +215,39 @@ class UserDetailController extends ChangeNotifier {
           showHoliday: holidayName != null && holidayName.isNotEmpty,
           holidayName: holidayName,
         );
+        if (sessionGeneration != null) {
+          nextProfile = _repository.applyNewerSyncedBalance(
+            nextProfile,
+            sessionGeneration: sessionGeneration,
+            sinceRevision: startedBalanceRevision,
+          );
+        }
         try {
-          await _repository.cacheCurrentUserAssets(nextProfile);
+          await _repository.cacheCurrentUserAssets(
+            nextProfile,
+            sessionGeneration: sessionGeneration,
+            startedAtBalanceRevision: startedBalanceRevision,
+          );
         } catch (_) {
           // 节日状态缓存失败不影响当前用户资料展示
         }
         if (_isDisposed || _discardStaleProfile(sessionGeneration)) {
           return;
         }
+        if (sessionGeneration != null) {
+          nextProfile = _repository.applyNewerSyncedBalance(
+            nextProfile,
+            sessionGeneration: sessionGeneration,
+            sinceRevision: startedBalanceRevision,
+          );
+        }
+        _profileSessionGeneration = sessionGeneration;
+        _lastAppliedBalanceRevision =
+            _repository.currentSessionSyncedBalance?.revision ??
+            _repository.balanceSyncRevision;
+      } else {
+        _profileSessionGeneration = null;
+        _lastAppliedBalanceRevision = 0;
       }
 
       if (previousProfileName != nextProfile.name) {
@@ -228,7 +273,7 @@ class UserDetailController extends ChangeNotifier {
       );
     } else if (result.status == UserAssetsFetchStatus.authExpired) {
       _clearLoadedUserData();
-      _errorMessage = result.message ?? '登录已过期';
+      _errorMessage = result.message ?? '授权已过期';
       _isAuthExpired = true;
     } else if (result.status == UserAssetsFetchStatus.failure) {
       final message = result.message ?? '获取用户资产失败';
@@ -244,9 +289,9 @@ class UserDetailController extends ChangeNotifier {
     _notifyIfActive();
   }
 
-  /// 丢弃跨会话的用户资料并结束当前刷新
+  /// 会话发生变更时丢弃资料并结束刷新
   ///
-  /// [generation] 刷新开始时记录的登录状态编号
+  /// [generation] 刷新开始时的授权会话编号，可为空
   bool _discardStaleProfile(int? generation) {
     if (generation == null ||
         _repository.isCurrentUserSessionGenerationCurrent(generation)) {
@@ -293,6 +338,7 @@ class UserDetailController extends ChangeNotifier {
   void dispose() {
     _isDisposed = true;
     _syncRateLoadGeneration += 1;
+    _repository.removeListener(_handleUserRepositoryChanged);
     _snapshotCoordinator.removeListener(_handleSnapshotCoordinatorChanged);
     final retainedOtherUsername = _retainedOtherUsername;
     if (retainedOtherUsername != null) {
@@ -301,257 +347,41 @@ class UserDetailController extends ChangeNotifier {
     super.dispose();
   }
 
+  /// 仅应用属于当前资料会话和用户的更新余额
+  void _handleUserRepositoryChanged() {
+    if (_isDisposed || !isCurrentUser) {
+      return;
+    }
+
+    final profile = _profile;
+    final profileGeneration = _profileSessionGeneration;
+    if (profile == null ||
+        profile.userId <= 0 ||
+        profileGeneration == null ||
+        !_repository.isCurrentUserSessionGenerationCurrent(profileGeneration)) {
+      return;
+    }
+
+    final synced = _repository.currentSessionSyncedBalance;
+    if (synced == null ||
+        synced.generation != profileGeneration ||
+        synced.userId != profile.userId ||
+        synced.revision <= _lastAppliedBalanceRevision) {
+      return;
+    }
+
+    _lastAppliedBalanceRevision = synced.revision;
+    if (profile.balance.toDouble() == synced.balance) {
+      return;
+    }
+
+    _profile = profile.copyWithBalance(synced.balance);
+    _notifyIfActive();
+  }
+
   /// 响应用户资产快照任务完成事件
   void _handleSnapshotCoordinatorChanged() {
-    if (_isDisposed || isCurrentUser) {
-      return;
-    }
-
-    final profile = _profile;
-    final currentUser = _repository.readCachedCurrentUserAssets();
-    final event = _snapshotCoordinator.lastEvent;
-    if (profile == null || currentUser == null || event == null) {
-      return;
-    }
-    final eventUsername = event.username.trim().toLowerCase();
-    final isRelevant =
-        eventUsername == profile.name.trim().toLowerCase() ||
-        eventUsername == currentUser.name.trim().toLowerCase();
-    if (isRelevant) {
-      unawaited(_refreshSyncRate());
-    }
-  }
-
-  /// 从已有完整快照刷新同步率
-  Future<void> _refreshSyncRate() async {
-    final loadGeneration = ++_syncRateLoadGeneration;
-    final profile = _profile;
-    final currentUser = _repository.readCachedCurrentUserAssets();
-    final isSameUser =
-        profile != null &&
-        currentUser != null &&
-        profile.name.trim().toLowerCase() ==
-            currentUser.name.trim().toLowerCase();
-    if (_isDisposed || profile == null || currentUser == null || isSameUser) {
-      _replaceSyncRate(loadGeneration, null);
-      return;
-    }
-
-    UserSyncRate? nextSyncRate;
-    // 同步率只消费现有快照，不触发新的全量请求
-    try {
-      final otherSnapshot = await _snapshotCoordinator
-          .repositoryFor(isCurrentUser: false)
-          .readIdSnapshot(profile.name);
-      if (_isDisposed || loadGeneration != _syncRateLoadGeneration) {
-        return;
-      }
-      if (otherSnapshot == null) {
-        _replaceSyncRate(loadGeneration, null);
-        return;
-      }
-
-      final currentSnapshot = await _snapshotCoordinator
-          .repositoryFor(isCurrentUser: true)
-          .readIdSnapshot(currentUser.name);
-      if (_isDisposed || loadGeneration != _syncRateLoadGeneration) {
-        return;
-      }
-      if (currentSnapshot != null) {
-        nextSyncRate = UserSyncRate.calculate(
-          currentUser: currentSnapshot,
-          otherUser: otherSnapshot,
-        );
-      }
-    } catch (_) {
-      // 本地快照缺失或不可读时隐藏同步率入口
-    }
-    _replaceSyncRate(loadGeneration, nextSyncRate);
-  }
-
-  /// 替换当前同步率并通知页面
-  ///
-  /// [loadGeneration] 本次同步率读取世代
-  /// [nextSyncRate] 最新同步率
-  void _replaceSyncRate(int loadGeneration, UserSyncRate? nextSyncRate) {
-    if (_isDisposed || loadGeneration != _syncRateLoadGeneration) {
-      return;
-    }
-    final previous = _syncRate;
-    if (previous?.commonCharacterCount == nextSyncRate?.commonCharacterCount &&
-        previous?.commonTempleCount == nextSyncRate?.commonTempleCount &&
-        previous?.progress == nextSyncRate?.progress) {
-      return;
-    }
-
-    _syncRate = nextSyncRate;
-    _notifyIfActive();
-  }
-
-  /// 加载用户角色资产预览
-  ///
-  /// [username] 用户名
-  /// [showSkeleton] 是否显示首次加载骨架
-  Future<void> _loadCharaOverview(
-    String username, {
-    required bool showSkeleton,
-  }) async {
-    if (_isDisposed || username.isEmpty) {
-      return;
-    }
-
-    if (_isCharaLoading && _charaOverviewUsername == username) {
-      return;
-    }
-
-    final loadGeneration = ++_charaLoadGeneration;
-    _charaOverviewUsername = username;
-    _isCharaLoading = true;
-    if (showSkeleton) {
-      _isCharaLoadFailed = false;
-    }
-    _notifyIfActive();
-
-    try {
-      final result = await _charaOverviewLoader.load(username: username);
-      if (_isDisposed || loadGeneration != _charaLoadGeneration) {
-        return;
-      }
-
-      if (result.didLoadLinks) {
-        _links = List<UserLinkApiItem>.unmodifiable(result.links);
-        _linkTotalItems = result.linkTotalItems;
-      } else {
-        _links ??= const <UserLinkApiItem>[];
-      }
-
-      if (result.didLoadTemples) {
-        _temples = List<UserTempleApiItem>.unmodifiable(result.temples);
-        _templeTotalItems = result.templeTotalItems;
-      } else {
-        _temples ??= const <UserTempleApiItem>[];
-      }
-
-      if (result.didLoadCharacters) {
-        _characters = List<UserCharacterApiItem>.unmodifiable(
-          result.characters,
-        );
-        _characterTotalItems = result.characterTotalItems;
-      } else {
-        _characters ??= const <UserCharacterApiItem>[];
-      }
-
-      if (result.didLoadIcos) {
-        _icos = List<UserIcoApiItem>.unmodifiable(result.icos);
-        _icoTotalItems = result.icoTotalItems;
-      } else {
-        _icos ??= const <UserIcoApiItem>[];
-      }
-
-      _isCharaLoadFailed = result.hasError && _hasNoVisibleCharaOverview;
-
-      final currentUser = _repository.isCachedCurrentUser(username);
-      if (!currentUser && _retainedOtherUsername == null) {
-        _retainedOtherUsername = username;
-        _snapshotCoordinator.retainOtherUser(username);
-      }
-      // 用户页首屏请求均已结束后再排队全量任务，避免与预览请求争用网络
-      unawaited(
-        _snapshotCoordinator.refreshFromOverview(
-          username: username,
-          nickname: _profile?.nickname ?? '',
-          isCurrentUser: currentUser,
-          characterTotalItems: result.didLoadCharacters
-              ? result.characterTotalItems
-              : null,
-          templeTotalItems: result.didLoadTemples
-              ? result.templeTotalItems
-              : null,
-        ),
-      );
-
-      // 部分区块失败时不写缓存，避免静默刷新用缺失区块覆盖旧缓存
-      if (!result.hasError && _repository.isCachedCurrentUser(username)) {
-        final cachedLinks = _links ?? const <UserLinkApiItem>[];
-        final cachedTemples = _temples ?? const <UserTempleApiItem>[];
-        final cachedCharacters = _characters ?? const <UserCharacterApiItem>[];
-        final cachedIcos = _icos ?? const <UserIcoApiItem>[];
-
-        try {
-          await _repository.cacheCurrentUserCharaOverview(
-            UserCharaOverviewCache(
-              username: username,
-              links: cachedLinks,
-              temples: cachedTemples,
-              characters: cachedCharacters,
-              icos: cachedIcos,
-              linkTotalItems: _linkTotalItems,
-              templeTotalItems: _templeTotalItems,
-              characterTotalItems: _characterTotalItems,
-              icoTotalItems: _icoTotalItems,
-            ),
-          );
-        } catch (_) {
-          // 缓存写入失败不影响本次已加载数据展示
-        }
-        if (_isDisposed || loadGeneration != _charaLoadGeneration) {
-          return;
-        }
-      }
-    } catch (_) {
-      if (_isDisposed || loadGeneration != _charaLoadGeneration) {
-        return;
-      }
-
-      _links ??= const <UserLinkApiItem>[];
-      _temples ??= const <UserTempleApiItem>[];
-      _characters ??= const <UserCharacterApiItem>[];
-      _icos ??= const <UserIcoApiItem>[];
-      _isCharaLoadFailed = true;
-    } finally {
-      if (!_isDisposed && loadGeneration == _charaLoadGeneration) {
-        _isCharaLoading = false;
-        _notifyIfActive();
-      }
-    }
-  }
-
-  /// 是否尚未加载任一角色资产预览
-  bool get _hasNoCharaOverview {
-    return _links == null &&
-        _temples == null &&
-        _characters == null &&
-        _icos == null;
-  }
-
-  /// 是否没有可展示的角色资产预览
-  bool get _hasNoVisibleCharaOverview {
-    return (_links?.isEmpty ?? true) &&
-        (_temples?.isEmpty ?? true) &&
-        (_characters?.isEmpty ?? true) &&
-        (_icos?.isEmpty ?? true);
-  }
-
-  /// 恢复当前登录用户角色资产预览缓存
-  ///
-  /// [username] 用户名
-  bool _restoreCachedCharaOverview(String username) {
-    final cache = _repository.readCachedCurrentUserCharaOverview(username);
-    if (cache == null) {
-      return false;
-    }
-
-    _links = List<UserLinkApiItem>.unmodifiable(cache.links);
-    _temples = List<UserTempleApiItem>.unmodifiable(cache.temples);
-    _characters = List<UserCharacterApiItem>.unmodifiable(cache.characters);
-    _icos = List<UserIcoApiItem>.unmodifiable(cache.icos);
-    _linkTotalItems = cache.linkTotalItems;
-    _templeTotalItems = cache.templeTotalItems;
-    _characterTotalItems = cache.characterTotalItems;
-    _icoTotalItems = cache.icoTotalItems;
-    _isCharaLoadFailed = false;
-    _charaOverviewUsername = username;
-    return true;
+    _onSnapshotCoordinatorChanged();
   }
 
   /// 清空已加载的用户资料和角色资产预览
@@ -559,29 +389,11 @@ class UserDetailController extends ChangeNotifier {
     _charaLoadGeneration += 1;
     _syncRateLoadGeneration += 1;
     _profile = null;
+    _profileSessionGeneration = null;
+    _lastAppliedBalanceRevision = 0;
     _syncRate = null;
     _isAuthExpired = false;
     _clearCharaOverview(resetGeneration: false);
-  }
-
-  /// 清空已加载的角色资产预览
-  ///
-  /// [resetGeneration] 是否递增加载世代
-  void _clearCharaOverview({bool resetGeneration = true}) {
-    if (resetGeneration) {
-      _charaLoadGeneration += 1;
-    }
-    _charaOverviewUsername = null;
-    _links = null;
-    _temples = null;
-    _characters = null;
-    _icos = null;
-    _linkTotalItems = null;
-    _templeTotalItems = null;
-    _characterTotalItems = null;
-    _icoTotalItems = null;
-    _isCharaLoading = false;
-    _isCharaLoadFailed = false;
   }
 
   /// 通知仍挂载的监听者
