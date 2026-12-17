@@ -94,30 +94,38 @@ class _BotLogRowState extends State<BotLogRow> {
         children: [
           Row(
             children: [
-              botRecordIconWidget(record, color: colorScheme.onSurfaceVariant),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  record.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: colorScheme.onSurface,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
+              Expanded(
+                child: Row(
+                  children: [
+                    botRecordIconWidget(
+                      record,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        record.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: colorScheme.onSurface,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    if (record.status != null) ...[
+                      const SizedBox(width: 6),
+                      BotStatusChip(
+                        label: pendingDuel ? '待处理' : record.status!.label,
+                        tone: pendingDuel
+                            ? BotChipTone.warning
+                            : botLogStatusTone(record.status!),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-              if (record.status != null) ...[
-                const SizedBox(width: 6),
-                BotStatusChip(
-                  label: pendingDuel ? '待处理' : record.status!.label,
-                  tone: pendingDuel
-                      ? BotChipTone.warning
-                      : botLogStatusTone(record.status!),
-                ),
-              ],
-              const Spacer(),
               const SizedBox(width: 8),
               Text(
                 formatBotRecordTime(record.date),
