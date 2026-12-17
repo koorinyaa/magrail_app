@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:magrail_app/core/widgets/paged_sliver_state.dart';
 import 'package:magrail_app/core/widgets/tinygrail_paged_sliver_page.dart';
 import 'package:magrail_app/features/chara/detail/character_detail_navigation.dart';
+import 'package:magrail_app/features/chara/detail/repository/character_detail_repository.dart';
 import 'package:magrail_app/features/user/controller/user_balance_log_page_controller.dart';
 import 'package:magrail_app/features/user/repository/user_repository.dart';
 import 'package:magrail_app/features/user/widgets/user_asset_record_sliver_list.dart';
@@ -12,10 +13,18 @@ class UserBalanceLogPage extends StatefulWidget {
   ///
   /// [key] Flutter 组件标识
   /// [repository] 用户仓库
-  const UserBalanceLogPage({super.key, required this.repository});
+  /// [characterRepository] 批量查询角色名称和头像的仓库
+  const UserBalanceLogPage({
+    super.key,
+    required this.repository,
+    required this.characterRepository,
+  });
 
   /// 用户仓库
   final UserRepository repository;
+
+  /// 批量查询角色名称和头像的仓库
+  final CharacterDetailRepository characterRepository;
 
   /// 创建用户资金日志二级页面状态
   @override
@@ -31,8 +40,10 @@ class _UserBalanceLogPageState extends State<UserBalanceLogPage> {
   @override
   void initState() {
     super.initState();
-    _controller = UserBalanceLogPageController(repository: widget.repository)
-      ..initialize();
+    _controller = UserBalanceLogPageController(
+      repository: widget.repository,
+      characterRepository: widget.characterRepository,
+    )..initialize();
   }
 
   /// 释放用户资金日志二级页面状态

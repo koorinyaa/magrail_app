@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:magrail_app/features/user/model/user_balance_log_api_item.dart';
+import 'package:magrail_app/features/user/model/user_balance_log_entry.dart';
 import 'package:magrail_app/features/user/widgets/user_asset_record_sliver_list_layout.dart';
 import 'package:magrail_app/features/user/widgets/user_balance_log_row.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -22,7 +22,7 @@ class UserBalanceLogSliverList extends StatelessWidget {
   });
 
   /// 用户资金日志条目
-  final List<UserBalanceLogApiItem> items;
+  final List<UserBalanceLogEntry> items;
 
   /// 条目构建回调
   final ValueChanged<int>? onItemBuilt;
@@ -43,7 +43,7 @@ class UserBalanceLogSliverList extends StatelessWidget {
         onItemBuilt?.call(index);
         return UserAssetRecordListItem(
           child: UserBalanceLogRow(
-            item: items[index],
+            entry: items[index],
             onCharacterTap: onCharacterTap,
             showFullBalance: showFullBalance,
           ),

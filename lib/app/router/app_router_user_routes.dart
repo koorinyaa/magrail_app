@@ -83,7 +83,10 @@ List<RouteBase> buildUserRoutes(
       path: '/user-balance-logs',
       pageBuilder: (context, state) => MaterialPage(
         key: state.pageKey,
-        child: UserBalanceLogPage(repository: dependencies.repositories.user),
+        child: UserBalanceLogPage(
+          repository: dependencies.repositories.user,
+          characterRepository: dependencies.repositories.characterDetail,
+        ),
       ),
     ),
     GoRoute(

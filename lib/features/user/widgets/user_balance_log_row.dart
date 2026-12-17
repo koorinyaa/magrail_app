@@ -1,26 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:magrail_app/core/utils/formatters.dart';
+import 'package:magrail_app/core/utils/tinygrail_asset_urls.dart';
 import 'package:magrail_app/core/utils/tinygrail_formatters.dart';
-import 'package:magrail_app/features/user/model/user_balance_log_api_item.dart';
+import 'package:magrail_app/core/widgets/character_avatar.dart';
+import 'package:magrail_app/features/chara/detail/model/character_detail_basic_info.dart';
+import 'package:magrail_app/features/user/model/user_balance_log_entry.dart';
 import 'package:magrail_app/features/user/widgets/user_asset_record_pill.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 /// 用户资金日志行
 class UserBalanceLogRow extends StatelessWidget {
   /// 创建用户资金日志行
   ///
   /// [key] Flutter 组件标识
-  /// [item] 用户资金日志条目
+  /// [entry] 用户资金日志及角色查询
   /// [showFullBalance] 是否显示完整余额
   /// [onCharacterTap] 角色 ID 点击回调
   const UserBalanceLogRow({
     super.key,
-    required this.item,
+    required this.entry,
     required this.showFullBalance,
     this.onCharacterTap,
   });
 
-  /// 用户资金日志条目
-  final UserBalanceLogApiItem item;
+  /// 用户资金日志及角色查询
+  final UserBalanceLogEntry entry;
 
   /// 是否显示完整余额
   final bool showFullBalance;
@@ -40,17 +44,18 @@ class UserBalanceLogRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final item = entry.item;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Row(
                   children: [
                     Flexible(
                       child: Text(
@@ -87,31 +92,26 @@ class UserBalanceLogRow extends StatelessWidget {
                       ),
                   ],
                 ),
-                const SizedBox(height: 7),
-                _BalanceLogDescription(
-                  text: TinygrailFormatters.decodeHtmlEntities(
-                    item.description,
-                  ),
-                  onCharacterTap: onCharacterTap,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          Padding(
-            padding: const EdgeInsets.only(top: 1),
-            child: Text(
-              TinygrailFormatters.relativeTime(item.logTime),
-              maxLines: 1,
-              textAlign: TextAlign.right,
-              style: TextStyle(
-                color: colorScheme.onSurfaceVariant,
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                height: 1,
               ),
-            ),
+              const SizedBox(width: 10),
+              Padding(
+                padding: const EdgeInsets.only(top: 1),
+                child: Text(
+                  TinygrailFormatters.relativeTime(item.logTime),
+                  maxLines: 1,
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                    color: colorScheme.onSurfaceVariant,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    height: 1,
+                  ),
+                ),
+              ),
+            ],
           ),
+          const SizedBox(height: 7),
+          _BalanceLogDescription(entry: entry, onCharacterTap: onCharacterTap),
         ],
       ),
     );
@@ -153,12 +153,12 @@ class UserBalanceLogRow extends StatelessWidget {
 class _BalanceLogDescription extends StatelessWidget {
   /// 创建用户资金日志描述
   ///
-  /// [text] 描述文本
+  /// [entry] 日志描述片段与当前页的角色查询
   /// [onCharacterTap] 角色 ID 点击回调
-  const _BalanceLogDescription({required this.text, this.onCharacterTap});
+  const _BalanceLogDescription({required this.entry, this.onCharacterTap});
 
-  /// 描述文本
-  final String text;
+  /// 日志描述片段与当前页的角色查询
+  final UserBalanceLogEntry entry;
 
   /// 角色 ID 点击回调
   final ValueChanged<int>? onCharacterTap;
@@ -176,84 +176,150 @@ class _BalanceLogDescription extends StatelessWidget {
       height: 1.25,
     );
 
-    if (text.isEmpty) {
+    if (entry.description.isEmpty) {
       return Text('--', style: textStyle);
     }
 
-    final spans = _parseDescriptionParts();
-    return Wrap(
-      spacing: 0,
-      runSpacing: 2,
-      children: [
-        for (final part in spans)
-          if (part.characterId == null)
-            Text(part.text, style: textStyle)
-          else
-            Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: () => onCharacterTap?.call(part.characterId!),
-                borderRadius: BorderRadius.circular(6),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 1),
-                  child: Text(
-                    part.text,
-                    style: textStyle.copyWith(
-                      color: colorScheme.primary,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-      ],
+    final lookup = entry.characters;
+    if (lookup == null) {
+      return Text(entry.description.single.text, style: textStyle);
+    }
+
+    final characters = lookup.characters;
+    if (characters != null) {
+      return _buildParts(textStyle, characters);
+    }
+    return FutureBuilder<Map<int, CharacterDetailBasicInfo>>(
+      future: lookup.completed,
+      builder: (context, _) => _buildParts(textStyle, lookup.characters),
     );
   }
 
-  /// 拆分描述文本中的角色 ID 片段
-  List<_BalanceLogDescriptionPart> _parseDescriptionParts() {
-    final regex = RegExp(r'#(\d+)');
-    final parts = <_BalanceLogDescriptionPart>[];
-    var lastIndex = 0;
-
-    for (final match in regex.allMatches(text)) {
-      if (match.start > lastIndex) {
-        parts.add(
-          _BalanceLogDescriptionPart(
-            text: text.substring(lastIndex, match.start),
-          ),
-        );
-      }
-
-      final characterId = int.tryParse(match.group(1) ?? '');
-      parts.add(
-        _BalanceLogDescriptionPart(
-          text: match.group(0) ?? '',
-          characterId: characterId,
-        ),
-      );
-      lastIndex = match.end;
-    }
-
-    if (lastIndex < text.length) {
-      parts.add(_BalanceLogDescriptionPart(text: text.substring(lastIndex)));
-    }
-
-    return parts;
+  /// 排列普通文本和可点击的角色胶囊
+  ///
+  /// [textStyle] 普通文本样式
+  /// [characters] 已取得的角色资料，等待查询时为空
+  Widget _buildParts(
+    TextStyle textStyle,
+    Map<int, CharacterDetailBasicInfo>? characters,
+  ) {
+    return Wrap(
+      spacing: 3,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        for (final part in entry.description)
+          if (part.characterId case final id?)
+            _BalanceLogCharacterChip(
+              characterId: id,
+              character: characters?[id],
+              isLoading: characters == null,
+              onTap: onCharacterTap == null ? null : () => onCharacterTap!(id),
+            )
+          else
+            Text(part.text, style: textStyle),
+      ],
+    );
   }
 }
 
-/// 用户资金日志描述片段
-final class _BalanceLogDescriptionPart {
-  /// 创建用户资金日志描述片段
+/// 显示日志引用的角色，资料未返回时保留胶囊位置
+class _BalanceLogCharacterChip extends StatelessWidget {
+  /// 创建资金日志角色胶囊
   ///
-  /// [text] 片段文本
-  /// [characterId] 角色 ID
-  const _BalanceLogDescriptionPart({required this.text, this.characterId});
+  /// [characterId] 点击后打开的角色 ID
+  /// [character] 已取得的角色资料，可为空
+  /// [isLoading] 是否正在查询角色资料
+  /// [onTap] 打开角色详情的回调
+  const _BalanceLogCharacterChip({
+    required this.characterId,
+    required this.character,
+    required this.isLoading,
+    required this.onTap,
+  });
 
-  /// 片段文本
-  final String text;
+  static const _avatarSize = 20.0;
+  static const _radius = BorderRadius.all(Radius.circular(999));
 
   /// 角色 ID
-  final int? characterId;
+  final int characterId;
+
+  /// 已取得的角色资料，可为空
+  final CharacterDetailBasicInfo? character;
+
+  /// 是否正在查询角色资料
+  final bool isLoading;
+
+  /// 打开角色详情的回调
+  final VoidCallback? onTap;
+
+  /// 构建角色胶囊，保留 ID 并在空间不足时缩略名称
+  ///
+  /// [context] 当前组件树上下文
+  @override
+  Widget build(BuildContext context) {
+    if (isLoading) {
+      return const Skeletonizer.zone(
+        child: Bone(width: 124, height: 26, borderRadius: _radius),
+      );
+    }
+
+    final colorScheme = Theme.of(context).colorScheme;
+    final name = TinygrailFormatters.decodeHtmlEntities(
+      character?.name ?? '',
+    ).trim();
+    final icon = character?.icon.trim() ?? '';
+    return Material(
+      color: colorScheme.surfaceContainerHighest,
+      borderRadius: _radius,
+      child: InkWell(
+        borderRadius: _radius,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(4, 3, 8, 3),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CharacterAvatar(
+                imageUrl: icon.isEmpty
+                    ? ''
+                    : TinygrailAssetUrls.normalizeAvatar(icon),
+                size: _avatarSize,
+                borderRadius: _avatarSize / 2,
+              ),
+              const SizedBox(width: 5),
+              if (name.isNotEmpty)
+                Flexible(
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 124),
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: colorScheme.onSurface,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              Text(
+                '#$characterId',
+                maxLines: 1,
+                style: TextStyle(
+                  color: colorScheme.onSurfaceVariant,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
