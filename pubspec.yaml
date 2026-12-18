@@ -66,9 +66,8 @@ flutter:
     - assets/images/magic/
     - assets/images/tinygrail/
     - shorebird.yaml
-  # 热更新沿用基础包资源，精炼等级文字使用静态珠光渐变
-  # shaders:
-  #   - assets/shaders/temple_refine_pearl_ripple.frag
+  shaders:
+    - assets/shaders/temple_refine_pearl_ripple.frag
   fonts:
     - family: NotoSansSC
       fonts:

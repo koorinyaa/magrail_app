@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:magrail_app/core/widgets/temple_cover_border_overlay.dart';
 
 /// 为 +25 及以上的精炼等级数字绘制珠光渐变
-/// 启用并成功加载着色器时可播放流光，否则显示静态渐变
+/// 着色器加载成功且允许播放动画时显示流光，否则使用静态渐变
 class TempleRefinePlatinumLevelText extends StatefulWidget {
   /// 创建用于 +25 或以上精炼等级的珠光文字
   ///
@@ -44,10 +44,8 @@ class TempleRefinePlatinumLevelText extends StatefulWidget {
 class _TempleRefinePlatinumLevelTextState
     extends State<TempleRefinePlatinumLevelText>
     with SingleTickerProviderStateMixin {
-  // 留空时使用静态渐变，启用路径前须在安装包中登记着色器
-  static const String? _shaderAssetPath = null;
-  // static const String? _shaderAssetPath =
-  //     'assets/shaders/temple_refine_pearl_ripple.frag';
+  static const String _shaderAssetPath =
+      'assets/shaders/temple_refine_pearl_ripple.frag';
   static const Duration _meshPeriod = Duration(seconds: 14);
 
   // 浅色主题使用更小的流动幅度，便于阅读数字
@@ -69,15 +67,12 @@ class _TempleRefinePlatinumLevelTextState
   ui.FragmentShader? _shader;
   bool _isRunning = false;
 
-  /// 初始化动画控制器，并在启用资源路径时加载片段着色器
+  /// 初始化动画控制器并加载片段着色器
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(vsync: this, duration: _meshPeriod);
-    final assetPath = _shaderAssetPath;
-    if (assetPath != null) {
-      unawaited(_loadShaderIfNeeded(assetPath));
-    }
+    unawaited(_loadShader());
   }
 
   /// 依赖变化时同步系统减少动效与路由可见状态
@@ -114,10 +109,10 @@ class _TempleRefinePlatinumLevelTextState
   }
 
   /// 加载着色器，失败时继续显示静态渐变
-  ///
-  /// [assetPath] 已登记的片段着色器资源路径
-  Future<void> _loadShaderIfNeeded(String assetPath) async {
-    final pending = _programFuture ??= ui.FragmentProgram.fromAsset(assetPath);
+  Future<void> _loadShader() async {
+    final pending = _programFuture ??= ui.FragmentProgram.fromAsset(
+      _shaderAssetPath,
+    );
     ui.FragmentShader? created;
     try {
       final program = await pending;
@@ -173,13 +168,13 @@ class _TempleRefinePlatinumLevelTextState
     }
   }
 
-  /// 设置当前帧的文字颜色，着色器不可用时使用静态珠光渐变
+  /// 绘制当前帧，流光未播放时使用静态珠光渐变
   ///
   /// [bounds] 文字遮罩的绘制范围
-  /// [phase] 当前网格相位（0 至 1），静止帧固定为 0
+  /// [phase] 当前动画进度，范围为 0 至 1
   Shader _buildShader(Rect bounds, double phase) {
     final shader = _shader;
-    if (shader == null) {
+    if (shader == null || !_isRunning) {
       return templePlatinumGradient.createShader(bounds);
     }
     final amplitude = widget.isDark ? _darkMeshAmplitude : _lightMeshAmplitude;
@@ -203,11 +198,10 @@ class _TempleRefinePlatinumLevelTextState
         animation: _controller,
         child: label,
         builder: (context, child) {
-          final phase = _isRunning ? _controller.value : 0.0;
           // 每帧传入新的着色回调，触发文字遮罩重绘
           return ShaderMask(
             blendMode: BlendMode.srcIn,
-            shaderCallback: (bounds) => _buildShader(bounds, phase),
+            shaderCallback: (bounds) => _buildShader(bounds, _controller.value),
             child: child,
           );
         },
