@@ -61,25 +61,26 @@ class TempleRefineFooter extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 8),
             child: Skeletonizer(
               enabled: true,
-              child: _buildFundsSummaryWrap(
+              child: _buildFundsSummary(
                 colorScheme: colorScheme,
                 // 用同样的文字布局保持加载前后的底栏高度一致
-                costText: '消耗 1 固定资产，${Formatters.tinygrailCurrency(100000)}',
+                costText:
+                    '消耗 1 固定资产，${Formatters.tinygrailCompactCurrency(100000)}',
                 balanceText:
-                    '账户余额：${Formatters.tinygrailCompactCurrency(1000000)}',
+                    '余额：${Formatters.tinygrailCompactCurrency(1000000)}',
               ),
             ),
           )
         else if (showFundsSummary)
           Padding(
             padding: EdgeInsets.only(bottom: showRestriction ? 6 : 8),
-            child: _buildFundsSummaryWrap(
+            child: _buildFundsSummary(
               colorScheme: colorScheme,
               costText: option != null && option.isCostValid
-                  ? '消耗 1 固定资产，${Formatters.tinygrailCurrency(option.cost)}'
+                  ? '消耗 1 固定资产，${Formatters.tinygrailCompactCurrency(option.cost)}'
                   : null,
               balanceText:
-                  '账户余额：${balance == null ? '—' : Formatters.tinygrailCompactCurrency(balance)}',
+                  '余额：${balance == null ? '—' : Formatters.tinygrailCompactCurrency(balance)}',
             ),
           ),
         if (showRestriction)
@@ -164,12 +165,12 @@ class TempleRefineFooter extends StatelessWidget {
     );
   }
 
-  /// 为加载骨架和正式内容共用消耗与余额的排版
+  /// 将消耗和余额排在同一行，空间不足时缩小对应列的文字
   ///
   /// [colorScheme] 当前主题配色方案
   /// [costText] 本次消耗文案，费用无效时为空
   /// [balanceText] 缩略余额文案
-  Widget _buildFundsSummaryWrap({
+  Widget _buildFundsSummary({
     required ColorScheme colorScheme,
     required String? costText,
     required String balanceText,
@@ -188,40 +189,27 @@ class TempleRefineFooter extends StatelessWidget {
       height: 1.1,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
-    final balanceTextWidget = Text(
-      balanceText,
-      textAlign: TextAlign.right,
-      style: balanceStyle,
-    );
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (costText == null) {
-          return SizedBox(width: double.infinity, child: balanceTextWidget);
-        }
-        final textScale = MediaQuery.textScalerOf(context).scale(1.0);
-        // 窄屏或大字号下固定分两行，避免骨架占位与实际金额位数差异导致底栏高度跳动
-        final stackLines = constraints.maxWidth < 360 || textScale > 1.2;
-        if (stackLines) {
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(costText, style: costStyle),
-              const SizedBox(height: 3),
-              balanceTextWidget,
-            ],
-          );
-        }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(child: Text(costText, style: costStyle)),
-            const SizedBox(width: 12),
-            balanceTextWidget,
-          ],
-        );
-      },
+    return Row(
+      children: [
+        if (costText != null) ...[
+          Expanded(
+            flex: 2,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(costText, maxLines: 1, style: costStyle),
+            ),
+          ),
+          const SizedBox(width: 12),
+        ],
+        Expanded(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: Text(balanceText, maxLines: 1, style: balanceStyle),
+          ),
+        ),
+      ],
     );
   }
 
