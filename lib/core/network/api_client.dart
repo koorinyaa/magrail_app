@@ -76,18 +76,21 @@ class ApiClient {
   /// [headers] 附加请求头
   /// [expectedSessionGeneration] 请求所属的授权会话编号，可为空
   /// [cancelToken] 本次 GET 请求的取消令牌
+  /// [followRedirects] 是否跟随服务端重定向
   Future<ApiJsonResponse> getJsonResponse(
     String path, {
     Map<String, Object?>? queryParameters,
     Map<String, Object?>? headers,
     int? expectedSessionGeneration,
     CancelToken? cancelToken,
+    bool followRedirects = true,
   }) async {
     final response = await _runQueued<Response<Object?>>(
       (sessionGeneration) => _dio.get<Object?>(
         path,
         options: Options(
           headers: headers,
+          followRedirects: followRedirects,
           extra: _buildResponseExtra(
             sessionGeneration: sessionGeneration,
             expectedSessionGeneration: expectedSessionGeneration,
@@ -140,6 +143,7 @@ class ApiClient {
   /// [headers] 附加请求头
   /// [expectedSessionGeneration] 请求所属的授权会话编号，可为空
   /// [allowAuthRetry] Cookie 验证失败后是否允许改用访问令牌重发
+  /// [followRedirects] 是否跟随服务端重定向
   Future<ApiJsonResponse> postJsonResponse(
     String path, {
     Object? data,
@@ -147,6 +151,7 @@ class ApiClient {
     Map<String, Object?>? headers,
     int? expectedSessionGeneration,
     bool allowAuthRetry = true,
+    bool followRedirects = true,
   }) async {
     final encodedData = data == null ? null : jsonEncode(data);
     final response = await _runQueued<Response<Object?>>(
@@ -156,6 +161,7 @@ class ApiClient {
         options: Options(
           contentType: Headers.jsonContentType,
           headers: headers,
+          followRedirects: followRedirects,
           extra: _buildResponseExtra(
             sessionGeneration: sessionGeneration,
             expectedSessionGeneration: expectedSessionGeneration,

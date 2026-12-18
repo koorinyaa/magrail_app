@@ -24,7 +24,7 @@ import 'package:magrail_app/features/ico/repository/ico_character_repository.dar
 import 'package:magrail_app/features/ico/repository/st_character_repository.dart';
 import 'package:magrail_app/features/oos/repository/tinygrail_oos_repository.dart';
 import 'package:magrail_app/features/ranking/repository/ranking_repository.dart';
-import 'package:magrail_app/features/scratch_ticket/repository/scratch_ticket_repository.dart';
+import 'package:magrail_app/features/duel/repository/duel_repository.dart';
 import 'package:magrail_app/features/temple/repository/temple_asset_magic_repository.dart';
 import 'package:magrail_app/features/temple/repository/temple_repository.dart';
 import 'package:magrail_app/features/user/repository/user_repository.dart';
@@ -120,7 +120,7 @@ class AppRepositories {
       templeAssetMagic: TempleAssetMagicRepository(apiClient: apiClient),
       oos: TinygrailOosRepository(apiClient: apiClient, dio: dio),
       auction: auctionRepository,
-      scratchTicket: ScratchTicketRepository(apiClient: apiClient),
+      duel: DuelRepository(apiClient),
       bot: BotRepository(),
       user: UserRepository(
         apiClient: apiClient,
@@ -142,7 +142,7 @@ class AppRepositories {
   /// [templeAssetMagic] 圣殿资产魔法道具仓库
   /// [oos] Tinygrail OOS 仓库
   /// [auction] 拍卖仓库
-  /// [scratchTicket] 刮刮乐仓库
+  /// [duel] 圣殿对战仓库
   /// [bot] MagrailBot 仓库
   /// [user] 用户仓库
   /// [ranking] 排行榜仓库
@@ -162,7 +162,7 @@ class AppRepositories {
     required this.templeAssetMagic,
     required this.oos,
     required this.auction,
-    required this.scratchTicket,
+    required this.duel,
     required this.bot,
     required this.user,
   });
@@ -203,8 +203,8 @@ class AppRepositories {
   /// 拍卖仓库
   final AuctionRepository auction;
 
-  /// 刮刮乐仓库
-  final ScratchTicketRepository scratchTicket;
+  /// 圣殿对战仓库
+  final DuelRepository duel;
 
   /// MagrailBot 仓库
   final BotRepository bot;

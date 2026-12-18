@@ -19,7 +19,7 @@ import 'package:magrail_app/features/oos/repository/tinygrail_oos_repository.dar
 import 'package:magrail_app/features/ranking/repository/ranking_repository.dart';
 import 'package:magrail_app/features/ranking/view/ranking_page.dart';
 import 'package:magrail_app/features/ranking/widgets/ranking_tab_bar.dart';
-import 'package:magrail_app/features/scratch_ticket/repository/scratch_ticket_repository.dart';
+import 'package:magrail_app/features/duel/repository/duel_repository.dart';
 import 'package:magrail_app/features/temple/repository/temple_asset_magic_repository.dart';
 import 'package:magrail_app/features/temple/repository/temple_repository.dart';
 import 'package:magrail_app/features/user/model/user_assets_fetch_result.dart';
@@ -45,7 +45,7 @@ class MainNavigationPage extends StatefulWidget {
   /// [oosRepository] Tinygrail OOS 仓库
   /// [userRepository] 用户资产仓库
   /// [userAssetSnapshotCoordinator] 用户资产快照全局协调器
-  /// [scratchTicketRepository] 刮刮乐仓库
+  /// [duelRepository] 圣殿对战仓库
   /// [rankingRepository] 排行榜仓库
   /// [icoCharacterRepository] ICO 角色仓库
   const MainNavigationPage({
@@ -64,7 +64,7 @@ class MainNavigationPage extends StatefulWidget {
     required this.oosRepository,
     required this.userRepository,
     required this.userAssetSnapshotCoordinator,
-    required this.scratchTicketRepository,
+    required this.duelRepository,
   });
 
   /// Tinygrail 授权仓库
@@ -109,8 +109,8 @@ class MainNavigationPage extends StatefulWidget {
   /// 用户资产快照全局协调器
   final UserAssetSnapshotCoordinator userAssetSnapshotCoordinator;
 
-  /// 刮刮乐仓库
-  final ScratchTicketRepository scratchTicketRepository;
+  /// 圣殿对战仓库
+  final DuelRepository duelRepository;
 
   /// 创建主导航页面状态
   @override
@@ -285,7 +285,7 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
         templeRepository: widget.templeRepository,
         templeAssetMagicRepository: widget.templeAssetMagicRepository,
         oosRepository: widget.oosRepository,
-        scratchTicketRepository: widget.scratchTicketRepository,
+        duelRepository: widget.duelRepository,
         scrollController: _profileScrollController,
         reserveDockPadding: true,
         onSignedOut: _switchToHomeAfterSignOut,

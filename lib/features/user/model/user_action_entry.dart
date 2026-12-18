@@ -3,8 +3,8 @@ enum UserActionType {
   /// 同步率入口
   syncRate,
 
-  /// 刮刮乐入口
-  scratch,
+  /// 圣殿对战入口
+  duel,
 
   /// 每周分红入口
   weeklyBonus,

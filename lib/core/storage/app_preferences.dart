@@ -18,6 +18,22 @@ class AppPreferences extends ChangeNotifier {
   final SharedPreferences _preferences;
   final File? _botAuthorizationFile;
 
+  /// 读取该账户近期对战的恢复记录
+  ///
+  /// [owner] 对战大厅返回的账户 ID
+  String? readDuelProgress(int owner) =>
+      _preferences.getString('duel_progress_$owner');
+
+  /// 保存该账户近期对战的恢复记录
+  ///
+  /// [owner] 对战大厅返回的账户 ID
+  /// [value] 要保存的恢复资料
+  Future<void> saveDuelProgress(int owner, String value) async {
+    if (!await _preferences.setString('duel_progress_$owner', value)) {
+      throw StateError('无法保存对战进度');
+    }
+  }
+
   /// 读取角色实际流通缓存
   ///
   /// [characterId] 角色 ID

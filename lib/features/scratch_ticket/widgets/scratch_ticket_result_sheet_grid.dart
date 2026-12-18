@@ -1,28 +1,28 @@
 part of 'scratch_ticket_result_sheet.dart';
 
-/// 刮刮乐获得角色卡片网格
+/// 奖励角色卡片网格
 class _ResultGrid extends StatelessWidget {
-  /// 创建刮刮乐获得角色卡片网格
+  /// 创建奖励角色卡片网格
   ///
   /// [items] 角色卡片条目
-  /// [characterRepository] 角色详情仓库
   /// [onSold] 卖出成功回调
+  /// [actionBuilder] 构建可出售角色的操作区
   const _ResultGrid({
     required this.items,
-    required this.characterRepository,
     required this.onSold,
+    required this.actionBuilder,
   });
 
   /// 角色卡片条目
   final List<TinygrailCharacterRewardItem> items;
 
-  /// 角色详情仓库
-  final CharacterDetailRepository characterRepository;
-
   /// 卖出成功回调
   final ValueChanged<TinygrailCharacterRewardItem> onSold;
 
-  /// 构建刮刮乐获得角色卡片网格
+  /// 构建可出售角色的操作区
+  final RewardActionBuilder actionBuilder;
+
+  /// 构建奖励角色卡片网格
   ///
   /// [context] 当前组件树上下文
   @override
@@ -51,8 +51,8 @@ class _ResultGrid extends StatelessWidget {
                 width: cardWidth,
                 child: _ResultCard(
                   item: items[index],
-                  characterRepository: characterRepository,
                   onSold: onSold,
+                  actionBuilder: actionBuilder,
                   heroTag: _heroTag(items[index], index),
                 ),
               ),
@@ -62,21 +62,21 @@ class _ResultGrid extends StatelessWidget {
     );
   }
 
-  /// 解析刮刮乐角色封面 Hero 标识
+  /// 按角色和列表位置生成封面 Hero 标识
   ///
   /// [item] 角色卡片条目
   /// [index] 结果列表位置
   String _heroTag(TinygrailCharacterRewardItem item, int index) {
-    return 'scratch-ticket-result-cover-${item.id}-$index';
+    return 'reward-result-cover-${item.id}-$index';
   }
 }
 
-/// 刮刮乐没有获得角色卡片时的空状态
+/// 奖励抽屉没有角色时的空状态
 class _EmptyResult extends StatelessWidget {
-  /// 创建刮刮乐没有获得角色卡片时的空状态
+  /// 创建奖励抽屉空状态
   const _EmptyResult();
 
-  /// 构建刮刮乐没有获得角色卡片时的空状态
+  /// 显示没有获得角色的提示
   ///
   /// [context] 当前组件树上下文
   @override

@@ -171,7 +171,7 @@ class _UserActionGridItem extends StatelessWidget {
   IconData? _iconForType(UserActionType type) {
     return switch (type) {
       UserActionType.syncRate => null,
-      UserActionType.scratch => Icons.casino_outlined,
+      UserActionType.duel => LucideIcons.swords,
       UserActionType.weeklyBonus => Icons.monetization_on_outlined,
       UserActionType.dailyBonus => Icons.event_available_outlined,
       UserActionType.balanceLog => Icons.pending_actions_outlined,

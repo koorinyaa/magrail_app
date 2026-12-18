@@ -22,7 +22,7 @@ class UserActionResolver {
     final isSelf = isCurrentUserRequest || cachedUser?.name == profile.name;
     if (isSelf) {
       return [
-        const UserActionEntry(type: UserActionType.scratch, label: '刮刮乐'),
+        const UserActionEntry(type: UserActionType.duel, label: '圣殿对战'),
         if (profile.showHoliday)
           UserActionEntry(
             type: UserActionType.holidayBonus,

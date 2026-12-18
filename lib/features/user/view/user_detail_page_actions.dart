@@ -64,8 +64,8 @@ extension _UserDetailPageActions on _UserDetailPageState {
       case UserActionType.holidayBonus:
         unawaited(_claimHolidayBonus(context, action));
         return;
-      case UserActionType.scratch:
-        _openScratchTicket();
+      case UserActionType.duel:
+        _openDuel();
         return;
       case UserActionType.dividendForecast:
         _openShareBonusForecast(context);

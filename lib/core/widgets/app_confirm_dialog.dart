@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+part 'app_confirm_dialog_actions.dart';
+
 /// 显示应用通用确认面板
 ///
 /// [context] 当前组件树上下文
@@ -34,15 +36,44 @@ Future<bool> showAppConfirmDialog(
   Future<bool> Function()? onConfirm,
   Future<bool> Function()? onMiddleButtonPressed,
 }) async {
-  final colorScheme = Theme.of(context).colorScheme;
-  final isDark = colorScheme.brightness == Brightness.dark;
-  final result = await showGeneralDialog<bool>(
+  final result = await showAppConfirmDialogRoute<bool>(
+    context,
+    builder: (_) => AppConfirmDialog(
+      title: title,
+      message: message,
+      content: content,
+      contentPadding: contentPadding,
+      middleButtonText: middleButtonText,
+      cancelText: cancelText,
+      confirmText: confirmText,
+      showCancelButton: showCancelButton,
+      showConfirmButton: showConfirmButton,
+      icon: icon,
+      iconWidget: iconWidget,
+      confirmColor: confirmColor,
+      onConfirm: onConfirm,
+      onMiddleButtonPressed: onMiddleButtonPressed,
+    ),
+  );
+  return result ?? false;
+}
+
+/// 使用确认面板的遮罩、布局和转场显示自定义内容
+///
+/// [context] 用于打开路由和读取主题的组件树上下文
+/// [builder] 构建确认面板内容并决定何时可以关闭
+Future<T?> showAppConfirmDialogRoute<T extends Object?>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+}) {
+  final isDark = Theme.of(context).colorScheme.brightness == Brightness.dark;
+  return showGeneralDialog<T>(
     context: context,
     barrierDismissible: true,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: Colors.black.withValues(alpha: isDark ? 0.62 : 0.48),
     transitionDuration: const Duration(milliseconds: 220),
-    pageBuilder: (context, animation, secondaryAnimation) {
+    pageBuilder: (context, _, _) {
       final viewInsets = MediaQuery.viewInsetsOf(context);
       return Material(
         type: MaterialType.transparency,
@@ -53,22 +84,7 @@ Future<bool> showAppConfirmDialog(
           child: SafeArea(
             child: Align(
               alignment: Alignment.bottomCenter,
-              child: AppConfirmDialog(
-                title: title,
-                message: message,
-                content: content,
-                contentPadding: contentPadding,
-                middleButtonText: middleButtonText,
-                cancelText: cancelText,
-                confirmText: confirmText,
-                showCancelButton: showCancelButton,
-                showConfirmButton: showConfirmButton,
-                icon: icon,
-                iconWidget: iconWidget,
-                confirmColor: confirmColor,
-                onConfirm: onConfirm,
-                onMiddleButtonPressed: onMiddleButtonPressed,
-              ),
+              child: Builder(builder: builder),
             ),
           ),
         ),
@@ -100,8 +116,6 @@ Future<bool> showAppConfirmDialog(
       );
     },
   );
-
-  return result ?? false;
 }
 
 /// 应用通用确认面板
@@ -116,6 +130,8 @@ class AppConfirmDialog extends StatelessWidget {
   /// [middleButtonText] 确认按钮和取消按钮之间的按钮文案
   /// [cancelText] 取消按钮文案
   /// [confirmText] 确认按钮文案
+  /// [confirmChild] 确认按钮自定义内容，可为空
+  /// [confirmEnabled] 是否可点击确认按钮
   /// [showCancelButton] 是否显示取消按钮
   /// [showConfirmButton] 是否显示确认按钮
   /// [icon] 标题图标
@@ -132,6 +148,8 @@ class AppConfirmDialog extends StatelessWidget {
     this.middleButtonText,
     this.cancelText = '取消',
     this.confirmText = '确认',
+    this.confirmChild,
+    this.confirmEnabled = true,
     this.showCancelButton = true,
     this.showConfirmButton = true,
     this.icon,
@@ -161,6 +179,12 @@ class AppConfirmDialog extends StatelessWidget {
 
   /// 确认按钮文案
   final String confirmText;
+
+  /// 提交或查询时替换确认按钮的文字
+  final Widget? confirmChild;
+
+  /// 是否允许触发确认操作
+  final bool confirmEnabled;
 
   /// 是否显示取消按钮
   final bool showCancelButton;
@@ -204,6 +228,8 @@ class AppConfirmDialog extends StatelessWidget {
     final actionButtons = _AppConfirmDialogActionButtons(
       cancelText: cancelText,
       confirmText: confirmText,
+      confirmChild: confirmChild,
+      confirmEnabled: confirmEnabled,
       showCancelButton: showCancelButton,
       showConfirmButton: showConfirmButton,
       confirmColor: confirmColor,
@@ -383,202 +409,5 @@ class _AppConfirmDialogHeader extends StatelessWidget {
           ),
       ],
     );
-  }
-}
-
-/// 应用确认面板操作按钮区
-class _AppConfirmDialogActionButtons extends StatefulWidget {
-  /// 创建应用确认面板操作按钮区
-  ///
-  /// [cancelText] 取消按钮文案
-  /// [confirmText] 确认按钮文案
-  /// [showCancelButton] 是否显示取消按钮
-  /// [showConfirmButton] 是否显示确认按钮
-  /// [confirmColor] 确认按钮背景色
-  /// [middleButtonText] 确认按钮和取消按钮之间的按钮文案
-  /// [onConfirm] 确认前执行的异步回调
-  /// [onMiddleButtonPressed] 中间按钮点击前执行的异步回调
-  const _AppConfirmDialogActionButtons({
-    required this.cancelText,
-    required this.confirmText,
-    required this.showCancelButton,
-    required this.showConfirmButton,
-    required this.confirmColor,
-    required this.middleButtonText,
-    required this.onConfirm,
-    required this.onMiddleButtonPressed,
-  });
-
-  /// 取消按钮文案
-  final String cancelText;
-
-  /// 确认按钮文案
-  final String confirmText;
-
-  /// 是否显示取消按钮
-  final bool showCancelButton;
-
-  /// 是否显示确认按钮
-  final bool showConfirmButton;
-
-  /// 确认按钮背景色
-  final Color? confirmColor;
-
-  /// 确认按钮和取消按钮之间的按钮文案
-  final String? middleButtonText;
-
-  /// 确认前执行的异步回调
-  final Future<bool> Function()? onConfirm;
-
-  /// 中间按钮点击前执行的异步回调
-  final Future<bool> Function()? onMiddleButtonPressed;
-
-  /// 创建应用确认面板操作按钮区状态
-  @override
-  State<_AppConfirmDialogActionButtons> createState() =>
-      _AppConfirmDialogActionButtonsState();
-}
-
-/// 应用确认面板操作按钮区状态
-class _AppConfirmDialogActionButtonsState
-    extends State<_AppConfirmDialogActionButtons> {
-  var _isConfirming = false;
-
-  /// 构建应用确认面板操作按钮区
-  ///
-  /// [context] 当前组件树上下文
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final isDark = colorScheme.brightness == Brightness.dark;
-    final resolvedConfirmColor = widget.confirmColor ?? colorScheme.primary;
-    final confirmForegroundColor = widget.confirmColor == null
-        ? colorScheme.onPrimary
-        : _resolveForegroundColor(resolvedConfirmColor);
-    final cancelBackgroundColor = colorScheme.onSurface.withValues(
-      alpha: isDark ? 0.12 : 0.07,
-    );
-    final cancelButtonStyle = TextButton.styleFrom(
-      foregroundColor: colorScheme.onSurface,
-      backgroundColor: cancelBackgroundColor,
-      minimumSize: const Size.fromHeight(40),
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-      textStyle: const TextStyle(
-        fontSize: 13,
-        fontWeight: FontWeight.w700,
-        height: 1,
-      ),
-    );
-    final middleButtonText = widget.middleButtonText?.trim();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (widget.showConfirmButton)
-          FilledButton(
-            style: FilledButton.styleFrom(
-              foregroundColor: confirmForegroundColor,
-              backgroundColor: resolvedConfirmColor,
-              minimumSize: const Size.fromHeight(40),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(999),
-              ),
-              textStyle: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-                height: 1,
-              ),
-            ),
-            onPressed: _isConfirming ? null : () => _handleConfirm(context),
-            child: Text(widget.confirmText),
-          ),
-        if (middleButtonText != null && middleButtonText.isNotEmpty) ...[
-          const SizedBox(height: 6),
-          TextButton(
-            style: cancelButtonStyle,
-            onPressed: _isConfirming
-                ? null
-                : () => _handleMiddleButtonPressed(context),
-            child: Text(middleButtonText),
-          ),
-        ],
-        if (widget.showCancelButton) ...[
-          if (widget.showConfirmButton ||
-              (middleButtonText != null && middleButtonText.isNotEmpty))
-            const SizedBox(height: 6),
-          TextButton(
-            style: cancelButtonStyle,
-            onPressed: _isConfirming
-                ? null
-                : () => Navigator.of(context).pop(false),
-            child: Text(widget.cancelText),
-          ),
-        ],
-      ],
-    );
-  }
-
-  /// 处理确认按钮点击
-  ///
-  /// [context] 当前组件树上下文
-  Future<void> _handleConfirm(BuildContext context) async {
-    final onConfirm = widget.onConfirm;
-    if (onConfirm == null) {
-      Navigator.of(context).pop(true);
-      return;
-    }
-
-    setState(() {
-      _isConfirming = true;
-    });
-    final shouldClose = await onConfirm();
-    if (!mounted) {
-      return;
-    }
-
-    setState(() {
-      _isConfirming = false;
-    });
-    if (shouldClose && context.mounted) {
-      Navigator.of(context).pop(true);
-    }
-  }
-
-  /// 处理中间按钮点击
-  ///
-  /// [context] 当前组件树上下文
-  Future<void> _handleMiddleButtonPressed(BuildContext context) async {
-    final onMiddleButtonPressed = widget.onMiddleButtonPressed;
-    if (onMiddleButtonPressed == null) {
-      Navigator.of(context).pop(true);
-      return;
-    }
-
-    setState(() {
-      _isConfirming = true;
-    });
-    final shouldClose = await onMiddleButtonPressed();
-    if (!mounted) {
-      return;
-    }
-
-    setState(() {
-      _isConfirming = false;
-    });
-    if (shouldClose && context.mounted) {
-      Navigator.of(context).pop(true);
-    }
-  }
-
-  /// 解析按钮前景色
-  ///
-  /// [backgroundColor] 按钮背景色
-  Color _resolveForegroundColor(Color backgroundColor) {
-    return ThemeData.estimateBrightnessForColor(backgroundColor) ==
-            Brightness.dark
-        ? Colors.white
-        : Colors.black;
   }
 }

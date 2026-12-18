@@ -31,11 +31,13 @@ extension CharacterDetailRepositoryTradeActions on CharacterDetailRepository {
   /// [price] 卖出价格
   /// [amount] 卖出数量
   /// [isIceberg] 是否为冰山委托
+  /// [sessionGeneration] 指定授权会话时只提交一次，空值沿用普通交易流程
   Future<String> askCharacter({
     required int characterId,
     required double price,
     required int amount,
     bool isIceberg = false,
+    int? sessionGeneration,
   }) {
     return _submitTradeOrder(
       pathSegment: 'ask',
@@ -45,6 +47,7 @@ extension CharacterDetailRepositoryTradeActions on CharacterDetailRepository {
       isIceberg: isIceberg,
       fallbackMessage: '卖出失败',
       successMessage: '卖出委托成功',
+      sessionGeneration: sessionGeneration,
     );
   }
 
@@ -81,6 +84,7 @@ extension CharacterDetailRepositoryTradeActions on CharacterDetailRepository {
   /// [isIceberg] 是否为冰山委托
   /// [fallbackMessage] 接口失败兜底文案
   /// [successMessage] 接口成功兜底文案
+  /// [sessionGeneration] 一次性提交时绑定的授权会话，可为空
   Future<String> _submitTradeOrder({
     required String pathSegment,
     required int characterId,
@@ -89,12 +93,30 @@ extension CharacterDetailRepositoryTradeActions on CharacterDetailRepository {
     required bool isIceberg,
     required String fallbackMessage,
     required String successMessage,
+    int? sessionGeneration,
   }) async {
     final priceText = _formatTradePrice(price);
     final path = isIceberg
         ? 'chara/$pathSegment/$characterId/$priceText/$amount/true'
         : 'chara/$pathSegment/$characterId/$priceText/$amount';
-    final json = await _apiClient.postJson<Map<String, Object?>>(path);
+    final Map<String, Object?> json;
+    if (sessionGeneration == null) {
+      json = await _apiClient.postJson<Map<String, Object?>>(path);
+    } else {
+      final response = await _apiClient.postJsonResponse(
+        path,
+        expectedSessionGeneration: sessionGeneration,
+        allowAuthRetry: false,
+        followRedirects: false,
+      );
+      final envelope = TinygrailResponseParser.asObjectMap(response.data);
+      if (response.statusCode != 200 ||
+          envelope == null ||
+          envelope['State'] is! num) {
+        throw const FormatException('出售结果未确认');
+      }
+      json = envelope;
+    }
     final response = TinygrailResponse<String>.fromJson(
       json,
       TinygrailResponseParser.asNullableString,

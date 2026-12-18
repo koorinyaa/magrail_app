@@ -20,20 +20,16 @@ extension _UserDetailPageNavigation on _UserDetailPageState {
     );
   }
 
-  /// 打开刮刮乐购买弹层
-  void _openScratchTicket() {
+  /// 打开圣殿对战确认框
+  void _openDuel() {
     unawaited(
-      showScratchTicketSheet(
+      showDuelSheet(
         context,
-        repository: widget.scratchTicketRepository,
+        repository: widget.duelRepository,
+        userRepository: widget.repository,
         characterRepository: widget.characterDetailRepository,
-        onCompleted: (_) {
-          if (!mounted) {
-            return;
-          }
-
-          unawaited(_controller.refresh(silent: true));
-        },
+        auth: widget.authRepository,
+        preferences: widget.preferences,
       ),
     );
   }

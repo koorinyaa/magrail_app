@@ -16,8 +16,8 @@ import 'package:magrail_app/features/bot/view/bot_config_page.dart'
 import 'package:magrail_app/features/chara/detail/repository/character_detail_repository.dart';
 import 'package:magrail_app/features/chara/detail/character_detail_navigation.dart';
 import 'package:magrail_app/features/oos/repository/tinygrail_oos_repository.dart';
-import 'package:magrail_app/features/scratch_ticket/repository/scratch_ticket_repository.dart';
-import 'package:magrail_app/features/scratch_ticket/widgets/scratch_ticket_sheet.dart';
+import 'package:magrail_app/features/duel/repository/duel_repository.dart';
+import 'package:magrail_app/features/duel/widgets/duel_sheet.dart';
 import 'package:magrail_app/features/temple/model/temple_asset_dialog_source.dart';
 import 'package:magrail_app/features/temple/repository/temple_asset_magic_repository.dart';
 import 'package:magrail_app/features/temple/repository/temple_repository.dart';
@@ -60,7 +60,7 @@ class UserDetailPage extends StatefulWidget {
   /// [templeRepository] 圣殿仓库
   /// [templeAssetMagicRepository] 圣殿资产魔法道具仓库
   /// [oosRepository] Tinygrail OOS 仓库
-  /// [scratchTicketRepository] 刮刮乐仓库
+  /// [duelRepository] 圣殿对战仓库
   /// [username] 用户名，不传时展示当前登录用户
   /// [scrollController] 外部滚动控制器，不传时页面内部创建
   /// [reserveDockPadding] 是否为底部 Dock 预留滚动底部空间
@@ -77,7 +77,7 @@ class UserDetailPage extends StatefulWidget {
     required this.templeRepository,
     required this.templeAssetMagicRepository,
     required this.oosRepository,
-    required this.scratchTicketRepository,
+    required this.duelRepository,
     this.username,
     this.scrollController,
     this.reserveDockPadding = false,
@@ -112,8 +112,8 @@ class UserDetailPage extends StatefulWidget {
   /// Tinygrail OOS 仓库
   final TinygrailOosRepository oosRepository;
 
-  /// 刮刮乐仓库
-  final ScratchTicketRepository scratchTicketRepository;
+  /// 圣殿对战仓库
+  final DuelRepository duelRepository;
 
   /// 用户名，不传时展示当前登录用户
   final String? username;
@@ -508,7 +508,7 @@ class _UserDetailPageState extends State<UserDetailPage> {
         case UserActionType.marketOrder:
         case UserActionType.myItems:
         case UserActionType.syncRate:
-        case UserActionType.scratch:
+        case UserActionType.duel:
         case UserActionType.dividendForecast:
         case UserActionType.assetAnalysis:
         case UserActionType.bot:

@@ -30,7 +30,7 @@ List<RouteBase> buildMainRoutes(AppDependencies dependencies) {
           userRepository: dependencies.repositories.user,
           userAssetSnapshotCoordinator:
               dependencies.userAssetSnapshotCoordinator,
-          scratchTicketRepository: dependencies.repositories.scratchTicket,
+          duelRepository: dependencies.repositories.duel,
         ),
       ),
     ),

@@ -43,7 +43,7 @@ List<RouteBase> buildUserRoutes(
           templeAssetMagicRepository:
               dependencies.repositories.templeAssetMagic,
           oosRepository: dependencies.repositories.oos,
-          scratchTicketRepository: dependencies.repositories.scratchTicket,
+          duelRepository: dependencies.repositories.duel,
           username: state.uri.queryParameters['username'],
         ),
       ),
