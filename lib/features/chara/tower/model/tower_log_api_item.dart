@@ -127,4 +127,52 @@ class TowerLogApiItem {
       type: TinygrailResponseParser.asInt(json['Type']),
     );
   }
+
+  /// 解析 Bot 归档条目并保留实时推送使用的日志 ID
+  ///
+  /// [json] Bot 接口返回的日志对象，用户及来源角色可为空
+  factory TowerLogApiItem.fromArchiveJson(Map<String, Object?> json) {
+    final id = _readArchiveInteger(json['id']);
+    final characterId = _readArchiveInteger(json['characterId']);
+    final type = json['type'];
+    final logAt = json['logAt'];
+    if (id == null ||
+        id <= 0 ||
+        characterId == null ||
+        characterId <= 0 ||
+        type is! int ||
+        type < 0 ||
+        logAt is! String ||
+        DateTime.tryParse(logAt) == null) {
+      throw const FormatException('通天塔归档日志数据不完整');
+    }
+
+    return TowerLogApiItem(
+      icon: TinygrailResponseParser.asString(json['icon']),
+      id: id,
+      characterId: characterId,
+      characterName: TinygrailResponseParser.asString(json['characterName']),
+      userId: _readArchiveInteger(json['userId']) ?? 0,
+      userName: TinygrailResponseParser.asString(json['username']),
+      nickname: TinygrailResponseParser.asString(json['nickname']),
+      amount: _readArchiveInteger(json['amount']) ?? 0,
+      fromCharacterId: _readArchiveInteger(json['fromCharacterId']) ?? 0,
+      stars: _readArchiveInteger(json['stars']) ?? 0,
+      starForces: _readArchiveInteger(json['starForces']) ?? 0,
+      rank: _readArchiveInteger(json['rank']) ?? 0,
+      oldRank: _readArchiveInteger(json['oldRank']) ?? 0,
+      loss: _readArchiveInteger(json['loss']) ?? 0,
+      logTime: logAt,
+      type: type,
+    );
+  }
+
+  /// 读取整数或十进制整数字符串，保留日志 ID 的精度
+  ///
+  /// [value] 接口返回的原始整数值
+  static int? _readArchiveInteger(Object? value) => switch (value) {
+    int number => number,
+    String text => int.tryParse(text, radix: 10),
+    _ => null,
+  };
 }

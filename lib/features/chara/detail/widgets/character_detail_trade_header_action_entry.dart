@@ -20,6 +20,9 @@ enum _TradeHeaderActionType {
   /// 交易记录入口
   tradeHistory,
 
+  /// 角色通天塔日志入口
+  towerLog,
+
   /// GM 交易记录入口
   gmTradeHistory,
 

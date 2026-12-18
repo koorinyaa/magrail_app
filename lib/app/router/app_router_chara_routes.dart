@@ -250,10 +250,24 @@ List<RouteBase> buildCharaRoutes(AppDependencies dependencies) {
     GoRoute(
       name: 'towerLog',
       path: '/tower-log',
-      pageBuilder: (context, state) => MaterialPage(
-        key: state.pageKey,
-        child: TowerLogPage(repository: dependencies.repositories.tower),
-      ),
+      pageBuilder: (context, state) {
+        final queryParameters = state.uri.queryParameters;
+        final requestedId = int.tryParse(queryParameters['characterId'] ?? '');
+        final characterId = requestedId != null && requestedId > 0
+            ? requestedId
+            : null;
+
+        return MaterialPage(
+          key: state.pageKey,
+          child: TowerLogPage(
+            key: ValueKey(characterId),
+            repository: dependencies.repositories.tower,
+            preferences: dependencies.preferences,
+            characterId: characterId,
+            characterName: queryParameters['characterName'],
+          ),
+        );
+      },
     ),
   ];
 }

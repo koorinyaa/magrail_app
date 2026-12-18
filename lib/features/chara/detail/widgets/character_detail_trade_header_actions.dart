@@ -182,6 +182,11 @@ class _CharacterDetailTradeHeaderActionsState
           label: '萌王记录',
           icon: LucideIcons.chartLine,
         ),
+      const _TradeHeaderActionEntry(
+        type: _TradeHeaderActionType.towerLog,
+        label: '通天塔日志',
+        icon: Icons.list_alt_rounded,
+      ),
       if (widget.header.canChangeAvatar)
         const _TradeHeaderActionEntry(
           type: _TradeHeaderActionType.changeAvatar,
@@ -316,6 +321,14 @@ class _CharacterDetailTradeHeaderActionsState
         await _openAvatarUpdateSheet(context);
       case _TradeHeaderActionType.tradeHistory:
         await _openTradeHistorySheet(context);
+      case _TradeHeaderActionType.towerLog:
+        await context.pushNamed<void>(
+          'towerLog',
+          queryParameters: {
+            'characterId': '${widget.header.characterId}',
+            'characterName': widget.header.name,
+          },
+        );
       case _TradeHeaderActionType.gmTradeHistory:
         await _openGmTradeHistoryPage(context);
       case _TradeHeaderActionType.voteKill:

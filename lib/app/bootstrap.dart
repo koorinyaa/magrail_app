@@ -117,7 +117,10 @@ class AppRepositories {
       characterTradeHistory: CharacterTradeHistoryRepository(
         apiClient: apiClient,
       ),
-      tower: TowerRepository(apiClient: apiClient),
+      tower: TowerRepository(
+        apiClient: apiClient,
+        botRepository: botRepository,
+      ),
       icoCharacter: IcoCharacterRepository(apiClient: apiClient),
       stCharacter: StCharacterRepository(apiClient: apiClient),
       temple: TempleRepository(apiClient: apiClient),

@@ -4,7 +4,7 @@ part of 'tower_log_panel.dart';
 class _TowerLogFooter extends StatelessWidget {
   /// 创建通天塔日志底部状态
   ///
-  /// [controller] 通天塔日志控制器
+  /// [controller] 用于判断分页状态和触发加载的控制器
   const _TowerLogFooter({required this.controller});
 
   final TowerLogController controller;
@@ -14,8 +14,17 @@ class _TowerLogFooter extends StatelessWidget {
   /// [context] 当前组件树上下文
   @override
   Widget build(BuildContext context) {
-    if (controller.hasLargeRealtimeUpdate) {
+    if (controller.isPaginationExpired) {
       return _TowerLogExpiredFooter(onRefresh: controller.refreshLatest);
+    }
+
+    if (controller.needsManualLoad) {
+      return Center(
+        child: TextButton(
+          onPressed: controller.loadNextPage,
+          child: const Text('继续加载'),
+        ),
+      );
     }
 
     return PaginationFooter(
@@ -217,7 +226,12 @@ class _TowerLogRealtimeDivider extends StatelessWidget {
 /// 通天塔日志条目骨架
 class _TowerLogSkeletonRow extends StatelessWidget {
   /// 创建通天塔日志条目骨架
-  const _TowerLogSkeletonRow();
+  ///
+  /// [showChevron] 是否预留角色入口箭头的位置
+  const _TowerLogSkeletonRow({required this.showChevron});
+
+  /// 是否预留角色入口箭头的位置
+  final bool showChevron;
 
   /// 构建通天塔日志条目骨架
   ///
@@ -233,16 +247,16 @@ class _TowerLogSkeletonRow extends StatelessWidget {
             horizontal: _towerLogHorizontalPadding,
             vertical: 8,
           ),
-          child: const Row(
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Bone(
+              const Bone(
                 width: _towerLogAvatarSize,
                 height: _towerLogAvatarSize,
                 borderRadius: BorderRadius.all(Radius.circular(12)),
               ),
-              SizedBox(width: _towerLogAvatarTextGap),
-              Expanded(
+              const SizedBox(width: _towerLogAvatarTextGap),
+              const Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -297,50 +311,28 @@ class _TowerLogSkeletonRow extends StatelessWidget {
                   ],
                 ),
               ),
-              SizedBox(width: 8),
-              Bone(
+              const SizedBox(width: 8),
+              const Bone(
                 width: 38,
                 height: 12,
                 borderRadius: BorderRadius.all(Radius.circular(5)),
               ),
-              SizedBox(width: 6),
-              SizedBox(
-                width: 20,
-                child: Center(
-                  child: Bone(
-                    width: 16,
-                    height: 16,
-                    borderRadius: BorderRadius.all(Radius.circular(8)),
+              if (showChevron) ...const [
+                SizedBox(width: 6),
+                SizedBox(
+                  width: 20,
+                  child: Center(
+                    child: Bone(
+                      width: 16,
+                      height: 16,
+                      borderRadius: BorderRadius.all(Radius.circular(8)),
+                    ),
                   ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// 通天塔日志加载错误状态
-class _TowerLogErrorState extends StatelessWidget {
-  /// 创建通天塔日志加载错误状态
-  ///
-  /// [onRetry] 重试回调
-  const _TowerLogErrorState({required this.onRetry});
-
-  final VoidCallback onRetry;
-
-  /// 构建通天塔日志加载错误状态
-  ///
-  /// [context] 当前组件树上下文
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: AppLoadFailedState(
-        title: '通天塔日志加载失败',
-        message: '请检查网络后重试',
-        onActionPressed: onRetry,
       ),
     );
   }

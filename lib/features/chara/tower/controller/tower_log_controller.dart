@@ -1,398 +1,357 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:magrail_app/core/network/tinygrail_page.dart';
+import 'package:magrail_app/core/utils/tinygrail_formatters.dart';
 import 'package:magrail_app/features/chara/tower/model/tower_log_api_item.dart';
+import 'package:magrail_app/features/chara/tower/model/tower_log_filter.dart';
 import 'package:magrail_app/features/chara/tower/repository/tower_log_realtime_client.dart';
 import 'package:magrail_app/features/chara/tower/repository/tower_repository.dart';
 
-/// 通天塔日志控制器
+/// 管理通天塔日志筛选、历史分页和全站日志实时更新
 class TowerLogController extends ChangeNotifier {
   /// 创建通天塔日志控制器
   ///
   /// [repository] 通天塔仓库
-  /// [pageSize] 每页日志数量
-  TowerLogController({required TowerRepository repository, this.pageSize = 30})
-    : _repository = repository {
-    _realtimeClient = TowerLogRealtimeClient(onLog: receiveRealtimeLog);
+  /// [characterId] 仅查询该角色的日志，为空时查询全站并接收实时推送
+  TowerLogController({required this._repository, this.characterId}) {
+    if (characterId == null) {
+      _realtimeClient = TowerLogRealtimeClient(onLog: receiveRealtimeLog);
+    }
   }
 
-  // 实时日志最多直接合并 60 条，第 61 条起只提示刷新
+  // 待显示的推送超过上限时改为提示刷新，避免列表滚动位置频繁变化
   static const int _realtimeMergeLimit = 60;
+  // 筛选和刷新共用最近收到的推送，超出缓存上限时淘汰最早收到的日志
+  static const int _realtimeCacheLimit = 300;
 
-  // 单次加载更多最多扫描 3 个服务端页，避免重复数据导致连续请求过多
-  static const int _maxLoadMoreScanPages = 3;
+  // 跳过重复记录时限制单次请求页数，避免连续自动查询占用网络
+  static const int _maxPagesPerLoad = 3;
+  static const int _globalPageSize = 30;
+  // Bot 游标接口每页最多返回 50 条，用于计算预加载距离
+  static const int _archivePageSize = 50;
 
-  // 服务端分页缓存只作为扫描来源，不直接等同于最终展示列表
   final TowerRepository _repository;
-  late final TowerLogRealtimeClient _realtimeClient;
-  final Map<int, TinygrailPage<TowerLogApiItem>> _pages =
-      <int, TinygrailPage<TowerLogApiItem>>{};
+  TowerLogRealtimeClient? _realtimeClient;
+  CancelToken? _pageRequest;
 
-  // 展示列表拆成历史分页数据和实时增量数据，避免 SignalR 污染服务端分页
-  final List<TowerLogApiItem> _historyItems = <TowerLogApiItem>[];
-  final List<TowerLogApiItem> _realtimeItems = <TowerLogApiItem>[];
+  final _historyItems = <TowerLogApiItem>[];
+  final _historyIds = <int>{};
+  final _recentRealtime = <int, TowerLogApiItem>{};
+  List<TowerLogApiItem> _realtimeItems = const [];
+  int _realtimeUpdateCount = 0;
+  // 全站页码会随新日志移动，从本次首页查询开始统计新增推送
+  int _globalRealtimeCount = 0;
 
-  // 实时日志 ID 包含已提示但未展示的日志，用于统计待刷新数量
-  final Set<int> _realtimeIds = <int>{};
+  // 游标仅适用于当前筛选，刷新或切换类型时清空
+  final _archiveCursors = <String>{};
+  String? _nextCursor;
+  int _nextPage = 1;
+  bool _hasMore = false;
 
-  // 分页加载状态和错误按服务端页码记录，支持首次加载和加载更多分别展示
-  final Set<int> _loadingPages = <int>{};
-  final Map<int, Object> _pageErrors = <int, Object>{};
-
-  // 历史分页游标独立于缓存最大页码，避免已缓存页导致加载更多跳页
-  int _nextHistoryPage = 1;
-  int? _totalPages;
-
-  // 大量实时更新时只累计数量，保留已展示的前 60 条实时日志
-  int _pendingRealtimeCount = 0;
+  TowerLogFilter _filter = TowerLogFilter.all;
   bool _isLoadingMore = false;
-  bool _hasLargeRealtimeUpdate = false;
-  int? _lastPreloadHistoryItemCount;
-
   bool _disposed = false;
+  (int, String?)? _lastPreloadPosition;
+  bool _needsManualLoad = false;
+  Object? _initialError;
+  Object? _loadMoreError;
 
-  /// 每页日志数量
-  final int pageSize;
+  /// 当前筛选的角色 ID，可为空
+  final int? characterId;
 
-  /// 触发下一页预加载的历史日志条目阈值
-  int get itemPreloadThreshold {
-    return (pageSize / 2).ceil();
-  }
+  /// 当前日志类型筛选
+  TowerLogFilter get filter => _filter;
+
+  /// 角色日志和全站分类日志使用 Bot 的游标分页
+  bool get _usesArchive => characterId != null || _filter.type != null;
 
   /// 是否存在大量实时更新
-  bool get hasLargeRealtimeUpdate => _hasLargeRealtimeUpdate;
+  bool get hasLargeRealtimeUpdate => _realtimeUpdateCount > _realtimeMergeLimit;
 
-  /// 实时更新日志数量
-  int get realtimeUpdateCount {
-    if (_hasLargeRealtimeUpdate) {
-      return _pendingRealtimeCount;
-    }
+  /// 当前类型在已加载范围内尚未收录的推送数量
+  int get realtimeUpdateCount => _realtimeUpdateCount;
 
-    return _realtimeItems.length;
-  }
+  /// 已展示的实时日志
+  List<TowerLogApiItem> get realtimeItems => _realtimeItems;
 
-  /// 已展示的实时日志条目
-  List<TowerLogApiItem> get realtimeItems {
-    return List<TowerLogApiItem>.unmodifiable(_realtimeItems);
-  }
+  /// 已展示的历史日志
+  List<TowerLogApiItem> get historyItems => List.unmodifiable(_historyItems);
 
-  /// 已展示的历史日志条目
-  List<TowerLogApiItem> get historyItems {
-    return List<TowerLogApiItem>.unmodifiable(_historyItems);
-  }
+  /// 是否正在请求首页
+  bool get isInitialLoading => _pageRequest != null && !_isLoadingMore;
 
-  /// 是否处于首次加载状态
-  bool get isInitialLoading {
-    return _historyItems.isEmpty && _loadingPages.contains(1);
-  }
-
-  /// 是否正在加载任意页
-  bool get isLoading => _loadingPages.isNotEmpty || _isLoadingMore;
-
-  /// 是否正在加载更多
+  /// 是否正在请求下一页
   bool get isLoadingMore => _isLoadingMore;
 
+  /// 全站页码分页是否需要刷新后才能继续
+  bool get isPaginationExpired =>
+      !_usesArchive && _globalRealtimeCount > _realtimeMergeLimit;
+
   /// 是否还能继续加载
-  bool get canLoadMore {
-    if (_hasLargeRealtimeUpdate) {
-      return false;
-    }
+  bool get canLoadMore => _hasMore && !isPaginationExpired;
 
-    final totalPages = _totalPages;
-    if (totalPages == null) {
-      return _pages.isEmpty || _pageErrors.isEmpty;
-    }
+  /// 连续跳过重复页面后，是否等待用户手动继续加载
+  bool get needsManualLoad => _needsManualLoad && canLoadMore;
 
-    return _nextHistoryPage <= totalPages;
-  }
+  /// 首页请求错误，可为空
+  Object? get initialError => _initialError;
 
-  /// 首次加载错误
-  Object? get initialError {
-    return _historyItems.isEmpty ? _pageErrors[1] : null;
-  }
+  /// 下一页请求错误，可为空
+  Object? get loadMoreError => _loadMoreError;
 
-  /// 加载更多错误
-  Object? get loadMoreError {
-    if (_historyItems.isEmpty) {
-      return null;
-    }
+  /// 加载首页，完成后在全站入口启动实时连接
+  Future<void> initialize() => refreshLatest();
 
-    return _pageErrors[_nextHistoryPage];
-  }
-
-  /// 初始化通天塔日志数据
-  Future<void> initialize() async {
-    if (_disposed) {
+  /// 按新类型重新加载，取消上一个筛选条件的查询
+  ///
+  /// [filter] 用户选中的类型筛选
+  Future<void> selectFilter(TowerLogFilter filter) async {
+    if (_disposed || filter == _filter) {
       return;
     }
 
-    await loadPage(1);
-    if (!_disposed) {
-      await _realtimeClient.start();
-    }
+    _filter = filter;
+    _resetHistory();
+    await _loadHistory(firstPage: true);
   }
 
-  /// 接收实时通天塔日志
+  /// 缓存全站推送并更新当前类型的实时日志
   ///
   /// [item] SignalR 推送的日志条目
   void receiveRealtimeLog(TowerLogApiItem item) {
-    if (_disposed) {
-      return;
-    }
-
-    if (_containsVisibleLog(item.id) || _realtimeIds.contains(item.id)) {
-      return;
-    }
-
-    _realtimeIds.add(item.id);
-
-    if (_hasLargeRealtimeUpdate) {
-      // 大量更新状态下不继续插入列表，只更新顶部刷新提示数量
-      _pendingRealtimeCount = _realtimeIds.length;
-      _notifySafely();
-      return;
-    }
-
-    if (_realtimeIds.length > _realtimeMergeLimit) {
-      // 超过直接合并上限后保留已展示日志，后续交给用户刷新重建分页
-      _hasLargeRealtimeUpdate = true;
-      _pendingRealtimeCount = _realtimeIds.length;
-      _notifySafely();
-      return;
-    }
-
-    _realtimeItems.insert(0, item);
-    _notifySafely();
-  }
-
-  /// 刷新到最新日志
-  Future<void> refreshLatest() async {
-    if (_disposed || isLoading) {
-      return;
-    }
-
-    _nextHistoryPage = 1;
-    _totalPages = null;
-    _pendingRealtimeCount = 0;
-    _hasLargeRealtimeUpdate = false;
-    _lastPreloadHistoryItemCount = null;
-    _pages.clear();
-    _historyItems.clear();
-    _realtimeItems.clear();
-    _realtimeIds.clear();
-    _pageErrors.clear();
-    _notifySafely();
-
-    await loadPage(1, force: true);
-    if (!_disposed) {
-      // 刷新后重试实时连接，兼容首次 SignalR 握手失败
-      unawaited(_realtimeClient.start());
-    }
-  }
-
-  /// 加载指定页
-  ///
-  /// [page] 目标页码
-  /// [force] 是否忽略已缓存数据重新请求
-  Future<void> loadPage(int page, {bool force = false}) async {
-    if (_disposed) {
-      return;
-    }
-
-    final response = await _loadPage(page, force: force, reportError: true);
-
-    if (_disposed || response == null) {
-      return;
-    }
-
-    if (page == 1 && (force || _historyItems.isEmpty)) {
-      _historyItems
-        ..clear()
-        ..addAll(response.items);
-      _nextHistoryPage = 2;
-      _lastPreloadHistoryItemCount = null;
-      _notifySafely();
-      return;
-    }
-
-    _appendHistoryItems(response.items);
-    if (page >= _nextHistoryPage) {
-      _nextHistoryPage = page + 1;
-    }
-  }
-
-  /// 执行指定页加载
-  ///
-  /// [page] 目标页码
-  /// [force] 是否忽略已缓存数据重新请求
-  /// [reportError] 是否记录加载错误
-  Future<TinygrailPage<TowerLogApiItem>?> _loadPage(
-    int page, {
-    required bool force,
-    required bool reportError,
-  }) async {
-    if (_disposed || page <= 0) {
-      return null;
-    }
-
-    if (_totalPages != null && page > _totalPages!) {
-      return null;
-    }
-
-    if (!force && _pages.containsKey(page)) {
-      return _pages[page];
-    }
-
-    if (_loadingPages.contains(page)) {
-      return null;
-    }
-
-    _loadingPages.add(page);
-    _pageErrors.remove(page);
-    _notifySafely();
-
-    try {
-      final response = await _repository.fetchTowerLogPage(
-        page: page,
-        pageSize: pageSize,
-      );
-      if (_disposed) {
-        return null;
-      }
-
-      _pages[page] = response;
-      _totalPages = response.totalPages;
-      _pageErrors.remove(page);
-      return response;
-    } catch (error) {
-      if (_disposed) {
-        return null;
-      }
-
-      if (reportError) {
-        _pageErrors[page] = error;
-      }
-      return null;
-    } finally {
-      if (!_disposed) {
-        _loadingPages.remove(page);
-        _notifySafely();
-      }
-    }
-  }
-
-  /// 加载下一页日志
-  Future<void> loadNextPage() async {
-    if (_disposed || _isLoadingMore || !canLoadMore) {
-      return;
-    }
-
-    _isLoadingMore = true;
-    _notifySafely();
-
-    var scannedPages = 0;
-    var appendedItems = 0;
-
-    try {
-      // 实时日志会推移服务端分页边界，加载更多时按页扫描并只追加未展示日志
-      while (appendedItems < pageSize &&
-          scannedPages < _maxLoadMoreScanPages &&
-          canLoadMore) {
-        final page = _nextHistoryPage;
-        final response = await _loadPage(page, force: false, reportError: true);
-
-        if (_disposed || response == null) {
-          break;
-        }
-
-        scannedPages += 1;
-        _nextHistoryPage = page + 1;
-
-        final unseenItems = response.items
-            .where((item) => !_containsVisibleLog(item.id))
-            .toList(growable: false);
-        final remainingItems = pageSize - appendedItems;
-        final acceptedItems = unseenItems.take(remainingItems).toList();
-        if (acceptedItems.isNotEmpty) {
-          _historyItems.addAll(acceptedItems);
-          appendedItems += acceptedItems.length;
-          _notifySafely();
-        }
-
-        if (response.items.isEmpty) {
-          break;
-        }
-      }
-    } finally {
-      if (!_disposed) {
-        _isLoadingMore = false;
-        _notifySafely();
-      }
-    }
-  }
-
-  /// 处理历史日志条目构建触发的分页预加载
-  ///
-  /// [index] 当前构建的历史日志下标
-  void handleHistoryItemBuilt(int index) {
-    final itemCount = _historyItems.length;
     if (_disposed ||
-        itemCount == 0 ||
-        _lastPreloadHistoryItemCount == itemCount) {
+        characterId != null ||
+        item.id <= 0 ||
+        _recentRealtime.containsKey(item.id)) {
       return;
     }
 
-    final maxIndex = itemCount - 1;
-    final triggerIndex = (maxIndex - itemPreloadThreshold)
-        .clamp(0, maxIndex)
-        .toInt();
-    if (index < triggerIndex) {
+    _recentRealtime[item.id] = item;
+    if (_recentRealtime.length > _realtimeCacheLimit) {
+      _recentRealtime.remove(_recentRealtime.keys.first);
+    }
+
+    final type = _filter.type;
+    if (type != null && item.type != type) {
+      return;
+    }
+    if (!_usesArchive && !_historyIds.contains(item.id)) {
+      _globalRealtimeCount++;
+    }
+    _updateRealtimeItems(keepVisibleOnOverflow: true);
+    notifyListeners();
+  }
+
+  /// 刷新到最新日志，保留 Bot 可能尚未归档的实时条目
+  Future<void> refreshLatest() async {
+    if (_disposed || isInitialLoading) {
       return;
     }
 
-    if (isLoading || !canLoadMore) {
+    _resetHistory();
+    await _loadHistory(firstPage: true);
+    if (!_disposed) {
+      // 刷新后可重试尚未建立的实时连接
+      unawaited(_realtimeClient?.start());
+    }
+  }
+
+  /// 加载或重试当前筛选的下一页
+  Future<void> loadNextPage() async {
+    if (!_disposed && _pageRequest == null && canLoadMore) {
+      await _loadHistory(firstPage: false);
+    }
+  }
+
+  /// 在列表接近末尾时预加载，分页失败后等待用户重试
+  ///
+  /// [index] 已构建的历史日志下标
+  void handleHistoryItemBuilt(int index) {
+    final count = _historyItems.length;
+    final pageSize = _usesArchive ? _archivePageSize : _globalPageSize;
+    final position = (_nextPage, _nextCursor);
+    if (_disposed ||
+        !canLoadMore ||
+        _pageRequest != null ||
+        loadMoreError != null ||
+        needsManualLoad ||
+        count == 0 ||
+        _lastPreloadPosition == position ||
+        index < count - 1 - pageSize ~/ 2) {
       return;
     }
 
-    _lastPreloadHistoryItemCount = itemCount;
+    _lastPreloadPosition = position;
     unawaited(loadNextPage());
   }
 
-  /// 释放通天塔日志控制器
+  /// 关闭页面时取消查询和实时连接
   @override
   void dispose() {
     _disposed = true;
-    unawaited(_realtimeClient.stop());
+    _pageRequest?.cancel();
+    unawaited(_realtimeClient?.stop());
     super.dispose();
   }
 
-  /// 追加历史日志条目
+  /// 清空历史分页和当前展示的推送，重新查询后从推送缓存合并
+  void _resetHistory() {
+    _pageRequest?.cancel();
+    _historyItems.clear();
+    _historyIds.clear();
+    _archiveCursors.clear();
+    _nextCursor = null;
+    _nextPage = 1;
+    _hasMore = false;
+    _initialError = null;
+    _loadMoreError = null;
+    _lastPreloadPosition = null;
+    _needsManualLoad = false;
+    _globalRealtimeCount = 0;
+    _realtimeItems = const [];
+    _realtimeUpdateCount = 0;
+  }
+
+  /// 查询当前筛选的历史日志，切换或关闭后丢弃旧响应
   ///
-  /// [items] 服务端返回的日志条目
-  void _appendHistoryItems(List<TowerLogApiItem> items) {
-    final unseenItems = items.where((item) => !_containsVisibleLog(item.id));
-    final beforeLength = _historyItems.length;
-    _historyItems.addAll(unseenItems);
-    if (_historyItems.length != beforeLength) {
-      _notifySafely();
+  /// [firstPage] 是否正在加载首页
+  Future<void> _loadHistory({required bool firstPage}) async {
+    final token = CancelToken();
+    _pageRequest = token;
+    _isLoadingMore = !firstPage;
+    _loadMoreError = null;
+    _needsManualLoad = false;
+    notifyListeners();
+
+    try {
+      final initialCount = _historyItems.length;
+      final pageLimit = firstPage ? 1 : _maxPagesPerLoad;
+      final targetCount = _usesArchive ? 1 : _globalPageSize;
+      for (var count = 0; count < pageLimit; count++) {
+        if (_usesArchive) {
+          await _loadArchivePage(token);
+        } else {
+          await _loadGlobalPage(token);
+        }
+        if (!_isCurrentRequest(token) ||
+            !canLoadMore ||
+            _historyItems.length - initialCount >= targetCount) {
+          return;
+        }
+      }
+      _needsManualLoad = !firstPage && _historyItems.length == initialCount;
+    } catch (error) {
+      if (_isCurrentRequest(token)) {
+        if (firstPage) {
+          _initialError = error;
+        } else {
+          _loadMoreError = error;
+        }
+      }
+    } finally {
+      if (_isCurrentRequest(token)) {
+        _pageRequest = null;
+        _isLoadingMore = false;
+        _updateRealtimeItems();
+        notifyListeners();
+      }
     }
   }
 
-  /// 判断日志是否已经展示
+  /// 按当前筛选和服务端游标读取一页 Bot 归档
   ///
-  /// [id] 日志 ID
-  bool _containsVisibleLog(int id) {
-    return _historyItems.any((item) => item.id == id) ||
-        _realtimeItems.any((item) => item.id == id);
-  }
-
-  /// 在控制器可用时派发刷新
-  void _notifySafely() {
-    if (_disposed) {
+  /// [token] 用于取消本次查询的标记
+  Future<void> _loadArchivePage(CancelToken token) async {
+    final page = await _repository.fetchTowerLogArchivePage(
+      characterId: characterId,
+      type: _filter.type,
+      cursor: _nextCursor,
+      cancelToken: token,
+    );
+    if (!_isCurrentRequest(token)) {
       return;
     }
 
-    notifyListeners();
+    final cursor = page.nextCursor;
+    if (cursor != null && !_archiveCursors.add(cursor)) {
+      throw const FormatException('通天塔日志分页游标重复');
+    }
+    _nextCursor = cursor;
+    _hasMore = cursor != null;
+    _appendHistory(page.items);
   }
+
+  /// 读取一页全站日志并保存下一页页码
+  ///
+  /// [token] 用于取消本次查询的标记
+  Future<void> _loadGlobalPage(CancelToken token) async {
+    final page = await _repository.fetchTowerLogPage(
+      page: _nextPage,
+      pageSize: _globalPageSize,
+      cancelToken: token,
+    );
+    if (!_isCurrentRequest(token)) {
+      return;
+    }
+
+    _nextPage++;
+    _hasMore = page.items.isNotEmpty && _nextPage <= page.totalPages;
+    _appendHistory(page.items);
+  }
+
+  /// 按日志 ID 去重并保持历史记录的分页顺序
+  ///
+  /// [items] 服务端返回的日志
+  void _appendHistory(List<TowerLogApiItem> items) {
+    for (final item in items) {
+      if (_historyIds.add(item.id)) {
+        _historyItems.add(item);
+      }
+    }
+  }
+
+  /// 从缓存选取当前类型尚未被历史列表收录的推送
+  ///
+  /// [keepVisibleOnOverflow] 超出展示上限时是否保留当前可见的推送
+  void _updateRealtimeItems({bool keepVisibleOnOverflow = false}) {
+    final type = _filter.type;
+    // 历史还有下一页时，较旧的推送留在缓存中，等翻页覆盖其时间范围
+    final oldest = _hasMore && _historyItems.isNotEmpty
+        ? _historyItems.last
+        : null;
+    final oldestTime = oldest == null
+        ? null
+        : TinygrailFormatters.parseServerTime(oldest.logTime);
+    final pending = <TowerLogApiItem>[];
+    for (final item in _recentRealtime.values) {
+      if ((type != null && item.type != type) ||
+          _historyIds.contains(item.id)) {
+        continue;
+      }
+      if (oldest != null) {
+        final time = TinygrailFormatters.parseServerTime(item.logTime);
+        final order = time != null && oldestTime != null
+            ? time.compareTo(oldestTime)
+            : 0;
+        if (order < 0 || (order == 0 && item.id < oldest.id)) {
+          continue;
+        }
+      }
+      pending.add(item);
+    }
+
+    _realtimeUpdateCount = pending.length;
+    if (!keepVisibleOnOverflow || !hasLargeRealtimeUpdate) {
+      _realtimeItems = List.unmodifiable(
+        pending.reversed.take(_realtimeMergeLimit),
+      );
+    }
+  }
+
+  /// 判断响应是否仍属于当前筛选和分页请求
+  ///
+  /// [token] 发出请求时保存的取消标记
+  bool _isCurrentRequest(CancelToken token) =>
+      !_disposed && identical(_pageRequest, token);
 }

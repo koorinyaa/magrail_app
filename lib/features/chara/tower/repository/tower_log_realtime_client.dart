@@ -1,4 +1,5 @@
 import 'package:magrail_app/core/auth/tinygrail_site_config.dart';
+import 'package:magrail_app/core/network/tinygrail_response.dart';
 import 'package:magrail_app/features/chara/tower/model/tower_log_api_item.dart';
 import 'package:signalr_netcore/signalr_client.dart';
 
@@ -7,8 +8,7 @@ class TowerLogRealtimeClient {
   /// 创建通天塔日志实时客户端
   ///
   /// [onLog] 收到实时日志后的回调
-  TowerLogRealtimeClient({required void Function(TowerLogApiItem item) onLog})
-    : _onLog = onLog;
+  TowerLogRealtimeClient({required this._onLog});
 
   static final String _hubUrl = TinygrailSiteConfig.siteUri
       .resolve('actionhub')
@@ -18,11 +18,12 @@ class TowerLogRealtimeClient {
 
   HubConnection? _connection;
   bool _isStarted = false;
+  bool _isStarting = false;
   bool _isDisposed = false;
 
-  /// 启动通天塔日志实时连接
+  /// 启动通天塔日志实时连接，连接建立前忽略重复调用
   Future<void> start() async {
-    if (_isDisposed || _isStarted) {
+    if (_isDisposed || _isStarted || _isStarting) {
       return;
     }
 
@@ -39,6 +40,7 @@ class TowerLogRealtimeClient {
     });
 
     _connection = connection;
+    _isStarting = true;
 
     try {
       await connection.start();
@@ -52,6 +54,8 @@ class TowerLogRealtimeClient {
         _connection = null;
         _isStarted = false;
       }
+    } finally {
+      _isStarting = false;
     }
   }
 
@@ -77,7 +81,7 @@ class TowerLogRealtimeClient {
       return;
     }
 
-    final json = _asStringObjectMap(arguments.first);
+    final json = TinygrailResponseParser.asObjectMap(arguments.first);
     if (json == null) {
       return;
     }
@@ -87,21 +91,6 @@ class TowerLogRealtimeClient {
     } catch (_) {
       return;
     }
-  }
-
-  /// 转换 SignalR 推送 JSON
-  ///
-  /// [value] SignalR 事件参数
-  Map<String, Object?>? _asStringObjectMap(Object? value) {
-    if (value is Map<String, Object?>) {
-      return value;
-    }
-
-    if (value is Map) {
-      return value.map((key, value) => MapEntry(key.toString(), value));
-    }
-
-    return null;
   }
 
   /// 安全停止 SignalR 连接

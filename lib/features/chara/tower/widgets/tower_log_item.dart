@@ -5,98 +5,147 @@ class _TowerLogItem extends StatelessWidget {
   /// 创建通天塔日志项
   ///
   /// [item] 通天塔日志接口条目
-  const _TowerLogItem({required this.item});
+  /// [canOpenCharacter] 是否允许从日志打开角色页
+  /// [showAttackUser] 是否显示受到攻击日志的用户信息
+  const _TowerLogItem({
+    required this.item,
+    required this.canOpenCharacter,
+    required this.showAttackUser,
+  });
 
   /// 通天塔日志接口条目
   final TowerLogApiItem item;
 
-  /// 构建通天塔日志项
+  /// 是否允许从日志打开角色页
+  final bool canOpenCharacter;
+
+  /// 是否显示受到攻击日志的用户信息
+  final bool showAttackUser;
+
+  /// 构建日志条目，正文空间不足时把时间放在动作下方
   ///
   /// [context] 当前组件树上下文
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final avatarUrl = TinygrailAssetUrls.normalizeAvatar(item.icon);
-    final avatarHeroTag = createCharacterDetailAvatarHeroTag(
-      characterId: item.characterId,
-      avatarUrl: avatarUrl,
-      source: item,
+    final icon = item.icon.trim();
+    final avatarUrl = icon.isEmpty
+        ? ''
+        : TinygrailAssetUrls.normalizeAvatar(icon);
+    final canNavigate = canOpenCharacter && item.characterId > 0;
+    final avatarHeroTag = canNavigate
+        ? createCharacterDetailAvatarHeroTag(
+            characterId: item.characterId,
+            avatarUrl: avatarUrl,
+            source: item,
+          )
+        : null;
+    final time = TinygrailFormatters.relativeTime(item.logTime);
+    final timeStyle = Theme.of(context).textTheme.labelSmall?.copyWith(
+      color: colorScheme.onSurfaceVariant,
+      fontWeight: FontWeight.w500,
+      height: 1,
     );
+    final timeLabel = Text(time, style: timeStyle, textAlign: TextAlign.end);
+    final details = [
+      Row(
+        children: [
+          Flexible(
+            child: Text(
+              TinygrailFormatters.decodeHtmlEntities(item.characterName),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: colorScheme.onSurface,
+                fontWeight: FontWeight.w700,
+                height: 1.1,
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          _TowerLogRankBadge(rank: item.rank),
+          _TowerLogRankChangeBadge(rank: item.rank, oldRank: item.oldRank),
+        ],
+      ),
+      const SizedBox(height: 4),
+      _TowerLogActionButton(
+        item: item,
+        showUser: item.type != TowerLogFilter.attacked.type || showAttackUser,
+      ),
+    ];
 
     return Material(
       color: Colors.transparent,
       child: SizedBox(
         width: double.infinity,
         child: InkWell(
-          onTap: item.characterId <= 0
-              ? null
-              : () => _handleCharacterTap(context, avatarUrl, avatarHeroTag),
+          onTap: canNavigate
+              ? () => _handleCharacterTap(context, avatarUrl, avatarHeroTag)
+              : null,
           child: Padding(
             padding: AppSafeAreaInsets.symmetricHorizontal(
               context,
               horizontal: _towerLogHorizontalPadding,
               vertical: 8,
             ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                _TowerLogAvatar(imageUrl: avatarUrl, heroTag: avatarHeroTag),
-                const SizedBox(width: _towerLogAvatarTextGap),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                const timeGap = 8.0;
+                const chevronWidth = 20.0;
+                final timeWidth = _towerLogTextWidth(context, time, timeStyle);
+                // 先为角色名和动作留出随字号增长的空间，再决定时间能否同行
+                final summaryWidth =
+                    MediaQuery.textScalerOf(context).scale(12) * 10;
+                final timeFits =
+                    constraints.maxWidth >=
+                    _towerLogAvatarSize +
+                        _towerLogAvatarTextGap +
+                        summaryWidth +
+                        timeGap +
+                        timeWidth +
+                        (canOpenCharacter ? chevronWidth : 0);
+
+                return Row(
+                  children: [
+                    _TowerLogAvatar(
+                      imageUrl: avatarUrl,
+                      heroTag: avatarHeroTag,
+                    ),
+                    const SizedBox(width: _towerLogAvatarTextGap),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Flexible(
-                            child: Text(
-                              TinygrailFormatters.decodeHtmlEntities(
-                                item.characterName,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.bodyMedium
-                                  ?.copyWith(
-                                    color: colorScheme.onSurface,
-                                    fontWeight: FontWeight.w700,
-                                    height: 1.1,
-                                  ),
+                          ...details,
+                          if (!timeFits) ...[
+                            const SizedBox(height: 4),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: timeLabel,
                             ),
-                          ),
-                          const SizedBox(width: 6),
-                          _TowerLogRankBadge(rank: item.rank),
-                          _TowerLogRankChangeBadge(
-                            rank: item.rank,
-                            oldRank: item.oldRank,
-                          ),
+                          ],
                         ],
                       ),
-                      const SizedBox(height: 4),
-                      _TowerLogActionButton(item: item),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Center(
-                  child: Text(
-                    TinygrailFormatters.relativeTime(item.logTime),
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w500,
-                      height: 1,
                     ),
-                  ),
-                ),
-                SizedBox(
-                  width: 20,
-                  child: Icon(
-                    Icons.chevron_right_rounded,
-                    size: 20,
-                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.64),
-                  ),
-                ),
-              ],
+                    if (timeFits) ...[
+                      const SizedBox(width: timeGap),
+                      timeLabel,
+                    ],
+                    if (canOpenCharacter)
+                      SizedBox(
+                        width: chevronWidth,
+                        child: Icon(
+                          Icons.chevron_right_rounded,
+                          size: chevronWidth,
+                          color: colorScheme.onSurfaceVariant.withValues(
+                            alpha: 0.64,
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
             ),
           ),
         ),
@@ -122,6 +171,27 @@ class _TowerLogItem extends StatelessWidget {
       avatarHeroTag: avatarHeroTag,
     );
   }
+}
+
+/// 测量当前系统字号下单行日志文本的宽度
+///
+/// [context] 用于读取文字方向、默认样式和字号设置的组件树上下文
+/// [text] 需要测量的文本
+/// [style] 文本样式，可为空
+double _towerLogTextWidth(BuildContext context, String text, TextStyle? style) {
+  final painter = TextPainter(
+    text: TextSpan(
+      text: text,
+      style: DefaultTextStyle.of(context).style.merge(style),
+    ),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+    locale: Localizations.maybeLocaleOf(context),
+    maxLines: 1,
+  )..layout();
+  final width = painter.width;
+  painter.dispose();
+  return width;
 }
 
 /// 通天塔日志头像
@@ -170,7 +240,7 @@ class _TowerLogRankBadge extends StatelessWidget {
 
   final int rank;
 
-  /// 构建通天塔日志排名徽标
+  /// 构建随系统字号调整高度的排名徽标
   ///
   /// [context] 当前组件树上下文
   @override
@@ -179,7 +249,7 @@ class _TowerLogRankBadge extends StatelessWidget {
     final isHighRank = rank > 0 && rank <= 500;
 
     return Container(
-      height: 16,
+      constraints: const BoxConstraints(minHeight: 16),
       padding: const EdgeInsets.symmetric(horizontal: 5),
       alignment: Alignment.center,
       decoration: BoxDecoration(
@@ -235,40 +305,41 @@ class _TowerLogActionButton extends StatelessWidget {
   /// 创建通天塔日志行为按钮
   ///
   /// [item] 通天塔日志接口条目
-  const _TowerLogActionButton({required this.item});
+  /// [showUser] 是否显示用户信息并允许打开用户详情
+  const _TowerLogActionButton({required this.item, required this.showUser});
 
   final TowerLogApiItem item;
+
+  /// 是否显示用户信息并允许打开用户详情
+  final bool showUser;
 
   /// 构建通天塔日志行为按钮
   ///
   /// [context] 当前组件树上下文
   @override
   Widget build(BuildContext context) {
-    final username = item.userName.trim();
+    final username = showUser ? item.userName.trim() : '';
+    final nickname = showUser
+        ? TinygrailFormatters.decodeHtmlEntities(item.nickname)
+        : '';
+    final displayName = nickname.isEmpty ? username : nickname;
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: username.isEmpty ? null : () => _handleUserTap(context),
+        onTap: username.isEmpty
+            ? null
+            : () => context.pushNamed(
+                'userDetail',
+                queryParameters: {'username': username},
+              ),
         borderRadius: BorderRadius.circular(8),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 2),
-          child: _TowerLogActionText(item: item),
+          child: _TowerLogActionText(item: item, displayName: displayName),
         ),
       ),
     );
-  }
-
-  /// 处理用户区域点击
-  ///
-  /// [context] 当前组件树上下文
-  void _handleUserTap(BuildContext context) {
-    final username = item.userName.trim();
-    if (username.isEmpty) {
-      return;
-    }
-
-    context.pushNamed('userDetail', queryParameters: {'username': username});
   }
 }
 
@@ -277,22 +348,22 @@ class _TowerLogActionText extends StatelessWidget {
   /// 创建通天塔日志行为文本
   ///
   /// [item] 通天塔日志接口条目
-  const _TowerLogActionText({required this.item});
+  /// [displayName] 用户昵称或用户名，隐藏或缺少用户信息时为空字符串
+  const _TowerLogActionText({required this.item, required this.displayName});
 
   final TowerLogApiItem item;
 
-  /// 构建通天塔日志行为文本
+  /// 用户昵称或用户名，隐藏或缺少用户信息时为空字符串
+  final String displayName;
+
+  /// 构建动作、用户及数值，优先给动作和数值留出空间
   ///
   /// [context] 当前组件树上下文
   @override
   Widget build(BuildContext context) {
     final action = _resolveAction();
-    final nickname = TinygrailFormatters.decodeHtmlEntities(item.nickname);
-    final username = item.userName.trim();
-    final displayName = nickname.isEmpty ? username : nickname;
     final amount = Formatters.groupedNumber(item.amount.abs());
-    final hasUser = displayName.isNotEmpty;
-    final amountText = _resolveAmountText(amount);
+    final amountText = ' ${_resolveAmountText(amount)}';
 
     final style = TextStyle(
       color: _resolveColor(),
@@ -301,27 +372,56 @@ class _TowerLogActionText extends StatelessWidget {
       height: 1.1,
     );
 
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(action, style: style),
-        if (hasUser) ...[
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              '@$displayName',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: style,
-            ),
-          ),
-        ],
-        Text(' $amountText', style: style),
-        if (item.type == 5) ...[
-          const SizedBox(width: 3),
-          const Icon(Symbols.star, size: 12, fill: 1, color: Color(0xFFF2B72F)),
-        ],
-      ],
+    final actionLabel = Text(action, style: style);
+    final amountLabel = Text(amountText, style: style);
+    final userLabel = displayName.isEmpty
+        ? null
+        : Text(
+            '@$displayName',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: style,
+          );
+    final showStar = item.type == TowerLogFilter.starUpgrade.type;
+    const star = Icon(
+      Symbols.star,
+      size: 12,
+      fill: 1,
+      color: Color(0xFFF2B72F),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final requiredWidth =
+            _towerLogTextWidth(context, action, style) +
+            _towerLogTextWidth(context, amountText, style) +
+            (userLabel == null ? 0 : 4) +
+            (showStar ? 15 : 0);
+        if (constraints.maxWidth < requiredWidth) {
+          return Wrap(
+            spacing: 4,
+            runSpacing: 2,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              actionLabel,
+              ?userLabel,
+              amountLabel,
+              if (showStar) star,
+            ],
+          );
+        }
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            actionLabel,
+            if (userLabel != null) ...[
+              const SizedBox(width: 4),
+              Flexible(child: userLabel),
+            ],
+            amountLabel,
+            if (showStar) ...[const SizedBox(width: 3), star],
+          ],
+        );
+      },
     );
   }
 

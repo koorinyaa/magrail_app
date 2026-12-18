@@ -71,6 +71,26 @@ class BotRepository {
     );
   }
 
+  /// 匿名读取符合角色或类型筛选条件的通天塔日志
+  ///
+  /// [characterId] 角色 ID，可为空，角色 ID 和日志类型至少提供一项
+  /// [type] 日志类型，0 为星之力，可为空
+  /// [cursor] 由相同筛选条件的上一页返回，查首页时为空
+  /// [cancelToken] 用于取消本次查询，可为空
+  Future<Map<String, Object?>> fetchTowerLogArchivePage({
+    int? characterId,
+    int? type,
+    String? cursor,
+    CancelToken? cancelToken,
+  }) {
+    return _request(
+      '/characters/tower-logs',
+      method: 'GET',
+      query: {'characterId': ?characterId, 'type': ?type, 'cursor': ?cursor},
+      cancelToken: cancelToken,
+    );
+  }
+
   /// 向当前 MagrailBot 服务发起 JSON 请求
   ///
   /// [path] 服务内 API 路径

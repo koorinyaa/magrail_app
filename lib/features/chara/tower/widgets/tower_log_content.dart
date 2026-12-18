@@ -6,9 +6,11 @@ class _TowerLogContent {
   ///
   /// [controller] 通天塔日志控制器
   /// [onHistoryItemBuilt] 历史日志条目构建回调
+  /// [showAttackUser] 是否显示受到攻击日志的用户信息
   const _TowerLogContent({
     required this.controller,
     required this.onHistoryItemBuilt,
+    required this.showAttackUser,
   });
 
   /// 通天塔日志控制器
@@ -17,10 +19,11 @@ class _TowerLogContent {
   /// 历史日志条目构建回调
   final ValueChanged<int> onHistoryItemBuilt;
 
-  /// 构建通天塔日志 Sliver 内容
-  ///
-  /// [context] 当前组件树上下文
-  List<Widget> buildSlivers(BuildContext context) {
+  /// 是否显示受到攻击日志的用户信息
+  final bool showAttackUser;
+
+  /// 构建日志列表或当前加载状态
+  List<Widget> buildSlivers() {
     final realtimeItems = controller.realtimeItems;
     final historyItems = controller.historyItems;
     final hasLargeRealtimeUpdate = controller.hasLargeRealtimeUpdate;
@@ -28,16 +31,19 @@ class _TowerLogContent {
         realtimeItems.isNotEmpty && historyItems.isNotEmpty;
 
     if (controller.isInitialLoading) {
-      return [const _TowerLogSkeletonSliverList()];
+      return [
+        _TowerLogSkeletonSliverList(
+          showChevron: controller.characterId == null,
+        ),
+      ];
     }
 
     if (controller.initialError != null) {
       return [
-        SliverFillRemaining(
-          hasScrollBody: false,
-          child: _TowerLogErrorState(
-            onRetry: () => controller.loadPage(1, force: true),
-          ),
+        AppLoadFailedSliver(
+          title: '通天塔日志加载失败',
+          message: '请检查网络后重试',
+          onActionPressed: controller.refreshLatest,
         ),
       ];
     }
@@ -67,6 +73,8 @@ class _TowerLogContent {
             return _TowerLogSeparatedItem(
               item: realtimeItems[cursor],
               showDivider: cursor < realtimeItems.length - 1,
+              canOpenCharacter: controller.characterId == null,
+              showAttackUser: showAttackUser,
             );
           }
 
@@ -85,6 +93,8 @@ class _TowerLogContent {
             return _TowerLogSeparatedItem(
               item: historyItems[cursor],
               showDivider: cursor < historyItems.length - 1,
+              canOpenCharacter: controller.characterId == null,
+              showAttackUser: showAttackUser,
             );
           }
 
@@ -102,7 +112,12 @@ class _TowerLogContent {
 /// 通天塔日志骨架 Sliver 列表
 class _TowerLogSkeletonSliverList extends StatelessWidget {
   /// 创建通天塔日志骨架 Sliver 列表
-  const _TowerLogSkeletonSliverList();
+  ///
+  /// [showChevron] 是否预留角色入口箭头的位置
+  const _TowerLogSkeletonSliverList({required this.showChevron});
+
+  /// 是否预留角色入口箭头的位置
+  final bool showChevron;
 
   /// 构建通天塔日志骨架 Sliver 列表
   ///
@@ -113,7 +128,7 @@ class _TowerLogSkeletonSliverList extends StatelessWidget {
       itemCount: 10,
       separatorBuilder: (context, index) => const _TowerLogDivider(),
       itemBuilder: (context, index) {
-        return const _TowerLogSkeletonRow();
+        return _TowerLogSkeletonRow(showChevron: showChevron);
       },
     );
   }
@@ -125,13 +140,26 @@ class _TowerLogSeparatedItem extends StatelessWidget {
   ///
   /// [item] 通天塔日志接口条目
   /// [showDivider] 是否显示底部分割线
-  const _TowerLogSeparatedItem({required this.item, required this.showDivider});
+  /// [canOpenCharacter] 是否允许从日志打开角色页
+  /// [showAttackUser] 是否显示受到攻击日志的用户信息
+  const _TowerLogSeparatedItem({
+    required this.item,
+    required this.showDivider,
+    required this.canOpenCharacter,
+    required this.showAttackUser,
+  });
 
   /// 通天塔日志接口条目
   final TowerLogApiItem item;
 
   /// 是否显示底部分割线
   final bool showDivider;
+
+  /// 是否允许从日志打开角色页
+  final bool canOpenCharacter;
+
+  /// 是否显示受到攻击日志的用户信息
+  final bool showAttackUser;
 
   /// 构建通天塔日志带分割线条目
   ///
@@ -141,7 +169,11 @@ class _TowerLogSeparatedItem extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _TowerLogItem(item: item),
+        _TowerLogItem(
+          item: item,
+          canOpenCharacter: canOpenCharacter,
+          showAttackUser: showAttackUser,
+        ),
         if (showDivider) const _TowerLogDivider(),
       ],
     );
