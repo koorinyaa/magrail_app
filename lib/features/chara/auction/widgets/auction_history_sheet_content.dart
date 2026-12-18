@@ -1,35 +1,5 @@
 part of 'auction_history_sheet.dart';
 
-/// 往期拍卖标题区
-class _AuctionHistoryHeader extends StatelessWidget {
-  /// 创建往期拍卖标题区
-  ///
-  /// [characterId] 角色 ID
-  /// [characterName] 角色名称
-  const _AuctionHistoryHeader({
-    required this.characterId,
-    required this.characterName,
-  });
-
-  /// 角色 ID
-  final int characterId;
-
-  /// 角色名称
-  final String characterName;
-
-  /// 构建往期拍卖标题区
-  ///
-  /// [context] 当前组件上下文
-  @override
-  Widget build(BuildContext context) {
-    return AppBottomSheetHeader(
-      icon: LucideIcons.history,
-      title: '往期拍卖',
-      subtitle: TinygrailFormatters.characterLabel(characterId, characterName),
-    );
-  }
-}
-
 /// 往期拍卖当前页统计
 class _AuctionHistorySummary extends StatelessWidget {
   /// 创建往期拍卖当前页统计
@@ -180,6 +150,7 @@ class _AuctionHistoryPageContent extends StatefulWidget {
 /// 往期拍卖分页内容状态
 class _AuctionHistoryPageContentState
     extends State<_AuctionHistoryPageContent> {
+  final _scrollController = SheetScrollController();
   bool _requested = false;
 
   /// 依赖变更后确保当前页开始加载
@@ -201,7 +172,14 @@ class _AuctionHistoryPageContentState
     }
   }
 
-  /// 构建往期拍卖分页内容
+  /// 释放当前分页记录列表的滚动控制器
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  /// 构建当前页的加载状态或可纵向滚动的记录列表
   ///
   /// [context] 当前组件上下文
   @override
@@ -228,17 +206,21 @@ class _AuctionHistoryPageContentState
       return const _AuctionHistoryEmptyState();
     }
 
-    return ListView.separated(
-      primary: false,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      itemCount: items.length,
-      separatorBuilder: (context, index) => const _AuctionHistoryListDivider(),
-      itemBuilder: (context, index) {
-        return _AuctionHistoryRow(
-          item: items[index],
-          currentUserId: widget.currentUserId,
-        );
-      },
+    return SheetScrollable(
+      controller: _scrollController,
+      child: ListView.separated(
+        controller: _scrollController,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        itemCount: items.length,
+        separatorBuilder: (context, index) =>
+            const _AuctionHistoryListDivider(),
+        itemBuilder: (context, index) {
+          return _AuctionHistoryRow(
+            item: items[index],
+            currentUserId: widget.currentUserId,
+          );
+        },
+      ),
     );
   }
 

@@ -112,6 +112,7 @@ class _UserAuctionPageState extends State<UserAuctionPage> {
         characterName: item.name,
         basePrice: item.start,
         maxAmount: item.type,
+        currentUserId: widget.repository.readCachedCurrentUserAssets()?.userId,
         initialAuction: item.auctionDetail,
         onChanged: _controller.refresh,
       ),

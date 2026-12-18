@@ -271,6 +271,9 @@ class _MainHomeViewState extends State<MainHomeView> {
       characterName: entry.name,
       basePrice: entry.basePrice,
       maxAmount: entry.maxAuctionAmount,
+      currentUserId: widget.userRepository
+          .readCachedCurrentUserAssets()
+          ?.userId,
       initialAuction: entry.auction,
       onChanged: _topWeekController.refreshAuctionStatuses,
     );

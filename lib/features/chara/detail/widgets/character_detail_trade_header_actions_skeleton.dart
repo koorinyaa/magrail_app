@@ -43,7 +43,7 @@ class CharacterDetailTradeHeaderActionsSkeleton extends StatelessWidget {
           ],
         ),
         child: PagedActionGrid(
-          itemCount: (isGameMaster ? 11 : 8) + (showTopWeekHistory ? 1 : 0),
+          itemCount: (isGameMaster ? 10 : 7) + (showTopWeekHistory ? 1 : 0),
           itemBuilder: (context, index) {
             return Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -55,7 +55,7 @@ class CharacterDetailTradeHeaderActionsSkeleton extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Bone(
-                  width: isGameMaster && index == (showTopWeekHistory ? 7 : 6)
+                  width: isGameMaster && index == (showTopWeekHistory ? 6 : 5)
                       ? 62
                       : 48,
                   height: 10,

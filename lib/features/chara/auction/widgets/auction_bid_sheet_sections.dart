@@ -1,35 +1,5 @@
 part of 'auction_bid_sheet.dart';
 
-/// 拍卖抽屉标题
-class _AuctionBidSheetHeader extends StatelessWidget {
-  /// 创建拍卖抽屉标题
-  ///
-  /// [characterId] 角色 ID
-  /// [characterName] 角色名称
-  const _AuctionBidSheetHeader({
-    required this.characterId,
-    required this.characterName,
-  });
-
-  /// 角色 ID
-  final int characterId;
-
-  /// 角色名称
-  final String characterName;
-
-  /// 构建拍卖抽屉标题
-  ///
-  /// [context] 当前组件树上下文
-  @override
-  Widget build(BuildContext context) {
-    return AppBottomSheetHeader(
-      icon: LucideIcons.gavel,
-      title: '拍卖',
-      subtitle: '#$characterId「$characterName」',
-    );
-  }
-}
-
 /// 拍卖信息区
 class _AuctionInfoSection extends StatelessWidget {
   /// 创建拍卖信息区
@@ -38,11 +8,13 @@ class _AuctionInfoSection extends StatelessWidget {
   /// [maxAmount] 英灵殿数量
   /// [isLoading] 是否加载中
   /// [loadError] 加载失败文案
+  /// [onOpenHistory] 打开当前角色往期拍卖的回调
   const _AuctionInfoSection({
     required this.auction,
     required this.maxAmount,
     required this.isLoading,
     required this.loadError,
+    required this.onOpenHistory,
   });
 
   /// 当前拍卖详情
@@ -57,15 +29,31 @@ class _AuctionInfoSection extends StatelessWidget {
   /// 加载失败文案
   final String? loadError;
 
+  /// 打开当前角色往期拍卖的回调
+  final VoidCallback onOpenHistory;
+
   /// 构建拍卖信息区
   ///
   /// [context] 当前组件树上下文
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final error = loadError;
 
     return _AuctionSectionBlock(
       title: isLoading ? '竞拍信息加载中' : '竞拍信息',
+      trailing: TextButton.icon(
+        onPressed: onOpenHistory,
+        icon: const Icon(LucideIcons.clipboardClock, size: 16),
+        label: const Text('往期拍卖'),
+        style: TextButton.styleFrom(
+          foregroundColor: colorScheme.onSurfaceVariant,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          minimumSize: Size.zero,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -152,13 +140,21 @@ class _AuctionSectionBlock extends StatelessWidget {
   ///
   /// [title] 区块标题
   /// [child] 区块内容
-  const _AuctionSectionBlock({required this.title, required this.child});
+  /// [trailing] 标题行右侧的操作，可为空
+  const _AuctionSectionBlock({
+    required this.title,
+    required this.child,
+    this.trailing,
+  });
 
   /// 区块标题
   final String title;
 
   /// 区块内容
   final Widget child;
+
+  /// 标题行右侧的操作，可为空
+  final Widget? trailing;
 
   /// 构建拍卖信息区块
   ///
@@ -170,14 +166,24 @@ class _AuctionSectionBlock extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: TextStyle(
-            color: colorScheme.onSurface,
-            fontSize: 13,
-            fontWeight: FontWeight.w800,
-            height: 1,
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                title,
+                style: TextStyle(
+                  color: colorScheme.onSurface,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  height: 1,
+                ),
+              ),
+            ),
+            if (trailing case final action?) ...[
+              const SizedBox(width: 8),
+              action,
+            ],
+          ],
         ),
         const SizedBox(height: 10),
         child,

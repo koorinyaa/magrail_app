@@ -93,7 +93,6 @@ class _CharacterDetailHiddenUsersSheetState
               title: '已隐藏用户',
               onClose: () => Navigator.of(context).pop(),
               closeButtonBackground: colors.surfaceContainerHighest,
-              dividerColor: colors.outlineVariant,
             ),
             Expanded(
               child: ListenableBuilder(

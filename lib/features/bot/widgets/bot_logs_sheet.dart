@@ -295,8 +295,6 @@ class _BotLogsSheetState extends State<_BotLogsSheet> {
   @override
   Widget build(BuildContext context) {
     final controller = widget.controller;
-    final colorScheme = Theme.of(context).colorScheme;
-    final palette = BotPalette(colorScheme);
     final canRead = controller.canRead;
 
     return BotSheetScaffold(
@@ -306,7 +304,6 @@ class _BotLogsSheetState extends State<_BotLogsSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _buildFilters(enabled: canRead),
-          Divider(height: 1, thickness: 1, color: palette.border),
           Expanded(child: _buildListContent(context, canRead: canRead)),
         ],
       ),

@@ -156,7 +156,7 @@ class _CharacterDetailTradeHeaderActionsState
     );
   }
 
-  /// 获取当前应展示的操作入口
+  /// 根据角色状态和当前用户权限生成操作入口
   List<_TradeHeaderActionEntry> _resolveActions() {
     final hasUserAuction = _auction != null;
     return [
@@ -170,11 +170,6 @@ class _CharacterDetailTradeHeaderActionsState
         label: hasUserAuction ? '已竞拍' : '参与竞拍',
         icon: LucideIcons.gavel,
         isHighlighted: hasUserAuction,
-      ),
-      const _TradeHeaderActionEntry(
-        type: _TradeHeaderActionType.auctionHistory,
-        label: '往期拍卖',
-        icon: LucideIcons.history,
       ),
       if (widget.showTopWeekHistory)
         const _TradeHeaderActionEntry(
@@ -248,9 +243,7 @@ class _CharacterDetailTradeHeaderActionsState
   bool _isActionEnabled(_TradeHeaderActionEntry action) {
     return switch (action.type) {
       _TradeHeaderActionType.sacrifice ||
-      _TradeHeaderActionType.auction ||
-      _TradeHeaderActionType.auctionHistory =>
-        widget.header.currentUserId != null,
+      _TradeHeaderActionType.auction => widget.header.currentUserId != null,
       _ => true,
     };
   }
@@ -308,8 +301,6 @@ class _CharacterDetailTradeHeaderActionsState
         await _openSacrificeSheet(context);
       case _TradeHeaderActionType.auction:
         await _openAuctionSheet(context);
-      case _TradeHeaderActionType.auctionHistory:
-        await _openAuctionHistorySheet(context);
       case _TradeHeaderActionType.topWeekHistory:
         await showCharacterTopWeekHistorySheet(
           context,
@@ -375,25 +366,13 @@ class _CharacterDetailTradeHeaderActionsState
       characterName: widget.header.name,
       basePrice: widget.header.auctionBasePrice,
       maxAmount: widget.header.auctionMaxAmount,
+      currentUserId: widget.header.currentUserId,
       initialAuction: _auction,
       onChanged: widget.onAuctionChanged,
     );
     if (mounted) {
       unawaited(_syncAuctionStatus());
     }
-  }
-
-  /// 打开角色往期拍卖底部抽屉
-  ///
-  /// [context] 当前组件树上下文
-  Future<void> _openAuctionHistorySheet(BuildContext context) {
-    return showAuctionHistorySheet(
-      context,
-      repository: widget.auctionRepository,
-      characterId: widget.header.characterId,
-      characterName: widget.header.name,
-      currentUserId: widget.header.currentUserId,
-    );
   }
 
   /// 打开角色头像更换抽屉

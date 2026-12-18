@@ -125,7 +125,6 @@ class _RewardSheetState extends State<_RewardSheet> {
                     : '$count · ${Formatters.groupedNumber(total)} 股',
                 onClose: () => Navigator.of(context).pop(),
                 closeButtonBackground: colors.surfaceContainerHighest,
-                dividerColor: colors.outlineVariant,
               ),
               ?widget.summary,
               Flexible(

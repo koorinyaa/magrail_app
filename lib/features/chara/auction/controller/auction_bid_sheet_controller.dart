@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:magrail_app/core/utils/formatters.dart';
-import 'package:magrail_app/core/utils/tinygrail_formatters.dart';
 import 'package:magrail_app/core/utils/user_error_message.dart';
 import 'package:magrail_app/features/chara/auction/model/auction_api_item.dart';
 import 'package:magrail_app/features/chara/auction/repository/auction_repository.dart';
@@ -11,20 +10,17 @@ class AuctionBidSheetController extends ChangeNotifier {
   ///
   /// [repository] 拍卖仓库
   /// [characterId] 角色 ID
-  /// [characterName] 角色名称
   /// [basePrice] 拍卖底价
   /// [maxAmount] 英灵殿数量
   /// [initialAuction] 初始拍卖详情
   AuctionBidSheetController({
     required AuctionRepository repository,
     required int characterId,
-    required String characterName,
     required double basePrice,
     required int maxAmount,
     AuctionApiItem? initialAuction,
   }) : _repository = repository,
        _characterId = characterId,
-       _characterName = characterName,
        _basePrice = basePrice,
        _maxAmount = maxAmount,
        _auction = initialAuction {
@@ -42,7 +38,6 @@ class AuctionBidSheetController extends ChangeNotifier {
 
   final AuctionRepository _repository;
   final int _characterId;
-  final String _characterName;
   final double _basePrice;
   final int _maxAmount;
   AuctionApiItem? _auction;
@@ -96,12 +91,6 @@ class AuctionBidSheetController extends ChangeNotifier {
   /// 是否已有当前出价
   bool get hasCurrentBid {
     return _hasUserBid && _hasAuctionBidInfo(_auction);
-  }
-
-  /// 角色展示名称
-  String get displayName {
-    final name = TinygrailFormatters.decodeHtmlEntities(_characterName).trim();
-    return name.isEmpty ? '#$_characterId' : name;
   }
 
   /// 计算拍卖最低出价

@@ -222,7 +222,6 @@ class TempleRefineSheetScaffold extends StatelessWidget {
       subtitle: subtitle == '' ? null : subtitle,
       onClose: onClose,
       closeButtonBackground: palette.neutralChipBackground,
-      dividerColor: palette.divider,
       titleTopPadding: 6,
     );
 
@@ -234,22 +233,15 @@ class TempleRefineSheetScaffold extends StatelessWidget {
               top: false,
               left: false,
               right: false,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Divider(height: 1, thickness: 1, color: palette.divider),
-                  Padding(
-                    padding: AppSafeAreaInsets.fromLTRB(
-                      context,
-                      left: 16,
-                      top: 10,
-                      right: 16,
-                      bottom: 12,
-                    ),
-                    child: footer!,
-                  ),
-                ],
+              child: Padding(
+                padding: AppSafeAreaInsets.fromLTRB(
+                  context,
+                  left: 16,
+                  top: 10,
+                  right: 16,
+                  bottom: 12,
+                ),
+                child: SizedBox(width: double.infinity, child: footer!),
               ),
             ),
           );

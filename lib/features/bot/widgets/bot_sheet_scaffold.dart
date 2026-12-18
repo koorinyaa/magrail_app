@@ -135,10 +135,6 @@ class BotSheetScaffold extends StatelessWidget {
     final topBorderColor = colorScheme.outlineVariant.withValues(
       alpha: palette.isDark ? 0.32 : 0.58,
     );
-    final dividerColor = colorScheme.outlineVariant.withValues(
-      alpha: palette.isDark ? 0.28 : 0.45,
-    );
-
     final topBar = AppCenteredBottomSheetHeader(
       title: title,
       subtitle: subtitle,
@@ -161,7 +157,6 @@ class BotSheetScaffold extends StatelessWidget {
             ),
       onClose: onClose,
       closeButtonBackground: palette.neutralChipBackground,
-      dividerColor: dividerColor,
       showDragHandle: showDragHandle,
     );
 
@@ -173,22 +168,18 @@ class BotSheetScaffold extends StatelessWidget {
               top: false,
               left: false,
               right: false,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Divider(height: 1, thickness: 1, color: dividerColor),
-                  Padding(
-                    padding: AppSafeAreaInsets.fromLTRB(
-                      context,
-                      left: 20,
-                      top: 12,
-                      right: 20,
-                      bottom: 12,
-                    ),
-                    child: IgnorePointer(ignoring: !editable, child: footer!),
-                  ),
-                ],
+              child: Padding(
+                padding: AppSafeAreaInsets.fromLTRB(
+                  context,
+                  left: 20,
+                  top: 12,
+                  right: 20,
+                  bottom: 12,
+                ),
+                child: IgnorePointer(
+                  ignoring: !editable,
+                  child: SizedBox(width: double.infinity, child: footer!),
+                ),
               ),
             ),
           );

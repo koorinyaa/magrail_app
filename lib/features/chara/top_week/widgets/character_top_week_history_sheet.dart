@@ -193,7 +193,6 @@ class _CharacterTopWeekHistorySheetState
               ),
               onClose: () => Navigator.of(context).pop(),
               closeButtonBackground: colors.surfaceContainerHighest,
-              dividerColor: colors.outlineVariant,
             ),
             Expanded(
               child: SheetScrollable(

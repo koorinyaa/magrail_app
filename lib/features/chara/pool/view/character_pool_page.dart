@@ -203,6 +203,7 @@ class _CharacterPoolPageState extends State<CharacterPoolPage>
       characterName: item.name,
       basePrice: item.price,
       maxAmount: item.state,
+      currentUserId: widget.repository.readCachedCurrentUserAssets()?.userId,
       initialAuction: _controller.auctionMap[item.characterId],
       onChanged: () {
         return _controller.refreshAuctionStatusForCharacter(item.characterId);

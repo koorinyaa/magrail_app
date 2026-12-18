@@ -117,7 +117,6 @@ class AppCenteredBottomSheetHeader extends StatelessWidget {
   /// [leading] 左侧操作按钮，可为空
   /// [onClose] 关闭按钮点击回调
   /// [closeButtonBackground] 关闭按钮背景色
-  /// [dividerColor] 标题栏底部分隔线颜色
   /// [showDragHandle] 是否显示顶部拖拽手柄
   /// [titleTopPadding] 标题行距拖拽手柄或抽屉顶部的间距
   const AppCenteredBottomSheetHeader({
@@ -127,7 +126,6 @@ class AppCenteredBottomSheetHeader extends StatelessWidget {
     this.leading,
     required this.onClose,
     required this.closeButtonBackground,
-    required this.dividerColor,
     this.showDragHandle = true,
     this.titleTopPadding = 10,
   });
@@ -146,9 +144,6 @@ class AppCenteredBottomSheetHeader extends StatelessWidget {
 
   /// 关闭按钮背景色
   final Color closeButtonBackground;
-
-  /// 标题栏底部分隔线颜色
-  final Color dividerColor;
 
   /// 是否显示顶部拖拽手柄
   final bool showDragHandle;
@@ -236,7 +231,6 @@ class AppCenteredBottomSheetHeader extends StatelessWidget {
             ],
           ),
         ),
-        Divider(height: 1, thickness: 1, color: dividerColor),
       ],
     );
   }

@@ -19,7 +19,6 @@ import 'package:magrail_app/core/widgets/level_badge.dart';
 import 'package:magrail_app/features/chara/auction/model/auction_api_item.dart';
 import 'package:magrail_app/features/chara/auction/repository/auction_repository.dart';
 import 'package:magrail_app/features/chara/auction/widgets/auction_bid_sheet.dart';
-import 'package:magrail_app/features/chara/auction/widgets/auction_history_sheet.dart';
 import 'package:magrail_app/features/chara/detail/model/character_detail_kill_vote.dart';
 import 'package:magrail_app/features/chara/detail/model/character_detail_sacrifice_result.dart';
 import 'package:magrail_app/features/chara/detail/model/character_detail_trade_header.dart';

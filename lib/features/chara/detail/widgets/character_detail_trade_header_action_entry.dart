@@ -8,9 +8,6 @@ enum _TradeHeaderActionType {
   /// 竞拍入口
   auction,
 
-  /// 往期拍卖入口
-  auctionHistory,
-
   /// 角色萌王记录入口
   topWeekHistory,
 
