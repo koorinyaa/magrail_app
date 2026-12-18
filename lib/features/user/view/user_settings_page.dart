@@ -221,7 +221,7 @@ class _UserSettingsPageState extends State<UserSettingsPage> {
                             ),
                             _SettingsSwitchTile(
                               icon: Icons.visibility_outlined,
-                              label: '显示未公开用户持股',
+                              label: '开启隐藏功能',
                               value: _revealPrivateUserHoldingsEnabled,
                               onChanged:
                                   _handleRevealPrivateUserHoldingsChanged,
@@ -392,9 +392,9 @@ class _UserSettingsPageState extends State<UserSettingsPage> {
     }
   }
 
-  /// 处理未公开用户持股查看开关变化
+  /// 切换隐藏功能，保存失败时恢复开关显示
   ///
-  /// [value] 是否允许点击未公开用户持股
+  /// [value] 是否启用已解锁的隐藏功能
   Future<void> _handleRevealPrivateUserHoldingsChanged(bool value) async {
     final previousValue = _revealPrivateUserHoldingsEnabled;
     setState(() {

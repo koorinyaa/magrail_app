@@ -61,7 +61,7 @@ class _CharacterBangumiCastsSheetState
   Widget build(BuildContext context) {
     return _CharacterBangumiRelatedSheetSurface(
       title: '出演作品',
-      subtitle: _characterBangumiRelatedSubtitle(
+      subtitle: TinygrailFormatters.characterLabel(
         widget.characterId,
         widget.characterName,
       ),

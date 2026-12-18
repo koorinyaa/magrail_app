@@ -1,13 +1,20 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:magrail_app/core/feedback/app_toast.dart';
 import 'package:magrail_app/core/utils/formatters.dart';
 import 'package:magrail_app/core/utils/tinygrail_formatters.dart';
 import 'package:magrail_app/features/chara/detail/model/character_detail_board_member.dart';
 import 'package:magrail_app/features/chara/detail/model/character_detail_temple_item.dart';
+import 'package:magrail_app/features/chara/widgets/character_asset_chips.dart';
 import 'package:magrail_app/features/user/widgets/user_avatar.dart';
 import 'package:magrail_app/features/user/widgets/user_profile_card_components.dart';
 
-/// 角色董事会成员持股查询回调
+part 'character_detail_hidden_user_row.dart';
+
+/// 查询用户在当前角色的总持股，缺少持股数据时返回空值
+///
+/// [member] 需要查询持股的用户
 typedef CharacterDetailBoardMemberStockResolver =
     Future<int?> Function(CharacterDetailBoardMember member);
 
@@ -17,7 +24,7 @@ class CharacterDetailBoardMemberRow extends StatefulWidget {
   ///
   /// [key] Flutter 组件标识
   /// [member] 董事会成员
-  /// [serialNumber] 当前成员序列号
+  /// [serialNumber] 董事会成员序号，为空时显示已隐藏用户行
   /// [totalShares] 角色流通股份
   /// [temple] 成员对应圣殿
   /// [onTap] 点击成员回调
@@ -37,8 +44,8 @@ class CharacterDetailBoardMemberRow extends StatefulWidget {
   /// 董事会成员
   final CharacterDetailBoardMember member;
 
-  /// 当前成员序列号
-  final int serialNumber;
+  /// 董事会成员序号，为空时显示已隐藏用户行
+  final int? serialNumber;
 
   /// 角色流通股份
   final int totalShares;
@@ -65,9 +72,12 @@ class CharacterDetailBoardMemberRow extends StatefulWidget {
 class _CharacterDetailBoardMemberRowState
     extends State<CharacterDetailBoardMemberRow> {
   int? _revealedBalance;
-  bool _isRevealingStock = false;
+  Object? _stockRequest;
 
-  /// 处理角色董事会成员行配置变化
+  /// 是否仍在查询这一行用户的持股
+  bool get _isRevealingStock => _stockRequest != null;
+
+  /// 用户、持股数据或查询权限变化时清除旧查询结果
   ///
   /// [oldWidget] 更新前的董事会成员行
   @override
@@ -79,13 +89,13 @@ class _CharacterDetailBoardMemberRowState
           widget.totalShares != oldWidget.totalShares ||
           widget.onRevealStock == null && oldWidget.onRevealStock != null) {
         _revealedBalance = null;
-        _isRevealingStock = false;
+        _stockRequest = null;
       }
       return;
     }
 
     _revealedBalance = null;
-    _isRevealingStock = false;
+    _stockRequest = null;
   }
 
   /// 构建角色董事会成员行
@@ -94,6 +104,47 @@ class _CharacterDetailBoardMemberRowState
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final serialNumber = widget.serialNumber;
+    final avatar = UserAvatar(
+      imageUrl: widget.member.avatar,
+      isBanned: widget.member.isBanned,
+      size: 44,
+    );
+    final displayName = Text(
+      widget.member.displayName,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        color: widget.member.isBanned
+            ? colorScheme.error
+            : colorScheme.onSurface,
+        fontSize: 14,
+        fontWeight: FontWeight.w700,
+        height: 1.05,
+      ),
+    );
+    final stockPill = buildCharacterAssetAmountPill(
+      context,
+      text: _stockLabel,
+      backgroundColor: _stockPillColor(context),
+      foregroundColor: serialNumber == null
+          ? colorScheme.onPrimary
+          : Colors.white,
+      padding: serialNumber == null
+          ? CharacterAssetTrailingChip.padding
+          : const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      onPressed: _canRevealStock ? _handleRevealStockPressed : null,
+    );
+    if (serialNumber == null) {
+      return _HiddenUserRow(
+        avatar: avatar,
+        displayName: displayName,
+        username: widget.member.name,
+        stockPill: stockPill,
+        onOpenUser: widget.onTap,
+      );
+    }
+
     final activeTimeLabel = _activeTimeLabel;
 
     return Material(
@@ -107,13 +158,9 @@ class _CharacterDetailBoardMemberRowState
             padding: const EdgeInsets.symmetric(horizontal: 6),
             child: Row(
               children: [
-                _BoardMemberSerialText(serialNumber: widget.serialNumber),
+                _BoardMemberSerialText(serialNumber: serialNumber),
                 const SizedBox(width: 5),
-                UserAvatar(
-                  imageUrl: widget.member.avatar,
-                  isBanned: widget.member.isBanned,
-                  size: 44,
-                ),
+                avatar,
                 const SizedBox(width: 8),
                 Expanded(
                   child: Column(
@@ -122,45 +169,18 @@ class _CharacterDetailBoardMemberRowState
                     children: [
                       Row(
                         children: [
-                          Expanded(
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    widget.member.displayName,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: widget.member.isBanned
-                                          ? colorScheme.error
-                                          : colorScheme.onSurface,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w700,
-                                      height: 1.05,
-                                    ),
-                                  ),
-                                ),
-                                if (widget.member.lastIndex > 0) ...[
-                                  const SizedBox(width: 5),
-                                  UserProfileRankBadge(
-                                    rank: widget.member.lastIndex,
-                                    isCompact: true,
-                                  ),
-                                ],
-                              ],
+                          Flexible(child: displayName),
+                          if (widget.member.lastIndex > 0) ...[
+                            const SizedBox(width: 5),
+                            UserProfileRankBadge(
+                              rank: widget.member.lastIndex,
+                              isCompact: true,
                             ),
-                          ),
+                          ],
                         ],
                       ),
                       const SizedBox(height: 4),
-                      _BoardMemberStockPill(
-                        text: _stockLabel,
-                        backgroundColor: _stockPillColor(context),
-                        isEnabled: _canRevealStock,
-                        onPressed: _canRevealStock
-                            ? _handleRevealStockPressed
-                            : null,
-                      ),
+                      stockPill,
                       const SizedBox(height: 2),
                       _BoardMemberTempleLine(
                         text: _templeLabel,
@@ -210,8 +230,15 @@ class _CharacterDetailBoardMemberRowState
       return '点击查看';
     }
 
+    if (_revealedBalance == 0) {
+      return widget.serialNumber == null ? '0 股' : '0';
+    }
+
     final balance = _formatCount(_resolvedBalance, emptyText: '???');
     final percent = _stockPercentLabel;
+    if (widget.serialNumber == null && _resolvedBalance > 0) {
+      return percent.isEmpty ? '$balance 股' : '$balance 股（$percent）';
+    }
     if (percent.isEmpty) {
       return balance;
     }
@@ -255,6 +282,11 @@ class _CharacterDetailBoardMemberRowState
   ///
   /// [context] 当前组件树上下文
   Color _stockPillColor(BuildContext context) {
+    final serialNumber = widget.serialNumber;
+    if (serialNumber == null) {
+      return Theme.of(context).colorScheme.primary;
+    }
+
     final parsed = TinygrailFormatters.parseServerTime(
       widget.member.lastActiveDate,
     );
@@ -267,11 +299,11 @@ class _CharacterDetailBoardMemberRowState
       return isDark ? const Color(0xFF6B7280) : const Color(0xFFD2D2D2);
     }
 
-    if (widget.serialNumber == 1) {
+    if (serialNumber == 1) {
       return const Color(0xFFFFC107);
     }
 
-    if (widget.serialNumber >= 2 && widget.serialNumber <= 9) {
+    if (serialNumber >= 2 && serialNumber <= 9) {
       return const Color(0xFFD965FF);
     }
 
@@ -322,24 +354,24 @@ class _CharacterDetailBoardMemberRowState
         widget.onRevealStock != null;
   }
 
-  /// 处理未公开持股点击
+  /// 查询该用户的总持股，失败后允许再次查询
   Future<void> _handleRevealStockPressed() async {
     final onRevealStock = widget.onRevealStock;
     if (onRevealStock == null || _isRevealingStock) {
       return;
     }
 
-    setState(() {
-      _isRevealingStock = true;
-    });
+    // 用户或查询权限变化后，旧请求的响应不能再更新当前行
+    final request = Object();
+    setState(() => _stockRequest = request);
 
     try {
       final balance = await onRevealStock(widget.member);
-      if (!mounted) {
+      if (!mounted || _stockRequest != request) {
         return;
       }
 
-      if (balance == null || balance <= 0) {
+      if (balance == null || balance < 0) {
         AppToast.error(context, text: '获取用户持股失败，请稍后重试');
         return;
       }
@@ -348,82 +380,16 @@ class _CharacterDetailBoardMemberRowState
         _revealedBalance = balance;
       });
     } catch (_) {
-      if (!mounted) {
+      if (!mounted || _stockRequest != request) {
         return;
       }
 
       AppToast.error(context, text: '获取用户持股失败，请稍后重试');
     } finally {
-      if (mounted) {
-        setState(() {
-          _isRevealingStock = false;
-        });
+      if (mounted && _stockRequest == request) {
+        setState(() => _stockRequest = null);
       }
     }
-  }
-}
-
-/// 董事会成员持股胶囊
-class _BoardMemberStockPill extends StatelessWidget {
-  /// 创建董事会成员持股胶囊
-  ///
-  /// [text] 展示文本
-  /// [backgroundColor] 胶囊背景色
-  /// [isEnabled] 是否允许点击
-  /// [onPressed] 点击回调
-  const _BoardMemberStockPill({
-    required this.text,
-    required this.backgroundColor,
-    required this.isEnabled,
-    this.onPressed,
-  });
-
-  /// 展示文本
-  final String text;
-
-  /// 胶囊背景色
-  final Color backgroundColor;
-
-  /// 是否允许点击
-  final bool isEnabled;
-
-  /// 点击回调
-  final VoidCallback? onPressed;
-
-  /// 构建董事会成员持股胶囊
-  ///
-  /// [context] 当前组件树上下文
-  @override
-  Widget build(BuildContext context) {
-    final borderRadius = BorderRadius.circular(999);
-
-    return Material(
-      color: Colors.transparent,
-      borderRadius: borderRadius,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: isEnabled ? onPressed : null,
-        borderRadius: borderRadius,
-        child: Ink(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-          decoration: BoxDecoration(
-            color: backgroundColor,
-            borderRadius: borderRadius,
-          ),
-          child: Text(
-            text,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              height: 1,
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }
 

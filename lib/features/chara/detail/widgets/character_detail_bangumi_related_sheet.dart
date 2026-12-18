@@ -291,15 +291,6 @@ class _CharacterBangumiRelatedEmptyState extends StatelessWidget {
   }
 }
 
-/// 生成角色 Bangumi 关联抽屉副标题
-///
-/// [characterId] 角色 ID
-/// [characterName] 角色名称
-String _characterBangumiRelatedSubtitle(int characterId, String characterName) {
-  final name = TinygrailFormatters.decodeHtmlEntities(characterName).trim();
-  return '#$characterId 「${name.isEmpty ? '角色' : name}」';
-}
-
 /// 关闭角色 Bangumi 关联抽屉后执行页面跳转
 ///
 /// [context] 抽屉组件树上下文

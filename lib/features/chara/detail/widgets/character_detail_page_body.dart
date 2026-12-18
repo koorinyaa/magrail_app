@@ -48,7 +48,7 @@ class CharacterDetailPageBody extends StatelessWidget {
   /// [userRepository] 用户仓库
   /// [auctionRepository] 拍卖仓库
   /// [tradeHistoryRepository] 角色交易记录仓库
-  /// [revealPrivateUserHoldings] 是否允许查看未公开用户持股
+  /// [showHiddenFeatures] 是否显示隐藏功能入口并允许查看未公开用户持股
   /// [isGameMaster] 当前用户是否为 GM
   /// [collectionsRefreshSignal] 连接与圣殿预览刷新信号
   /// [boardRefreshSignal] 董事会预览刷新信号
@@ -82,7 +82,7 @@ class CharacterDetailPageBody extends StatelessWidget {
     required this.userRepository,
     required this.auctionRepository,
     required this.tradeHistoryRepository,
-    required this.revealPrivateUserHoldings,
+    required this.showHiddenFeatures,
     required this.isGameMaster,
     required this.collectionsRefreshSignal,
     required this.boardRefreshSignal,
@@ -150,8 +150,8 @@ class CharacterDetailPageBody extends StatelessWidget {
   /// 角色交易记录仓库
   final CharacterTradeHistoryRepository tradeHistoryRepository;
 
-  /// 是否允许查看未公开用户持股
-  final bool revealPrivateUserHoldings;
+  /// 是否显示隐藏功能入口并允许查看未公开用户持股
+  final bool showHiddenFeatures;
 
   /// 当前用户是否为 GM
   final bool isGameMaster;
@@ -205,11 +205,13 @@ class CharacterDetailPageBody extends StatelessWidget {
       CharacterDetailPageType.pending => _CharacterDetailLoadingBody(
         key: ValueKey<String>('loading-${currentItem.characterId}'),
         isGameMaster: isGameMaster,
+        showHiddenFeatures: showHiddenFeatures,
       ),
       CharacterDetailPageType.trade when tradeHeader == null =>
         _CharacterDetailLoadingBody(
           key: ValueKey<String>('loading-${currentItem.characterId}'),
           isGameMaster: isGameMaster,
+          showHiddenFeatures: showHiddenFeatures,
         ),
       CharacterDetailPageType.trade => _CharacterDetailTradeBody(
         circulationController: circulationController,
@@ -229,7 +231,7 @@ class CharacterDetailPageBody extends StatelessWidget {
         magicRepository: magicRepository,
         oosRepository: oosRepository,
         userRepository: userRepository,
-        revealPrivateUserHoldings: revealPrivateUserHoldings,
+        showHiddenFeatures: showHiddenFeatures,
         collectionsRefreshSignal: collectionsRefreshSignal,
         boardRefreshSignal: boardRefreshSignal,
         onSacrificeChanged: onSacrificeChanged,
@@ -243,6 +245,7 @@ class CharacterDetailPageBody extends StatelessWidget {
         _CharacterDetailLoadingBody(
           key: ValueKey<String>('loading-${currentItem.characterId}'),
           isGameMaster: isGameMaster,
+          showHiddenFeatures: showHiddenFeatures,
         ),
       CharacterDetailPageType.ico => _CharacterDetailIcoBody(
         key: ValueKey<String>('ico-${currentItem.characterId}'),
@@ -337,10 +340,18 @@ class _CharacterDetailLoadingBody extends StatelessWidget {
   ///
   /// [key] Flutter 组件标识
   /// [isGameMaster] 当前用户是否为 GM
-  const _CharacterDetailLoadingBody({super.key, required this.isGameMaster});
+  /// [showHiddenFeatures] 是否为已开启的隐藏功能预留骨架位置
+  const _CharacterDetailLoadingBody({
+    super.key,
+    required this.isGameMaster,
+    required this.showHiddenFeatures,
+  });
 
   /// 当前用户是否为 GM
   final bool isGameMaster;
+
+  /// 是否为已开启的隐藏功能预留骨架位置
+  final bool showHiddenFeatures;
 
   /// 构建角色详情统一加载主体
   ///
@@ -353,7 +364,10 @@ class _CharacterDetailLoadingBody extends StatelessWidget {
         children: [
           const CharacterDetailTradeHeaderSkeleton(),
           const SizedBox(height: 12),
-          CharacterDetailTradeHeaderActionsSkeleton(isGameMaster: isGameMaster),
+          CharacterDetailTradeHeaderActionsSkeleton(
+            isGameMaster: isGameMaster,
+            showTopWeekHistory: showHiddenFeatures,
+          ),
           const SizedBox(height: 12),
           const CharacterDetailUserAssetsSkeleton(),
           const SizedBox(height: 12),
@@ -383,7 +397,7 @@ class _CharacterDetailTradeBody extends StatelessWidget {
   /// [templeRepository] 圣殿仓库
   /// [magicRepository] 圣殿资产魔法道具仓库
   /// [userRepository] 用户仓库
-  /// [revealPrivateUserHoldings] 是否允许查看未公开用户持股
+  /// [showHiddenFeatures] 是否显示隐藏功能入口并允许查看未公开用户持股
   /// [collectionsRefreshSignal] 连接与圣殿预览刷新信号
   /// [boardRefreshSignal] 董事会预览刷新信号
   /// [onSacrificeChanged] 资产重组或股权融资成功回调
@@ -412,7 +426,7 @@ class _CharacterDetailTradeBody extends StatelessWidget {
     required this.magicRepository,
     required this.oosRepository,
     required this.userRepository,
-    required this.revealPrivateUserHoldings,
+    required this.showHiddenFeatures,
     required this.collectionsRefreshSignal,
     required this.boardRefreshSignal,
     required this.onSacrificeChanged,
@@ -468,8 +482,8 @@ class _CharacterDetailTradeBody extends StatelessWidget {
   /// 用户仓库
   final UserRepository userRepository;
 
-  /// 是否允许查看未公开用户持股
-  final bool revealPrivateUserHoldings;
+  /// 是否显示隐藏功能入口并允许查看未公开用户持股
+  final bool showHiddenFeatures;
 
   /// 连接与圣殿预览刷新信号
   final ValueListenable<int> collectionsRefreshSignal;
@@ -523,6 +537,7 @@ class _CharacterDetailTradeBody extends StatelessWidget {
                 tradeHistoryRepository: tradeHistoryRepository,
                 oosRepository: oosRepository,
                 isGameMaster: isGameMaster,
+                showTopWeekHistory: showHiddenFeatures,
                 currentUserName: currentUserName,
                 onSacrificeChanged: onSacrificeChanged,
                 onAuctionChanged: onAuctionChanged,
@@ -575,7 +590,7 @@ class _CharacterDetailTradeBody extends StatelessWidget {
           userRepository: userRepository,
           header: tradeHeader,
           currentUserName: currentUserName,
-          revealPrivateUserHoldings: revealPrivateUserHoldings,
+          revealPrivateUserHoldings: showHiddenFeatures,
           collectionsRefreshSignal: collectionsRefreshSignal,
           boardRefreshSignal: boardRefreshSignal,
         ),

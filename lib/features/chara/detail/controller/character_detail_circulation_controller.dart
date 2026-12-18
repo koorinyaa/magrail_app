@@ -218,14 +218,11 @@ class CharacterDetailCirculationController extends ChangeNotifier {
                       cancelToken: token,
                       requireValue: true,
                     )
-                  : _repository
-                        .fetchUserCharacterHolding(
-                          id,
-                          users[index],
-                          cancelToken: token,
-                          requireTotal: true,
-                        )
-                        .then((holding) => holding?.total);
+                  : _repository.fetchUserCharacterHoldingTotal(
+                      id,
+                      users[index],
+                      cancelToken: token,
+                    );
             } finally {
               // 仅串行安排发起时刻和名额，响应仍可并发处理
               dispatched.complete();

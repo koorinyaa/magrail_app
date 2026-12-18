@@ -105,11 +105,15 @@ class AppRepositories {
   }) {
     final auctionRepository = AuctionRepository(apiClient: apiClient);
 
+    final botRepository = BotRepository();
     return AppRepositories._(
       topWeek: TopWeekRepository(apiClient: apiClient),
       ranking: RankingRepository(apiClient: apiClient),
       characterRank: CharacterRankRepository(apiClient: apiClient),
-      characterDetail: CharacterDetailRepository(apiClient: apiClient),
+      characterDetail: CharacterDetailRepository(
+        apiClient: apiClient,
+        botRepository: botRepository,
+      ),
       characterTradeHistory: CharacterTradeHistoryRepository(
         apiClient: apiClient,
       ),
@@ -121,7 +125,7 @@ class AppRepositories {
       oos: TinygrailOosRepository(apiClient: apiClient, dio: dio),
       auction: auctionRepository,
       duel: DuelRepository(apiClient),
-      bot: BotRepository(),
+      bot: botRepository,
       user: UserRepository(
         apiClient: apiClient,
         authRepository: authRepository,

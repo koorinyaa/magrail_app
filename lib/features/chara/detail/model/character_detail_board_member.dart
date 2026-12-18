@@ -97,4 +97,38 @@ final class CharacterDetailBoardMember {
       state: TinygrailResponseParser.asInt(json['State']),
     );
   }
+
+  /// 从 MagrailBot 名单条目读取已隐藏用户身份
+  ///
+  /// [json] 含用户 ID、用户名和昵称的名单条目，头像使用用户名生成 Bangumi 地址
+  factory CharacterDetailBoardMember.fromHiddenUserJson(
+    Map<String, Object?> json,
+  ) {
+    final id = int.tryParse(TinygrailResponseParser.asString(json['id']));
+    final username = json['username'];
+    if (id == null ||
+        id <= 0 ||
+        username is! String ||
+        username.trim().isEmpty) {
+      throw const FormatException('已隐藏用户的身份资料不完整');
+    }
+
+    final name = username.trim();
+    return CharacterDetailBoardMember(
+      id: id,
+      name: name,
+      nickname: TinygrailResponseParser.asString(json['nickname']),
+      avatar: Uri(
+        scheme: 'https',
+        host: 'api.bgm.tv',
+        pathSegments: ['v0', 'users', name, 'avatar'],
+        queryParameters: {'type': 'small'},
+      ).toString(),
+      balance: 0,
+      sacrifices: 0,
+      lastActiveDate: '',
+      lastIndex: 0,
+      state: 0,
+    );
+  }
 }

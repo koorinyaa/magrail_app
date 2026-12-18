@@ -5,20 +5,29 @@ import 'package:magrail_app/core/utils/formatters.dart';
 ///
 /// [context] 当前组件树上下文
 /// [text] 展示文案
-/// [onPressed] 点击回调
+/// [onPressed] 点击回调，可为空
+/// [foregroundColor] 文字颜色，省略时使用主题的次要文字色
+/// [backgroundColor] 胶囊背景色，省略时使用半透明主题色
+/// [padding] 胶囊内容内边距
 Widget buildCharacterAssetAmountPill(
   BuildContext context, {
   required String text,
   VoidCallback? onPressed,
+  Color? foregroundColor,
+  Color? backgroundColor,
+  EdgeInsetsGeometry padding = const EdgeInsets.symmetric(
+    horizontal: 7,
+    vertical: 3,
+  ),
 }) {
   final colorScheme = Theme.of(context).colorScheme;
   final isDark = Theme.of(context).brightness == Brightness.dark;
-  final foregroundColor = colorScheme.onSurfaceVariant.withValues(
-    alpha: isDark ? 0.86 : 0.72,
-  );
-  final backgroundColor = colorScheme.onSurfaceVariant.withValues(
-    alpha: isDark ? 0.12 : 0.08,
-  );
+  final resolvedForeground =
+      foregroundColor ??
+      colorScheme.onSurfaceVariant.withValues(alpha: isDark ? 0.86 : 0.72);
+  final resolvedBackground =
+      backgroundColor ??
+      colorScheme.onSurfaceVariant.withValues(alpha: isDark ? 0.12 : 0.08);
   final borderRadius = BorderRadius.circular(999);
   return Material(
     color: Colors.transparent,
@@ -29,17 +38,17 @@ Widget buildCharacterAssetAmountPill(
       borderRadius: borderRadius,
       child: Ink(
         decoration: BoxDecoration(
-          color: backgroundColor,
+          color: resolvedBackground,
           borderRadius: borderRadius,
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+          padding: padding,
           child: Text(
             text,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: foregroundColor,
+              color: resolvedForeground,
               fontSize: 10,
               fontWeight: FontWeight.w700,
               height: 1,
@@ -53,6 +62,9 @@ Widget buildCharacterAssetAmountPill(
 
 /// 角色资产行右侧胶囊
 class CharacterAssetTrailingChip extends StatelessWidget {
+  /// 角色资产行右侧胶囊的内容内边距
+  static const padding = EdgeInsets.symmetric(horizontal: 7, vertical: 4);
+
   /// 创建角色资产行右侧胶囊
   ///
   /// [key] Flutter 组件标识
@@ -97,7 +109,7 @@ class CharacterAssetTrailingChip extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 84),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+          padding: padding,
           child: Text(
             text,
             maxLines: 1,

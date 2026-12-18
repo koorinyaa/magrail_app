@@ -7,6 +7,7 @@ final class TinygrailFormatters {
 
   // Tinygrail 接口中无时区时间按服务器 UTC+8 本地时间处理
   static const int _serverOffsetMinutes = -8 * 60;
+  static const _beijingOffset = Duration(minutes: -_serverOffsetMinutes);
 
   // 超过 30 天后显示完整日期，近期记录继续使用相对天数
   static const int _absoluteDateThresholdDays = 30;
@@ -22,6 +23,31 @@ final class TinygrailFormatters {
         .replaceAll('&quot;', '"')
         .replaceAll('&#39;', "'")
         .replaceAll('&nbsp;', ' ');
+  }
+
+  /// 格式化带角色 ID 的抽屉副标题
+  ///
+  /// [characterId] 角色 ID
+  /// [characterName] 角色名称，可含 HTML 实体，解码并去除空白后为空时显示角色
+  static String characterLabel(int characterId, String characterName) {
+    final name = decodeHtmlEntities(characterName).trim();
+    return '#$characterId 「${name.isEmpty ? '角色' : name}」';
+  }
+
+  /// 换算北京时间供显示和日历计算，返回值保留 UTC 标记
+  ///
+  /// [time] 需要换算的时点
+  static DateTime beijingCalendarTime(DateTime time) =>
+      time.toUtc().add(_beijingOffset);
+
+  /// 以北京时间周日零点划分周次，返回所在周起点的 UTC 时点
+  ///
+  /// [time] 该周内的任一时点
+  static DateTime beijingWeekStart(DateTime time) {
+    final beijing = beijingCalendarTime(time);
+    return DateTime.utc(beijing.year, beijing.month, beijing.day)
+        .subtract(Duration(days: beijing.weekday % DateTime.daysPerWeek))
+        .subtract(_beijingOffset);
   }
 
   /// 格式化 Tinygrail 服务端时间为相对时间文案

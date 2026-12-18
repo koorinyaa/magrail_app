@@ -2,6 +2,53 @@ part of '../character_detail_repository.dart';
 
 /// 角色详情董事会查询
 extension CharacterDetailRepositoryBoardQueries on CharacterDetailRepository {
+  /// 获取角色公开董事会名单中未显示的持股用户
+  ///
+  /// [characterId] 角色 ID
+  /// [page] 从 1 开始的页码
+  /// [pageSize] 每页数量
+  /// [cancelToken] 取消本次查询
+  Future<TinygrailPage<CharacterDetailBoardMember>> fetchHiddenUserPage({
+    required int characterId,
+    required int page,
+    required int pageSize,
+    CancelToken? cancelToken,
+  }) async {
+    final json = await _botRepository.fetchCharacterHiddenUsers(
+      characterId: characterId,
+      page: page,
+      pageSize: pageSize,
+      cancelToken: cancelToken,
+    );
+    final total = json['total'];
+    final rawItems = json['items'];
+    if (json['page'] != page ||
+        json['pageSize'] != pageSize ||
+        total is! int ||
+        total < 0 ||
+        rawItems is! List ||
+        rawItems.length > pageSize) {
+      throw const FormatException('已隐藏用户的分页数据不完整');
+    }
+
+    final items = rawItems
+        .map((item) {
+          final object = TinygrailResponseParser.asObjectMap(item);
+          if (object == null) {
+            throw const FormatException('已隐藏用户的身份资料不完整');
+          }
+          return CharacterDetailBoardMember.fromHiddenUserJson(object);
+        })
+        .toList(growable: false);
+    return TinygrailPage(
+      items: items,
+      currentPage: page,
+      totalPages: (total + pageSize - 1) ~/ pageSize,
+      totalItems: total,
+      itemsPerPage: pageSize,
+    );
+  }
+
   /// 获取角色董事会分页数据
   ///
   /// [characterId] 角色 ID

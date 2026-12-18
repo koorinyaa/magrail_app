@@ -11,6 +11,9 @@ enum _TradeHeaderActionType {
   /// 往期拍卖入口
   auctionHistory,
 
+  /// 角色萌王记录入口
+  topWeekHistory,
+
   /// 更换头像入口
   changeAvatar,
 

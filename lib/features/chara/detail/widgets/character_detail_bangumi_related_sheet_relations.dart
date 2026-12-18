@@ -69,7 +69,7 @@ class _CharacterBangumiRelationsSheetState
   Widget build(BuildContext context) {
     return _CharacterBangumiRelatedSheetSurface(
       title: '关联角色',
-      subtitle: _characterBangumiRelatedSubtitle(
+      subtitle: TinygrailFormatters.characterLabel(
         widget.characterId,
         widget.characterName,
       ),

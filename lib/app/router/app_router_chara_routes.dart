@@ -97,8 +97,7 @@ List<RouteBase> buildCharaRoutes(AppDependencies dependencies) {
             totalShares: int.tryParse(queryParameters['total'] ?? '') ?? 0,
             currentUserName: routeExtra?.currentUserName ?? '',
             revealPrivateUserHoldings:
-                dependencies.preferences.hiddenFeaturesEnabled &&
-                dependencies.preferences.revealPrivateUserHoldingsEnabled,
+                dependencies.preferences.canUseHiddenFeatures,
             collectionsController: collectionsController,
           ),
         );

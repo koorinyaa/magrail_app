@@ -16,6 +16,7 @@ import 'package:magrail_app/features/chara/detail/model/character_detail_trade_h
 import 'package:magrail_app/features/chara/detail/model/character_detail_temple_item.dart';
 import 'package:magrail_app/features/chara/detail/repository/character_detail_repository.dart';
 import 'package:magrail_app/features/chara/detail/widgets/character_detail_board_member_row.dart';
+import 'package:magrail_app/features/chara/detail/widgets/character_detail_hidden_users_sheet.dart';
 import 'package:magrail_app/features/oos/repository/tinygrail_oos_repository.dart';
 import 'package:magrail_app/features/temple/model/temple_asset_dialog_source.dart';
 import 'package:magrail_app/features/temple/repository/temple_asset_magic_repository.dart';
@@ -23,6 +24,8 @@ import 'package:magrail_app/features/temple/repository/temple_repository.dart';
 import 'package:magrail_app/features/temple/widgets/temple_asset_dialog.dart';
 import 'package:magrail_app/features/user/repository/user_repository.dart';
 import 'package:magrail_app/features/chara/widgets/character_asset_row_skeleton.dart';
+import 'package:magrail_app/shared/widgets/app_bottom_sheet.dart';
+import 'package:magrail_app/shared/widgets/section_action_button.dart';
 
 /// 角色详情董事会预览区
 class CharacterDetailBoardSection extends StatefulWidget {
@@ -152,6 +155,13 @@ class _CharacterDetailBoardSectionState
           title: _title,
           topSpacing: 12,
           onHeaderTap: _canOpenBoardPage ? _openBoardPage : null,
+          trailing: widget.revealPrivateUserHoldings
+              ? SectionActionButton(
+                  icon: Icons.visibility_off_outlined,
+                  label: '已隐藏用户',
+                  onPressed: _openHiddenUsers,
+                )
+              : null,
           child: _buildContent(context),
         );
       },
@@ -253,17 +263,11 @@ class _CharacterDetailBoardSectionState
   /// 查询董事会成员未公开持股
   ///
   /// [member] 董事会成员
-  Future<int?> _revealMemberStock(CharacterDetailBoardMember member) async {
-    final username = member.name.trim();
-    if (username.isEmpty) {
-      return null;
-    }
-
-    final holding = await widget.repository.fetchUserCharacterHolding(
+  Future<int?> _revealMemberStock(CharacterDetailBoardMember member) {
+    return widget.repository.fetchUserCharacterHoldingTotal(
       widget.header.characterId,
-      username,
+      member.name,
     );
-    return holding?.total;
   }
 
   /// 按列拆分董事会预览条目
@@ -303,6 +307,21 @@ class _CharacterDetailBoardSectionState
         'total': widget.header.total.toString(),
       },
       extra: _routeExtra,
+    );
+  }
+
+  /// 打开当前角色的已隐藏用户抽屉
+  void _openHiddenUsers() {
+    unawaited(
+      showAppBottomSheet<void>(
+        context,
+        builder: (context) => CharacterDetailHiddenUsersSheet(
+          repository: widget.repository,
+          characterId: widget.header.characterId,
+          totalShares: widget.header.total,
+          onMemberTap: _openUser,
+        ),
+      ),
     );
   }
 

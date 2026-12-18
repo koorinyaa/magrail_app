@@ -163,7 +163,12 @@ class _TradeRecordsTabs extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const _TradeRecordsTabBar(),
+          const CharacterPillTabBar(
+            tabs: [
+              Tab(height: 30, text: '卖出'),
+              Tab(height: 30, text: '买入'),
+            ],
+          ),
           const SizedBox(height: 10),
           Expanded(
             child: TabBarView(
@@ -182,57 +187,6 @@ class _TradeRecordsTabs extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// 角色详情成交记录切换栏
-class _TradeRecordsTabBar extends StatelessWidget {
-  /// 创建角色详情成交记录切换栏
-  const _TradeRecordsTabBar();
-
-  /// 构建角色详情成交记录切换栏
-  ///
-  /// [context] 当前组件树上下文
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final isDark = colorScheme.brightness == Brightness.dark;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest.withValues(
-          alpha: isDark ? 0.36 : 0.58,
-        ),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(3),
-        child: TabBar(
-          indicatorSize: TabBarIndicatorSize.tab,
-          dividerColor: Colors.transparent,
-          indicator: BoxDecoration(
-            color: isDark ? colorScheme.surfaceContainerHigh : Colors.white,
-            borderRadius: BorderRadius.circular(999),
-          ),
-          labelColor: colorScheme.onSurface,
-          unselectedLabelColor: colorScheme.onSurfaceVariant,
-          labelStyle: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-            height: 1,
-          ),
-          unselectedLabelStyle: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            height: 1,
-          ),
-          tabs: const [
-            Tab(height: 30, text: '卖出'),
-            Tab(height: 30, text: '买入'),
-          ],
-        ),
       ),
     );
   }

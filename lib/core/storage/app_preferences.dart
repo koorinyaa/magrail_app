@@ -293,26 +293,30 @@ class AppPreferences extends ChangeNotifier {
     return _preferences.remove(_characterDetailHistoryCacheKey);
   }
 
-  /// 读取隐藏功能开关状态
+  /// 隐藏功能开关是否已在关于页解锁
   bool get hiddenFeaturesEnabled {
     return _preferences.getBool(_hiddenFeaturesEnabledKey) ?? false;
   }
 
-  /// 保存隐藏功能开关状态
+  /// 保存隐藏功能开关的解锁状态
   ///
-  /// [value] 是否启用隐藏功能
+  /// [value] 是否已解锁隐藏功能开关
   Future<void> setHiddenFeaturesEnabled(bool value) {
     return _preferences.setBool(_hiddenFeaturesEnabledKey, value);
   }
 
-  /// 读取未公开用户持股查看开关状态
+  /// 隐藏功能的开关状态，沿用未公开用户持股的保存值
   bool get revealPrivateUserHoldingsEnabled {
     return _preferences.getBool(_revealPrivateUserHoldingsEnabledKey) ?? false;
   }
 
-  /// 保存未公开用户持股查看开关状态
+  /// 是否已解锁并开启隐藏功能
+  bool get canUseHiddenFeatures =>
+      hiddenFeaturesEnabled && revealPrivateUserHoldingsEnabled;
+
+  /// 保存隐藏功能的开关状态
   ///
-  /// [value] 是否允许点击未公开用户持股
+  /// [value] 是否启用已解锁的隐藏功能
   Future<void> setRevealPrivateUserHoldingsEnabled(bool value) {
     return _preferences.setBool(_revealPrivateUserHoldingsEnabledKey, value);
   }

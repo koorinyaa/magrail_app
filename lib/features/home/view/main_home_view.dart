@@ -21,7 +21,6 @@ import 'package:magrail_app/features/chara/tower/widgets/tower_ranking_section.d
 import 'package:magrail_app/core/widgets/page_section_sliver.dart';
 import 'package:magrail_app/features/home/controller/home_date_controller.dart';
 import 'package:magrail_app/features/home/widgets/home_date_banner.dart';
-import 'package:magrail_app/features/home/widgets/home_section_action_button.dart';
 import 'package:magrail_app/features/oos/repository/tinygrail_oos_repository.dart';
 import 'package:magrail_app/features/temple/controller/latest_link_controller.dart';
 import 'package:magrail_app/features/temple/controller/latest_temple_controller.dart';
@@ -31,6 +30,7 @@ import 'package:magrail_app/features/temple/widgets/latest_link_section.dart';
 import 'package:magrail_app/features/temple/widgets/latest_temple_section.dart';
 import 'package:magrail_app/features/user/model/user_assets_fetch_result.dart';
 import 'package:magrail_app/features/user/repository/user_repository.dart';
+import 'package:magrail_app/shared/widgets/section_action_button.dart';
 
 /// 首页主视图
 class MainHomeView extends StatefulWidget {
@@ -172,7 +172,7 @@ class _MainHomeViewState extends State<MainHomeView> {
               PageSectionSliver(
                 horizontalPadding: AppSafeAreaInsets.primaryPageHorizontal,
                 title: '每周萌王',
-                trailing: HomeSectionActionButton(
+                trailing: SectionActionButton(
                   icon: Icons.history_rounded,
                   label: '往期',
                   onPressed: () => _openTopWeekHistory(context),
@@ -189,7 +189,7 @@ class _MainHomeViewState extends State<MainHomeView> {
                 horizontalPadding: AppSafeAreaInsets.primaryPageHorizontal,
                 topSpacing: 22,
                 title: '通天塔(β)',
-                trailing: HomeSectionActionButton(
+                trailing: SectionActionButton(
                   icon: Icons.list_alt_rounded,
                   label: '日志',
                   onPressed: () => _openTowerLog(context),

@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:magrail_app/core/utils/tinygrail_formatters.dart';
+
 /// 角色实际流通的完整采集快照与结算规则
 final class CharacterDetailCirculationSnapshot {
   /// 创建已完成采集的快照
@@ -28,11 +30,8 @@ final class CharacterDetailCirculationSnapshot {
   /// 获取最近一次服务器周日零点对应的 UTC 时间
   ///
   /// [now] 当前时刻
-  static DateTime settlementAt(DateTime now) {
-    final server = now.toUtc().add(const Duration(hours: 8));
-    final midnight = DateTime.utc(server.year, server.month, server.day);
-    return midnight.subtract(Duration(days: server.weekday % 7, hours: 8));
-  }
+  static DateTime settlementAt(DateTime now) =>
+      TinygrailFormatters.beijingWeekStart(now);
 
   /// 获取当前高峰期的结束时刻，非高峰期返回空值
   ///

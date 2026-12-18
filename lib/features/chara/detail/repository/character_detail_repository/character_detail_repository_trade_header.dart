@@ -72,6 +72,32 @@ extension CharacterDetailRepositoryTradeHeaderQueries
     }
   }
 
+  /// 读取指定用户的总持股，用户名为空或接口缺少持股资料时返回空值
+  ///
+  /// 接口请求失败或 Total 不是非负整数时传递异常，避免把异常数据当作 0 股
+  ///
+  /// [characterId] 角色 ID
+  /// [username] Tinygrail 用户名
+  /// [cancelToken] 用于取消持股请求，可为空
+  Future<int?> fetchUserCharacterHoldingTotal(
+    int characterId,
+    String username, {
+    CancelToken? cancelToken,
+  }) async {
+    final name = username.trim();
+    if (name.isEmpty) {
+      return null;
+    }
+
+    final holding = await fetchUserCharacterHolding(
+      characterId,
+      name,
+      cancelToken: cancelToken,
+      requireTotal: true,
+    );
+    return holding?.total;
+  }
+
   /// 获取角色奖池数量
   ///
   /// [characterId] 角色 ID

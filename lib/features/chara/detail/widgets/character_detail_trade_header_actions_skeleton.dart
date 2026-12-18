@@ -6,13 +6,18 @@ class CharacterDetailTradeHeaderActionsSkeleton extends StatelessWidget {
   ///
   /// [key] Flutter 组件标识
   /// [isGameMaster] 当前用户是否为 GM
+  /// [showTopWeekHistory] 是否为萌王记录预留骨架位置
   const CharacterDetailTradeHeaderActionsSkeleton({
     super.key,
     required this.isGameMaster,
+    required this.showTopWeekHistory,
   });
 
   /// 当前用户是否为 GM
   final bool isGameMaster;
+
+  /// 是否为萌王记录预留骨架位置
+  final bool showTopWeekHistory;
 
   /// 构建已上市头部操作入口骨架
   ///
@@ -38,11 +43,8 @@ class CharacterDetailTradeHeaderActionsSkeleton extends StatelessWidget {
           ],
         ),
         child: PagedActionGrid(
-          itemCount: isGameMaster ? 10 : 7,
+          itemCount: (isGameMaster ? 10 : 7) + (showTopWeekHistory ? 1 : 0),
           itemBuilder: (context, index) {
-            final itemWidths = isGameMaster
-                ? [48.0, 48.0, 48.0, 48.0, 48.0, 62.0, 48.0, 48.0, 48.0, 48.0]
-                : [48.0, 48.0, 48.0, 48.0, 48.0, 48.0, 48.0];
             return Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -53,7 +55,9 @@ class CharacterDetailTradeHeaderActionsSkeleton extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Bone(
-                  width: itemWidths[index],
+                  width: isGameMaster && index == (showTopWeekHistory ? 6 : 5)
+                      ? 62
+                      : 48,
                   height: 10,
                   borderRadius: BorderRadius.circular(5),
                 ),

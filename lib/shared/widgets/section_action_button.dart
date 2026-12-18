@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 
-/// 首页区块操作按钮
-class HomeSectionActionButton extends StatelessWidget {
-  /// 创建首页区块操作按钮
+/// 页面区块标题旁的操作按钮
+class SectionActionButton extends StatelessWidget {
+  /// 创建区块操作按钮
   ///
   /// [key] Flutter 组件标识
   /// [icon] 按钮图标
   /// [label] 按钮文案
   /// [onPressed] 点击回调
-  const HomeSectionActionButton({
+  const SectionActionButton({
     super.key,
     required this.icon,
     required this.label,
@@ -24,7 +24,7 @@ class HomeSectionActionButton extends StatelessWidget {
   /// 点击回调
   final VoidCallback onPressed;
 
-  /// 构建首页区块操作按钮
+  /// 构建区块操作按钮
   ///
   /// [context] 当前组件树上下文
   @override

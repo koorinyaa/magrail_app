@@ -254,7 +254,7 @@ class _AboutPageState extends State<_AboutPage> {
         _appIconTurns = nextValue ? 0.5 : 0;
       });
       widget.onHiddenFeaturesChanged(nextValue);
-      AppToast.info(context, text: nextValue ? '隐藏功能已开启' : '隐藏功能已关闭');
+      AppToast.info(context, text: nextValue ? '隐藏功能开关已解锁' : '隐藏功能已关闭');
     } catch (_) {
       if (!mounted) {
         return;

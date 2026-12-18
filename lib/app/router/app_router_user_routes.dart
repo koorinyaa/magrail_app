@@ -196,8 +196,7 @@ List<RouteBase> buildUserRoutes(
           initiallyHideHoldings:
               state.uri.queryParameters['hidePrivateValues'] == 'true',
           revealPrivateUserHoldings:
-              dependencies.preferences.hiddenFeaturesEnabled &&
-              dependencies.preferences.revealPrivateUserHoldingsEnabled,
+              dependencies.preferences.canUseHiddenFeatures,
         ),
       ),
     ),

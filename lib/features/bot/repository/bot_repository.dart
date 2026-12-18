@@ -21,6 +21,56 @@ class BotRepository {
 
   final Dio _dio;
 
+  /// 匿名查询指定角色的每周萌王记录
+  ///
+  /// [characterId] 需要查询的角色 ID
+  /// [pageSize] 每页快照数
+  /// [from] 从该计划采样时间起查询，包含该时点，可为空
+  /// [to] 只查询该计划采样时间之前的记录，可为空
+  /// [cursor] 上一页返回的游标，可为空
+  /// [cancelToken] 请求取消标记
+  Future<Map<String, Object?>> fetchCharacterTopWeekSnapshots({
+    required int characterId,
+    required int pageSize,
+    DateTime? from,
+    DateTime? to,
+    String? cursor,
+    CancelToken? cancelToken,
+  }) {
+    return _request(
+      '/characters/top-week',
+      method: 'GET',
+      query: {
+        'characterId': characterId,
+        'pageSize': pageSize,
+        'from': ?from?.toUtc().toIso8601String(),
+        'to': ?to?.toUtc().toIso8601String(),
+        'cursor': ?cursor,
+      },
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// 匿名分页查询指定角色的已隐藏用户名单
+  ///
+  /// [characterId] 角色 ID
+  /// [page] 从 1 开始的页码
+  /// [pageSize] 每页条目数
+  /// [cancelToken] 请求取消标记
+  Future<Map<String, Object?>> fetchCharacterHiddenUsers({
+    required int characterId,
+    required int page,
+    required int pageSize,
+    CancelToken? cancelToken,
+  }) {
+    return _request(
+      '/characters/$characterId/hidden-users',
+      method: 'GET',
+      query: {'page': page, 'pageSize': pageSize},
+      cancelToken: cancelToken,
+    );
+  }
+
   /// 向当前 MagrailBot 服务发起 JSON 请求
   ///
   /// [path] 服务内 API 路径
@@ -42,6 +92,35 @@ class BotRepository {
     if (!path.startsWith('/auth/') && !path.startsWith('/bot/')) {
       throw const BotApiException(message: 'MagrailBot 请求路径无效');
     }
+    return _request(
+      path,
+      method: method,
+      session: session,
+      body: body,
+      query: query,
+      configScope: configScope,
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// 发送 Bot 请求，提供会话时附带授权信息
+  ///
+  /// [path] MagrailBot API 路径
+  /// [method] HTTP 方法
+  /// [session] 已授权的 Bot 会话，可为空
+  /// [body] JSON 请求正文
+  /// [query] 接口查询参数
+  /// [configScope] 配置草稿的权限范围，可为空
+  /// [cancelToken] 用于取消本次请求，可为空
+  Future<Map<String, Object?>> _request(
+    String path, {
+    required String method,
+    BotSession? session,
+    Map<String, Object?>? body,
+    Map<String, Object?>? query,
+    String? configScope,
+    CancelToken? cancelToken,
+  }) async {
     try {
       final response = await _dio.request<Object?>(
         path,
@@ -63,8 +142,9 @@ class BotRepository {
         ),
       );
       final data = response.data;
-      if (data is Map<String, Object?> && !data.containsKey('error'))
+      if (data is Map<String, Object?> && !data.containsKey('error')) {
         return data;
+      }
       throw BotApiException.fromResponse(
         data,
         response.statusCode,

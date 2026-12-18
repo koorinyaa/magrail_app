@@ -12,6 +12,7 @@ class CharacterDetailTradeHeaderActions extends StatefulWidget {
   /// [tradeHistoryRepository] 角色交易记录仓库
   /// [oosRepository] Tinygrail OOS 仓库
   /// [isGameMaster] 当前用户是否为 GM
+  /// [showTopWeekHistory] 是否显示萌王记录入口
   /// [currentUserName] 当前登录用户名
   /// [onSacrificeChanged] 资产重组或股权融资成功回调
   /// [onAuctionChanged] 拍卖变更回调
@@ -27,6 +28,7 @@ class CharacterDetailTradeHeaderActions extends StatefulWidget {
     required this.tradeHistoryRepository,
     required this.oosRepository,
     required this.isGameMaster,
+    required this.showTopWeekHistory,
     required this.currentUserName,
     required this.onSacrificeChanged,
     required this.onAuctionChanged,
@@ -55,6 +57,9 @@ class CharacterDetailTradeHeaderActions extends StatefulWidget {
 
   /// 当前用户是否为 GM
   final bool isGameMaster;
+
+  /// 是否显示萌王记录入口
+  final bool showTopWeekHistory;
 
   /// 当前登录用户名
   final String currentUserName;
@@ -171,6 +176,12 @@ class _CharacterDetailTradeHeaderActionsState
         label: '往期拍卖',
         icon: LucideIcons.history,
       ),
+      if (widget.showTopWeekHistory)
+        const _TradeHeaderActionEntry(
+          type: _TradeHeaderActionType.topWeekHistory,
+          label: '萌王记录',
+          icon: LucideIcons.chartLine,
+        ),
       if (widget.header.canChangeAvatar)
         const _TradeHeaderActionEntry(
           type: _TradeHeaderActionType.changeAvatar,
@@ -294,6 +305,13 @@ class _CharacterDetailTradeHeaderActionsState
         await _openAuctionSheet(context);
       case _TradeHeaderActionType.auctionHistory:
         await _openAuctionHistorySheet(context);
+      case _TradeHeaderActionType.topWeekHistory:
+        await showCharacterTopWeekHistorySheet(
+          context,
+          repository: widget.repository,
+          characterId: widget.header.characterId,
+          characterName: widget.header.name,
+        );
       case _TradeHeaderActionType.changeAvatar:
         await _openAvatarUpdateSheet(context);
       case _TradeHeaderActionType.tradeHistory:

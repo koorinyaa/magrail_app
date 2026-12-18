@@ -22,18 +22,11 @@ class _AuctionHistoryHeader extends StatelessWidget {
   /// [context] 当前组件上下文
   @override
   Widget build(BuildContext context) {
-    final displayName = _displayName;
     return AppBottomSheetHeader(
       icon: LucideIcons.history,
       title: '往期拍卖',
-      subtitle: '#$characterId 「$displayName」',
+      subtitle: TinygrailFormatters.characterLabel(characterId, characterName),
     );
-  }
-
-  /// 角色展示名称
-  String get _displayName {
-    final name = TinygrailFormatters.decodeHtmlEntities(characterName).trim();
-    return name.isEmpty ? '角色' : name;
   }
 }
 

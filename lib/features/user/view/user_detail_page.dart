@@ -416,8 +416,7 @@ class _UserDetailPageState extends State<UserDetailPage> {
         hidePrivateValues: _hidePrivateAssetValues,
         onRevealHoldings:
             !_controller.isCurrentUser &&
-                widget.preferences.hiddenFeaturesEnabled &&
-                widget.preferences.revealPrivateUserHoldingsEnabled
+                widget.preferences.canUseHiddenFeatures
             ? _revealCharacterHoldings
             : null,
         onRetry: _controller.refreshCharaOverview,

@@ -27,6 +27,33 @@ class Formatters {
     return '$_tinygrailCurrencySymbol${_formatTruncatedDecimal(value, currency)}';
   }
 
+  /// 格式化 Tinygrail 金额，超过两位的小数直接截去
+  ///
+  /// [value] 不含千分位和指数的十进制金额
+  static String tinygrailCurrencyFromDecimal(String value) {
+    final parts = value.split('.');
+    final integer = parts.first.startsWith('-')
+        ? parts.first.substring(1)
+        : parts.first;
+    final fraction = parts.length == 2 ? parts.last : '';
+    final displayFraction =
+        (fraction.length > 2 ? fraction.substring(0, 2) : fraction)
+            .replaceFirst(RegExp(r'0+$'), '');
+    final symbols = currency.symbols;
+    final grouped = integer.replaceAll(
+      RegExp(r'\B(?=(\d{3})+$)'),
+      symbols.GROUP_SEP,
+    );
+    final sign =
+        value.startsWith('-') && (integer != '0' || displayFraction.isNotEmpty)
+        ? symbols.MINUS_SIGN
+        : '';
+    final decimal = displayFraction.isEmpty
+        ? ''
+        : '${symbols.DECIMAL_SEP}$displayFraction';
+    return '$_tinygrailCurrencySymbol$sign$grouped$decimal';
+  }
+
   /// 格式化数字千分组
   ///
   /// [value] 原始数值

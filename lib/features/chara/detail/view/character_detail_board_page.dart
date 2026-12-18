@@ -196,17 +196,11 @@ class _CharacterDetailBoardPageState extends State<CharacterDetailBoardPage> {
   /// 查询董事会成员未公开持股
   ///
   /// [member] 董事会成员
-  Future<int?> _revealMemberStock(CharacterDetailBoardMember member) async {
-    final username = member.name.trim();
-    if (username.isEmpty) {
-      return null;
-    }
-
-    final holding = await widget.repository.fetchUserCharacterHolding(
+  Future<int?> _revealMemberStock(CharacterDetailBoardMember member) {
+    return widget.repository.fetchUserCharacterHoldingTotal(
       widget.characterId,
-      username,
+      member.name,
     );
-    return holding?.total;
   }
 
   /// 页面标题

@@ -27,6 +27,7 @@ import 'package:magrail_app/features/chara/detail/repository/character_detail_re
 import 'package:magrail_app/features/chara/detail/widgets/character_detail_avatar_update_sheet.dart';
 import 'package:magrail_app/features/chara/detail/widgets/character_detail_bangumi_related_sheet.dart';
 import 'package:magrail_app/features/chara/detail/widgets/character_detail_sacrifice_sheet.dart';
+import 'package:magrail_app/features/chara/top_week/widgets/character_top_week_history_sheet.dart';
 import 'package:magrail_app/features/chara/trade_history/repository/character_trade_history_repository.dart';
 import 'package:magrail_app/features/chara/trade_history/widgets/character_trade_history_sheet.dart';
 import 'package:magrail_app/features/chara/tower/widgets/tower_ranking_badges.dart';
