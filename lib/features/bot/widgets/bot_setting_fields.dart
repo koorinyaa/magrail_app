@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
+import 'package:magrail_app/shared/widgets/app_switch.dart';
 
 import 'bot_sheet_scaffold.dart';
 import 'bot_ui_tokens.dart';
@@ -119,7 +120,6 @@ class BotSettingSwitchRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final isDark = colorScheme.brightness == Brightness.dark;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -155,35 +155,7 @@ class BotSettingSwitchRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              Switch(
-                value: value,
-                onChanged: disabled ? null : onChanged,
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                thumbColor: WidgetStateProperty.resolveWith((states) {
-                  if (states.contains(WidgetState.selected)) {
-                    return null;
-                  }
-                  return colorScheme.onSurfaceVariant.withValues(
-                    alpha: isDark ? 0.92 : 0.78,
-                  );
-                }),
-                trackColor: WidgetStateProperty.resolveWith((states) {
-                  if (states.contains(WidgetState.selected)) {
-                    return null;
-                  }
-                  return colorScheme.onSurfaceVariant.withValues(
-                    alpha: isDark ? 0.24 : 0.16,
-                  );
-                }),
-                trackOutlineColor: WidgetStateProperty.resolveWith((states) {
-                  if (states.contains(WidgetState.selected)) {
-                    return null;
-                  }
-                  return colorScheme.outlineVariant.withValues(
-                    alpha: isDark ? 0.72 : 0.44,
-                  );
-                }),
-              ),
+              AppSwitch(value: value, onChanged: disabled ? null : onChanged),
             ],
           ),
           if (detail != null) ...[const SizedBox(height: 8), detail!],

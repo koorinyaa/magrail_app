@@ -20,7 +20,6 @@ class _LockTotalSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final isDark = colorScheme.brightness == Brightness.dark;
 
     return Material(
       color: Colors.transparent,
@@ -81,38 +80,7 @@ class _LockTotalSwitch extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 10),
-                Switch(
-                  value: value,
-                  onChanged: onChanged,
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  thumbColor: WidgetStateProperty.resolveWith((states) {
-                    if (states.contains(WidgetState.selected)) {
-                      return null;
-                    }
-
-                    return colorScheme.onSurfaceVariant.withValues(
-                      alpha: isDark ? 0.92 : 0.78,
-                    );
-                  }),
-                  trackColor: WidgetStateProperty.resolveWith((states) {
-                    if (states.contains(WidgetState.selected)) {
-                      return null;
-                    }
-
-                    return colorScheme.onSurfaceVariant.withValues(
-                      alpha: isDark ? 0.24 : 0.16,
-                    );
-                  }),
-                  trackOutlineColor: WidgetStateProperty.resolveWith((states) {
-                    if (states.contains(WidgetState.selected)) {
-                      return null;
-                    }
-
-                    return colorScheme.outlineVariant.withValues(
-                      alpha: isDark ? 0.72 : 0.44,
-                    );
-                  }),
-                ),
+                AppSwitch(value: value, onChanged: onChanged),
               ],
             ),
           ),

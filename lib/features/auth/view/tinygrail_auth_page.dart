@@ -8,6 +8,7 @@ import 'package:magrail_app/core/storage/app_preferences.dart';
 import 'package:magrail_app/core/utils/user_error_message.dart';
 import 'package:magrail_app/core/widgets/app_confirm_dialog.dart';
 import 'package:magrail_app/core/widgets/secondary_page_sliver_app_bar.dart';
+import 'package:magrail_app/shared/widgets/app_switch.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 /// Tinygrail 授权页面
@@ -357,7 +358,7 @@ class _AuthMirrorSwitchTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Switch(value: value, onChanged: isUpdating ? null : onChanged),
+            AppSwitch(value: value, onChanged: isUpdating ? null : onChanged),
           ],
         ),
       ),

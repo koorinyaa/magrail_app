@@ -15,6 +15,8 @@ class _TempleAssetMagicActionSheetState
   final GlobalKey<TempleAssetMagicCharacterSearchPanelState> _searchPanelKey =
       GlobalKey<TempleAssetMagicCharacterSearchPanelState>();
   final TextEditingController _amountController = TextEditingController();
+  final SheetScrollController _starForcesScrollController =
+      SheetScrollController();
   final ValueNotifier<bool> _stardustDownSacrificesNotifier =
       ValueNotifier<bool>(false);
   final TempleAssetMagicActionController _actionController =
@@ -51,6 +53,7 @@ class _TempleAssetMagicActionSheetState
   @override
   void dispose() {
     _amountController.dispose();
+    _starForcesScrollController.dispose();
     _stardustDownSacrificesNotifier.dispose();
     super.dispose();
   }
@@ -67,6 +70,10 @@ class _TempleAssetMagicActionSheetState
   /// [context] 当前组件树上下文
   @override
   Widget build(BuildContext context) {
+    if (widget.action == TempleAssetMagicAction.starForces) {
+      return _buildStarForcesSheet(context);
+    }
+
     final mediaQuery = MediaQuery.of(context);
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = colorScheme.brightness == Brightness.dark;
@@ -74,71 +81,145 @@ class _TempleAssetMagicActionSheetState
         ? colorScheme.surfaceContainerLow
         : colorScheme.surfaceContainerLowest;
 
-    // 冲星会连续请求多个接口，执行中禁止外部关闭打断刷新边界
-    return PopScope(
-      canPop: !_TempleAssetMagicStateQueries(this)._locksSheetClose,
-      child: Padding(
-        padding: EdgeInsets.only(bottom: mediaQuery.viewInsets.bottom),
-        child: ClipRRect(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: backgroundColor,
-              border: Border(
-                top: BorderSide(
-                  color: colorScheme.outlineVariant.withValues(
-                    alpha: isDark ? 0.32 : 0.58,
-                  ),
+    return Padding(
+      padding: EdgeInsets.only(bottom: mediaQuery.viewInsets.bottom),
+      child: ClipRRect(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: backgroundColor,
+            border: Border(
+              top: BorderSide(
+                color: colorScheme.outlineVariant.withValues(
+                  alpha: isDark ? 0.32 : 0.58,
                 ),
               ),
             ),
-            child: SafeArea(
-              left: false,
-              right: false,
-              top: false,
-              child: Padding(
-                padding: AppSafeAreaInsets.fromLTRB(
-                  context,
-                  left: 20,
-                  top: 10,
-                  right: 20,
-                  bottom: 16,
+          ),
+          child: SafeArea(
+            left: false,
+            right: false,
+            top: false,
+            child: Padding(
+              padding: AppSafeAreaInsets.fromLTRB(
+                context,
+                left: 20,
+                top: 10,
+                right: 20,
+                bottom: 16,
+              ),
+              child: Stack(
+                children: [
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const AppBottomSheetDragHandle(),
+                      const SizedBox(height: 10),
+                      Flexible(
+                        child:
+                            _TempleAssetMagicStateQueries(
+                              this,
+                            )._isShowingCharacterSearch
+                            ? _TempleAssetMagicSearchConfig(
+                                this,
+                              )._buildCharacterSearchPanel()
+                            : SingleChildScrollView(child: _buildBody(context)),
+                      ),
+                    ],
+                  ),
+                  if (_TempleAssetMagicStateQueries(
+                        this,
+                      )._isShowingCharacterSearch &&
+                      _isSubmitting &&
+                      _progressText.isNotEmpty)
+                    Positioned.fill(
+                      child: _TempleAssetMagicProgressOverlay(
+                        text: _progressText,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 使用共用抽屉显示星之力表单，键盘出现时由抽屉视口统一避让
+  ///
+  /// [context] 当前组件树上下文
+  Widget _buildStarForcesSheet(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = colorScheme.brightness == Brightness.dark;
+    final backgroundColor = isDark
+        ? colorScheme.surfaceContainerLow
+        : colorScheme.surfaceContainerLowest;
+
+    // 冲星连续提交期间同时阻止遮罩、返回和下拉关闭
+    return SheetPopScope<void>(
+      canPop: !_TempleAssetMagicStateQueries(this)._locksSheetClose,
+      child: ClipRRect(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: backgroundColor,
+            border: Border(
+              top: BorderSide(
+                color: colorScheme.outlineVariant.withValues(
+                  alpha: isDark ? 0.32 : 0.58,
                 ),
-                child: Stack(
-                  children: [
-                    Column(
+              ),
+            ),
+          ),
+          child: SafeArea(
+            top: false,
+            left: false,
+            right: false,
+            child: Stack(
+              children: [
+                SheetScrollable(
+                  controller: _starForcesScrollController,
+                  child: SingleChildScrollView(
+                    controller: _starForcesScrollController,
+                    physics: const ClampingScrollPhysics(),
+                    child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const AppBottomSheetDragHandle(),
-                        const SizedBox(height: 10),
-                        Flexible(
-                          child:
-                              _TempleAssetMagicStateQueries(
-                                this,
-                              )._isShowingCharacterSearch
-                              ? _TempleAssetMagicSearchConfig(
-                                  this,
-                                )._buildCharacterSearchPanel()
-                              : SingleChildScrollView(
-                                  child: _buildBody(context),
-                                ),
+                        AppCenteredBottomSheetHeader(
+                          title: '星之力',
+                          subtitle: TinygrailFormatters.characterLabel(
+                            _data.characterId,
+                            _data.characterName,
+                          ),
+                          onClose: () =>
+                              unawaited(Navigator.of(context).maybePop()),
+                          closeButtonBackground:
+                              colorScheme.surfaceContainerHighest,
+                        ),
+                        Padding(
+                          padding: AppSafeAreaInsets.fromLTRB(
+                            context,
+                            left: 20,
+                            top: 4,
+                            right: 20,
+                            bottom: 16,
+                          ),
+                          child: _buildStarForces(context),
                         ),
                       ],
                     ),
-                    if (_TempleAssetMagicStateQueries(
-                          this,
-                        )._isShowingCharacterSearch &&
-                        _isSubmitting &&
-                        _progressText.isNotEmpty)
-                      Positioned.fill(
-                        child: _TempleAssetMagicProgressOverlay(
-                          text: _progressText,
-                        ),
-                      ),
-                  ],
+                  ),
                 ),
-              ),
+                if (_isSubmitting && _progressText.isNotEmpty)
+                  Positioned.fill(
+                    child: _TempleAssetMagicProgressOverlay(
+                      text: _progressText,
+                    ),
+                  ),
+              ],
             ),
           ),
         ),
@@ -162,15 +243,8 @@ class _TempleAssetMagicActionSheetState
               characterId: _data.characterId,
             ),
             const SizedBox(height: 16),
-            switch (widget.action) {
-              TempleAssetMagicAction.chaosCube => _buildChaosConfirm(context),
-              TempleAssetMagicAction.starForces => _buildStarForces(context),
-              _ when _selectedCharacter == null => const SizedBox.shrink(),
-              TempleAssetMagicAction.guidepost => const SizedBox.shrink(),
-              TempleAssetMagicAction.fisheye => const SizedBox.shrink(),
-              TempleAssetMagicAction.stardust => const SizedBox.shrink(),
-              TempleAssetMagicAction.starbreak => const SizedBox.shrink(),
-            },
+            if (widget.action == TempleAssetMagicAction.chaosCube)
+              _buildChaosConfirm(context),
           ],
         ),
         if (_isSubmitting && _progressText.isNotEmpty)
@@ -220,6 +294,7 @@ class _TempleAssetMagicActionSheetState
         _data.sacrifices > 0 &&
         _data.assets >= requiredTempleAmount &&
         actionContext.availableAmount >= requiredStockAmount;
+    final submitLabel = _isFillStar ? (canFillStar ? '冲星' : '数量不足') : '转化';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -286,8 +361,6 @@ class _TempleAssetMagicActionSheetState
             ],
           ),
         ],
-        if (_isFillStar && !canFillStar)
-          const _TempleAssetMagicInlineWarning(text: '固定资产或活股数量不足'),
         const SizedBox(height: 16),
         SizedBox(
           height: 42,
@@ -300,7 +373,7 @@ class _TempleAssetMagicActionSheetState
             onPressed: !_isSubmitting && (!_isFillStar || canFillStar)
                 ? _submitStarForcesAction
                 : null,
-            child: Text(_isSubmitting ? '处理中' : (_isFillStar ? '冲星' : '转化')),
+            child: Text(_isSubmitting ? '处理中' : submitLabel),
           ),
         ),
       ],

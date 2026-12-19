@@ -361,14 +361,14 @@ class _TempleAssetMagicQuickButton extends StatelessWidget {
   }
 }
 
-/// 圣殿资产魔法道具开关行
+/// 显示冲星开关，并在开关行外展示完整消耗说明
 class _TempleAssetMagicSwitchRow extends StatelessWidget {
-  /// 创建圣殿资产魔法道具开关行
+  /// 创建冲星开关行及下方说明
   ///
   /// [label] 标签文案
   /// [value] 当前值
   /// [onChanged] 切换回调
-  /// [detail] 说明文案
+  /// [detail] 开关行下方的消耗说明
   const _TempleAssetMagicSwitchRow({
     required this.label,
     required this.value,
@@ -385,53 +385,34 @@ class _TempleAssetMagicSwitchRow extends StatelessWidget {
   /// 切换回调
   final ValueChanged<bool>? onChanged;
 
-  /// 说明文案
+  /// 开关行下方的消耗说明
   final String detail;
 
-  /// 构建圣殿资产魔法道具开关行
+  /// 构建开关行和不参与切换的说明区域
   ///
   /// [context] 当前组件树上下文
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final isDark = colorScheme.brightness == Brightness.dark;
     final enabled = onChanged != null;
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: enabled ? () => onChanged!(!value) : null,
-        borderRadius: BorderRadius.circular(18),
-        child: DecoratedBox(
-          decoration: _insetDecoration(context),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-            child: Row(
-              children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: colorScheme.primary.withValues(
-                      alpha: value ? 0.14 : 0.08,
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Icon(
-                      LucideIcons.starPlus,
-                      size: 18,
-                      color: value
-                          ? colorScheme.primary
-                          : colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: enabled ? () => onChanged!(!value) : null,
+            borderRadius: BorderRadius.circular(18),
+            child: DecoratedBox(
+              decoration: _insetDecoration(context),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
                         label,
                         style: TextStyle(
                           color: colorScheme.onSurface,
@@ -440,59 +421,28 @@ class _TempleAssetMagicSwitchRow extends StatelessWidget {
                           height: 1,
                         ),
                       ),
-                      const SizedBox(height: 5),
-                      Text(
-                        detail,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: colorScheme.onSurfaceVariant,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          height: 1,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: 10),
+                    AppSwitch(value: value, onChanged: onChanged),
+                  ],
                 ),
-                const SizedBox(width: 10),
-                Switch(
-                  value: value,
-                  onChanged: onChanged,
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  thumbColor: WidgetStateProperty.resolveWith((states) {
-                    if (states.contains(WidgetState.selected)) {
-                      return null;
-                    }
-
-                    return colorScheme.onSurfaceVariant.withValues(
-                      alpha: isDark ? 0.92 : 0.78,
-                    );
-                  }),
-                  trackColor: WidgetStateProperty.resolveWith((states) {
-                    if (states.contains(WidgetState.selected)) {
-                      return null;
-                    }
-
-                    return colorScheme.onSurfaceVariant.withValues(
-                      alpha: isDark ? 0.24 : 0.16,
-                    );
-                  }),
-                  trackOutlineColor: WidgetStateProperty.resolveWith((states) {
-                    if (states.contains(WidgetState.selected)) {
-                      return null;
-                    }
-
-                    return colorScheme.outlineVariant.withValues(
-                      alpha: isDark ? 0.72 : 0.44,
-                    );
-                  }),
-                ),
-              ],
+              ),
             ),
           ),
         ),
-      ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 10, 0),
+          child: Text(
+            detail,
+            style: TextStyle(
+              color: colorScheme.onSurfaceVariant,
+              fontSize: 12,
+              fontWeight: FontWeight.w400,
+              height: 1.4,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

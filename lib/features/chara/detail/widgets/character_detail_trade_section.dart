@@ -15,6 +15,7 @@ import 'package:magrail_app/features/chara/detail/repository/character_detail_re
 import 'package:magrail_app/features/chara/widgets/character_pill_tab_bar.dart';
 import 'package:magrail_app/features/user/repository/user_repository.dart';
 import 'package:magrail_app/shared/widgets/app_bottom_sheet_header.dart';
+import 'package:magrail_app/shared/widgets/app_switch.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 

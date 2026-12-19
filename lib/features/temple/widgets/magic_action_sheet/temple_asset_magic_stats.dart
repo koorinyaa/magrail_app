@@ -209,34 +209,6 @@ class _TempleAssetUserAssetStatsItem extends StatelessWidget {
   }
 }
 
-/// 圣殿资产魔法道具内联警告
-class _TempleAssetMagicInlineWarning extends StatelessWidget {
-  /// 创建圣殿资产魔法道具内联警告
-  ///
-  /// [text] 警告文案
-  const _TempleAssetMagicInlineWarning({required this.text});
-
-  /// 警告文案
-  final String text;
-
-  /// 构建圣殿资产魔法道具内联警告
-  ///
-  /// [context] 当前组件树上下文
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return Text(
-      text,
-      style: TextStyle(
-        color: colorScheme.error,
-        fontSize: 12,
-        fontWeight: FontWeight.w700,
-      ),
-    );
-  }
-}
-
 /// 圣殿资产魔法道具进度遮罩
 class _TempleAssetMagicProgressOverlay extends StatelessWidget {
   /// 创建圣殿资产魔法道具进度遮罩

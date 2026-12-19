@@ -13,6 +13,7 @@ import 'package:magrail_app/features/chara/auction/repository/auction_repository
 import 'package:magrail_app/features/chara/auction/widgets/auction_history_sheet.dart';
 import 'package:magrail_app/shared/widgets/app_bottom_sheet.dart';
 import 'package:magrail_app/shared/widgets/app_bottom_sheet_header.dart';
+import 'package:magrail_app/shared/widgets/app_switch.dart';
 import 'package:smooth_sheets/smooth_sheets.dart';
 
 part 'auction_bid_sheet_controls.dart';

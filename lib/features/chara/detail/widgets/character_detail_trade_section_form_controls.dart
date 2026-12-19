@@ -181,32 +181,7 @@ class _TradeIcebergOption extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 12),
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  curve: Curves.easeOutCubic,
-                  width: 20,
-                  height: 20,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: value ? colorScheme.primary : Colors.transparent,
-                    border: value
-                        ? null
-                        : Border.all(
-                            color: colorScheme.outlineVariant.withValues(
-                              alpha: isDark ? 0.72 : 0.86,
-                            ),
-                            width: 1.2,
-                          ),
-                  ),
-                  child: value
-                      ? const Icon(
-                          Icons.check_rounded,
-                          color: Colors.white,
-                          size: 14,
-                        )
-                      : null,
-                ),
+                AppSwitch(value: value, onChanged: onChanged),
               ],
             ),
           ),

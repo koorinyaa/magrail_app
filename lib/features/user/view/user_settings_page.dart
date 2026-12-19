@@ -14,6 +14,7 @@ import 'package:magrail_app/core/widgets/app_confirm_dialog.dart';
 import 'package:magrail_app/core/widgets/app_loading_dialog.dart';
 import 'package:magrail_app/core/widgets/secondary_page_sliver_app_bar.dart';
 import 'package:magrail_app/features/user/repository/user_repository.dart';
+import 'package:magrail_app/shared/widgets/app_switch.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 part 'user_settings_page_about.dart';
