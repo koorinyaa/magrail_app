@@ -47,13 +47,20 @@ class MainMobileNavigationDock extends StatelessWidget {
           constraints: const BoxConstraints(
             maxWidth: _mainMobileNavigationDockMaxWidth,
           ),
-          child: GlassTabBar.bottom(
-            tabs: [for (final tab in dockTabs) _buildGlassTab(tab)],
-            quality: useLiquidGlass
-                ? GlassQuality.premium
-                : GlassQuality.minimal,
-            selectedIndex: selectedIndex < 0 ? 0 : selectedIndex,
-            onTabSelected: (index) => onTabSelected(dockTabs[index]),
+          child: MediaQuery(
+            // 首次采样前沿用应用主题，随后由后方内容决定图标和文字明暗
+            data: MediaQuery.of(
+              context,
+            ).copyWith(platformBrightness: Theme.of(context).brightness),
+            child: GlassTabBar.bottom(
+              tabs: [for (final tab in dockTabs) _buildGlassTab(tab)],
+              adaptiveBrightness: true,
+              quality: useLiquidGlass
+                  ? GlassQuality.premium
+                  : GlassQuality.minimal,
+              selectedIndex: selectedIndex < 0 ? 0 : selectedIndex,
+              onTabSelected: (index) => onTabSelected(dockTabs[index]),
+            ),
           ),
         ),
       ),

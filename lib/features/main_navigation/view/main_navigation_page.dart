@@ -13,6 +13,7 @@ import 'package:magrail_app/features/chara/view/character_page.dart';
 import 'package:magrail_app/features/home/view/main_home_view.dart';
 import 'package:magrail_app/features/ico/repository/ico_character_repository.dart';
 import 'package:magrail_app/features/main_navigation/model/main_tab.dart';
+import 'package:magrail_app/features/main_navigation/widgets/chrome/main_navigation_glass_body.dart';
 import 'package:magrail_app/features/main_navigation/widgets/chrome/main_navigation_search_header.dart';
 import 'package:magrail_app/features/main_navigation/widgets/navigation/main_mobile_navigation_dock.dart';
 import 'package:magrail_app/features/oos/repository/tinygrail_oos_repository.dart';
@@ -152,21 +153,21 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
   /// [context] 当前组件树上下文
   @override
   Widget build(BuildContext context) {
+    final backgroundColor = _mainNavigationBackgroundColor(context);
     return Scaffold(
-      backgroundColor: _mainNavigationBackgroundColor(context),
+      backgroundColor: backgroundColor,
       extendBody: true,
-      body: Stack(
-        children: [
-          _buildMainContent(),
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: MainMobileNavigationDock(
-              currentTab: _currentTab,
-              useLiquidGlass: _useLiquidGlass,
-              onTabSelected: _selectTab,
-            ),
+      body: MainNavigationGlassBody(
+        backgroundColor: backgroundColor,
+        content: Stack(children: [_buildMainContent()]),
+        navigation: Align(
+          alignment: Alignment.bottomCenter,
+          child: MainMobileNavigationDock(
+            currentTab: _currentTab,
+            useLiquidGlass: _useLiquidGlass,
+            onTabSelected: _selectTab,
           ),
-        ],
+        ),
       ),
     );
   }
