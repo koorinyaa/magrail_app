@@ -231,7 +231,7 @@ class _UserCharacterHoldingPillState extends State<_UserCharacterHoldingPill> {
       return '${Formatters.groupedNumber(holdings)}股';
     }
     if (widget.onRevealHoldings != null) {
-      return '点击查看';
+      return '查看持股';
     }
     return '-- 股';
   }

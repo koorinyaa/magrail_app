@@ -77,7 +77,8 @@ class CharacterDetailBoardSliverList extends StatelessWidget {
           showDivider: index < items.length - 1,
           // 分割线从昵称左侧起始，董事会列表需计入头像前的序号宽度
           dividerLeadingInset: showSerialNumber ? 109 : 70,
-          child: _BoardSliverListItem(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 4),
             child: CharacterDetailBoardMemberRow(
               member: item,
               serialNumber: showSerialNumber ? index + 1 : null,
@@ -88,6 +89,15 @@ class CharacterDetailBoardSliverList extends StatelessWidget {
                   ? null
                   : () => onTempleTap!(temple),
               onRevealStock: onRevealStock,
+              // 将水平留白放入点击区域，完整列表的波纹与用户角色列表一样铺满整行
+              contentPadding: AppSafeAreaInsets.fromLTRB(
+                context,
+                left: 18,
+                top: 0,
+                right: 18,
+                bottom: 0,
+              ),
+              tapBorderRadius: BorderRadius.zero,
             ),
           ),
         );

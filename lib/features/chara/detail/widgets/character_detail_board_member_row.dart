@@ -30,6 +30,8 @@ class CharacterDetailBoardMemberRow extends StatefulWidget {
   /// [onTap] 点击成员回调
   /// [onTempleTap] 点击圣殿数据回调
   /// [onRevealStock] 未公开持股查询回调
+  /// [contentPadding] 波纹区域内的内容留白
+  /// [tapBorderRadius] 点击反馈圆角，可为空，默认使用圆角预览样式
   const CharacterDetailBoardMemberRow({
     super.key,
     required this.member,
@@ -39,6 +41,8 @@ class CharacterDetailBoardMemberRow extends StatefulWidget {
     this.onTap,
     this.onTempleTap,
     this.onRevealStock,
+    this.contentPadding = const EdgeInsets.symmetric(horizontal: 6),
+    this.tapBorderRadius,
   });
 
   /// 董事会成员
@@ -61,6 +65,12 @@ class CharacterDetailBoardMemberRow extends StatefulWidget {
 
   /// 未公开持股查询回调
   final CharacterDetailBoardMemberStockResolver? onRevealStock;
+
+  /// 波纹区域内的内容留白
+  final EdgeInsetsGeometry contentPadding;
+
+  /// 点击反馈圆角，可为空，默认使用圆角预览样式
+  final BorderRadius? tapBorderRadius;
 
   /// 创建角色董事会成员行状态
   @override
@@ -142,6 +152,8 @@ class _CharacterDetailBoardMemberRowState
         username: widget.member.name,
         stockPill: stockPill,
         onOpenUser: widget.onTap,
+        contentPadding: widget.contentPadding,
+        tapBorderRadius: widget.tapBorderRadius ?? BorderRadius.circular(16),
       );
     }
 
@@ -151,11 +163,11 @@ class _CharacterDetailBoardMemberRowState
       color: Colors.transparent,
       child: InkWell(
         onTap: widget.onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: widget.tapBorderRadius ?? BorderRadius.circular(16),
         child: SizedBox(
           height: 64,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
+            padding: widget.contentPadding,
             child: Row(
               children: [
                 _BoardMemberSerialText(serialNumber: serialNumber),
@@ -227,7 +239,7 @@ class _CharacterDetailBoardMemberRowState
     }
 
     if (_canRevealStock) {
-      return '点击查看';
+      return '查看持股';
     }
 
     if (_revealedBalance == 0) {
