@@ -30,7 +30,7 @@ class CharacterTopWeekSample {
   /// [price] 当前评估价
   /// [extra] 溢出金额
   /// [auctionShares] 竞拍股数
-  /// [valhallaShares] 英灵殿股数
+  /// [valhallaShares] 英灵殿股数，可为负值
   /// [bidderCount] 竞拍人数
   const CharacterTopWeekSample._({
     required this.slot,
@@ -61,7 +61,7 @@ class CharacterTopWeekSample {
   /// 竞拍股数
   final int auctionShares;
 
-  /// 英灵殿股数
+  /// 英灵殿股数，可为负值
   final int valhallaShares;
 
   /// 竞拍人数
@@ -94,7 +94,8 @@ class CharacterTopWeekSample {
       price: _readAmount(entry['price']),
       extra: _readAmount(entry['extra']),
       auctionShares: _readCount(entry['auctionShares']),
-      valhallaShares: _readCount(entry['valhallaShares']),
+      // 英灵殿股数允许为负，仅校验整数类型，其他统计值仍保留各自下限
+      valhallaShares: _readCount(entry['valhallaShares'], minimum: null),
       bidderCount: _readCount(entry['bidderCount']),
     );
   }
@@ -108,9 +109,9 @@ class CharacterTopWeekSample {
   /// 读取整数统计值
   ///
   /// [value] 接口原始整数
-  /// [minimum] 允许的最小值
-  static int _readCount(Object? value, {int minimum = 0}) {
-    if (value is! int || value < minimum) {
+  /// [minimum] 允许的最小值，可为空，为空时仅校验整数类型
+  static int _readCount(Object? value, {int? minimum = 0}) {
+    if (value is! int || (minimum != null && value < minimum)) {
       throw const FormatException('萌王快照的计数无效');
     }
     return value;
