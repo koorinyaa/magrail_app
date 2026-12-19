@@ -208,6 +208,7 @@ class TempleRefineHeroHud extends StatelessWidget {
     final invalidated = controller.sessionInvalidated;
     final levelDelta = invalidated ? null : controller.lastSettledLevelDelta;
     final lastSettlement = invalidated ? null : controller.lastSettlement;
+    // 跳过全屏结算演出时用等级滚轮反馈结果，文字流光独立于结算动画偏好
     final previousRefine =
         !controller.animationEnabled &&
             !MediaQuery.disableAnimationsOf(context) &&
@@ -223,7 +224,6 @@ class TempleRefineHeroHud extends StatelessWidget {
       refine: refine,
       previousRefine: previousRefine,
       settlementSequence: controller.settlementSequence,
-      animatePlatinum: controller.animationEnabled,
       panel: panel,
       isLoadingPanel: controller.isLoadingPanel,
       levelDelta: levelDelta,
@@ -378,7 +378,6 @@ class TempleRefineHeroHud extends StatelessWidget {
   /// [refine] 当前精炼等级
   /// [previousRefine] 上一次结算前的精炼等级，无切换过渡时为空
   /// [settlementSequence] 结算递增序号，用于识别新一次结算并触发过渡
-  /// [animatePlatinum] 精炼等级达到 +25 或以上时是否允许播放流光
   /// [panel] 当前精炼面板快照，未加载完成时为空
   /// [isLoadingPanel] 是否处于首次加载面板阶段
   /// [levelDelta] 本页面上次结算的等级差值，未结算、无变动或刷新后不展示变动提示
@@ -388,7 +387,6 @@ class TempleRefineHeroHud extends StatelessWidget {
     required int refine,
     required int? previousRefine,
     required int settlementSequence,
-    required bool animatePlatinum,
     required TempleRefinePanel? panel,
     required bool isLoadingPanel,
     required int? levelDelta,
@@ -407,7 +405,6 @@ class TempleRefineHeroHud extends StatelessWidget {
               refine: refine,
               previousRefine: previousRefine,
               settlementSequence: settlementSequence,
-              animatePlatinum: animatePlatinum,
             ),
             if (levelDelta != null && levelDelta != 0)
               _LevelDeltaIndicator(delta: levelDelta, palette: palette),
@@ -439,17 +436,10 @@ class _HeroRefineLevelDisplay extends StatelessWidget {
   /// 创建当前精炼等级展示
   ///
   /// [refine] 当前精炼等级
-  /// [animatePlatinum] 精炼等级达到 +25 或以上时是否允许播放流光
-  const _HeroRefineLevelDisplay({
-    required this.refine,
-    required this.animatePlatinum,
-  });
+  const _HeroRefineLevelDisplay({required this.refine});
 
   /// 当前精炼等级
   final int refine;
-
-  /// 精炼等级达到 +25 或以上时是否允许播放流光
-  final bool animatePlatinum;
 
   /// 解析指定精炼等级对应的数字文字样式
   ///
@@ -500,7 +490,7 @@ class _HeroRefineLevelDisplay extends StatelessWidget {
       text: labelText,
       style: textStyle,
       isDark: palette.isDark,
-      animate: animatePlatinum,
+      animate: true,
     );
   }
 }

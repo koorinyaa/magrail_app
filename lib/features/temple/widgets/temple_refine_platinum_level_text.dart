@@ -46,7 +46,7 @@ class _TempleRefinePlatinumLevelTextState
     with SingleTickerProviderStateMixin {
   static const String _shaderAssetPath =
       'assets/shaders/temple_refine_pearl_ripple.frag';
-  static const Duration _meshPeriod = Duration(seconds: 14);
+  static const Duration _meshPeriod = Duration(seconds: 8);
 
   // 浅色主题使用更小的流动幅度，便于阅读数字
   static const double _darkMeshAmplitude = 0.14;

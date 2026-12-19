@@ -87,7 +87,7 @@ class _TempleAssetRefinePageState extends State<TempleAssetRefinePage> {
   bool _lastObservedRefreshing = false;
   bool _lastObservedSessionInvalidated = false;
 
-  /// 当前是否按无动画流程处理（用户关闭动画或系统开启减少动效）
+  /// 当前是否跳过全屏结算动画（用户关闭结算动画或系统开启减少动效）
   bool get _noAnimationMode => _reduceMotion || !_controller.animationEnabled;
 
   /// 当前是否正展示全屏精炼结果页
@@ -355,7 +355,7 @@ class _TempleAssetRefinePageState extends State<TempleAssetRefinePage> {
                             disabled:
                                 _controller.isSubmitting ||
                                 _controller.sessionInvalidated,
-                            noAnimation: _noAnimationMode,
+                            noAnimation: _reduceMotion,
                             onModeSelected: _controller.selectMode,
                           ),
                           const SizedBox(height: 10),
@@ -493,7 +493,7 @@ class _TempleAssetRefinePageState extends State<TempleAssetRefinePage> {
     });
   }
 
-  /// 同一次结算首次定位时，将圣殿卡片滚入可视区
+  /// 同一次结算首次定位时，将圣殿卡片滚入可视区，系统减少动效时立即定位
   ///
   /// [expectedSequence] 期望定位的结算序号
   void _scrollToTopForUpdatedCard({required int expectedSequence}) {
@@ -510,7 +510,7 @@ class _TempleAssetRefinePageState extends State<TempleAssetRefinePage> {
     if (_scrollController.offset <= 1) {
       return;
     }
-    if (_noAnimationMode) {
+    if (_reduceMotion) {
       _scrollController.jumpTo(0);
       return;
     }

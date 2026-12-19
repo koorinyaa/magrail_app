@@ -7,12 +7,10 @@ class _HeroRefineLevelTransition extends StatefulWidget {
   /// [refine] 当前精炼等级
   /// [previousRefine] 上一次结算前的精炼等级，为空时不播放滚动过渡
   /// [settlementSequence] 结算递增序号，仅序号变化时触发单次滚动
-  /// [animatePlatinum] 精炼等级达到 +25 或以上时是否允许播放流光
   const _HeroRefineLevelTransition({
     required this.refine,
     required this.previousRefine,
     required this.settlementSequence,
-    required this.animatePlatinum,
   });
 
   /// 差 1 级时的数字滚轮时长
@@ -41,9 +39,6 @@ class _HeroRefineLevelTransition extends StatefulWidget {
 
   /// 结算递增序号，用于识别新一次结算
   final int settlementSequence;
-
-  /// 精炼等级达到 +25 或以上时是否允许播放流光
-  final bool animatePlatinum;
 
   /// 按滚动步数计算播放时长，限制大跨度变化的总时长
   ///
@@ -275,10 +270,7 @@ class _HeroRefineLevelTransitionState extends State<_HeroRefineLevelTransition>
     if (MediaQuery.disableAnimationsOf(context) ||
         steps == null ||
         !_controller.isAnimating) {
-      return _HeroRefineLevelDisplay(
-        refine: widget.refine,
-        animatePlatinum: widget.animatePlatinum,
-      );
+      return _HeroRefineLevelDisplay(refine: widget.refine);
     }
 
     final fromRefine = steps.first;
