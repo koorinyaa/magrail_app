@@ -16,6 +16,7 @@ import 'package:magrail_app/core/utils/tinygrail_asset_urls.dart';
 import 'package:magrail_app/features/bot/repository/bot_repository.dart';
 import 'package:magrail_app/features/chara/auction/repository/auction_repository.dart';
 import 'package:magrail_app/features/chara/detail/repository/character_detail_repository.dart';
+import 'package:magrail_app/features/chara/detail/repository/character_detail_history_repository.dart';
 import 'package:magrail_app/features/chara/rank/repository/character_rank_repository.dart';
 import 'package:magrail_app/features/chara/trade_history/repository/character_trade_history_repository.dart';
 import 'package:magrail_app/features/chara/tower/repository/tower_repository.dart';
@@ -114,6 +115,9 @@ class AppRepositories {
         apiClient: apiClient,
         botRepository: botRepository,
       ),
+      characterDetailHistory: CharacterDetailHistoryRepository(
+        preferences: preferences,
+      ),
       characterTradeHistory: CharacterTradeHistoryRepository(
         apiClient: apiClient,
       ),
@@ -143,6 +147,7 @@ class AppRepositories {
   ///
   /// [topWeek] 每周萌王仓库
   /// [characterDetail] 角色详情仓库
+  /// [characterDetailHistory] 页面共用的角色浏览历史仓库
   /// [characterTradeHistory] 角色交易记录仓库
   /// [tower] 通天塔仓库
   /// [temple] 圣殿仓库
@@ -161,6 +166,7 @@ class AppRepositories {
     required this.ranking,
     required this.characterRank,
     required this.characterDetail,
+    required this.characterDetailHistory,
     required this.characterTradeHistory,
     required this.tower,
     required this.icoCharacter,
@@ -185,6 +191,9 @@ class AppRepositories {
 
   /// 角色详情仓库
   final CharacterDetailRepository characterDetail;
+
+  /// 页面共用的角色浏览历史仓库
+  final CharacterDetailHistoryRepository characterDetailHistory;
 
   /// 角色交易记录仓库
   final CharacterTradeHistoryRepository characterTradeHistory;

@@ -13,6 +13,7 @@ import 'package:magrail_app/features/chara/detail/model/character_detail_basic_i
 import 'package:magrail_app/features/chara/detail/model/character_detail_history_item.dart';
 import 'package:magrail_app/features/chara/detail/model/character_detail_sacrifice_result.dart';
 import 'package:magrail_app/features/chara/detail/repository/character_detail_repository.dart';
+import 'package:magrail_app/features/chara/detail/repository/character_detail_history_repository.dart';
 import 'package:magrail_app/features/chara/detail/widgets/character_detail_floating_toolbar.dart';
 import 'package:magrail_app/features/chara/detail/widgets/character_detail_history_bar.dart';
 import 'package:magrail_app/features/chara/detail/widgets/character_detail_ico_invest_bar.dart';
@@ -32,6 +33,7 @@ class CharacterDetailPage extends StatefulWidget {
   /// [preferences] 本地偏好设置
   /// [authRepository] Tinygrail 授权仓库
   /// [repository] 角色详情仓库
+  /// [historyRepository] 页面共用的角色浏览历史仓库
   /// [userRepository] 用户仓库
   /// [templeRepository] 圣殿仓库
   /// [magicRepository] 圣殿资产魔法道具仓库
@@ -47,6 +49,7 @@ class CharacterDetailPage extends StatefulWidget {
     required this.preferences,
     required this.authRepository,
     required this.repository,
+    required this.historyRepository,
     required this.userRepository,
     required this.templeRepository,
     required this.magicRepository,
@@ -67,6 +70,9 @@ class CharacterDetailPage extends StatefulWidget {
 
   /// 角色详情仓库
   final CharacterDetailRepository repository;
+
+  /// 页面共用的角色浏览历史仓库
+  final CharacterDetailHistoryRepository historyRepository;
 
   /// 用户仓库
   final UserRepository userRepository;
@@ -135,7 +141,7 @@ class _CharacterDetailPageState extends State<CharacterDetailPage>
     _publicCollectionsRefreshSignal = ValueNotifier<int>(0);
     _publicBoardRefreshSignal = ValueNotifier<int>(0);
     _controller = CharacterDetailController(
-      preferences: widget.preferences,
+      historyRepository: widget.historyRepository,
       repository: widget.repository,
       userRepository: widget.userRepository,
       initialCharacterId: widget.characterId,
@@ -205,7 +211,9 @@ class _CharacterDetailPageState extends State<CharacterDetailPage>
   void didUpdateWidget(covariant CharacterDetailPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     final characterId = widget.characterId;
-    if (characterId == null || characterId <= 0) {
+    if (characterId == null ||
+        characterId <= 0 ||
+        characterId == oldWidget.characterId) {
       return;
     }
 
@@ -214,11 +222,6 @@ class _CharacterDetailPageState extends State<CharacterDetailPage>
       name: widget.initialName?.trim() ?? '',
       avatarUrl: widget.initialAvatarUrl?.trim() ?? '',
     );
-    if (characterId == oldWidget.characterId) {
-      _controller.mergeCurrentHistoryItem(item);
-      return;
-    }
-
     unawaited(_switchToCharacter(item));
   }
 
@@ -411,6 +414,7 @@ class _CharacterDetailPageState extends State<CharacterDetailPage>
       characterId: item.characterId,
       name: item.name,
       avatarUrl: item.avatarUrl,
+      replaceCurrent: true,
     );
   }
 

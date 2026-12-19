@@ -30,10 +30,7 @@ extension _CharacterDetailControllerRefresh on CharacterDetailController {
       return;
     }
 
-    final hasHistoryItem = _history.any(
-      (item) => item.characterId == characterId,
-    );
-    if (!hasHistoryItem) {
+    if (!_pageTypes.containsKey(characterId)) {
       return;
     }
 

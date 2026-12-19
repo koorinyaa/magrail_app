@@ -1,9 +1,7 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:magrail_app/core/network/tinygrail_page.dart';
-import 'package:magrail_app/core/storage/app_preferences.dart';
 import 'package:magrail_app/core/utils/tinygrail_asset_urls.dart';
 import 'package:magrail_app/core/utils/tinygrail_formatters.dart';
 import 'package:magrail_app/features/bangumi/next/repository/next_bangumi_repository.dart';
@@ -14,6 +12,7 @@ import 'package:magrail_app/features/chara/detail/model/character_detail_ico_inf
 import 'package:magrail_app/features/chara/detail/model/character_detail_trade_header.dart';
 import 'package:magrail_app/features/chara/detail/model/character_detail_user_assets.dart';
 import 'package:magrail_app/features/chara/detail/model/character_detail_user_character.dart';
+import 'package:magrail_app/features/chara/detail/repository/character_detail_history_repository.dart';
 import 'package:magrail_app/features/chara/detail/repository/character_detail_repository.dart';
 import 'package:magrail_app/features/user/model/user_assets_fetch_result.dart';
 import 'package:magrail_app/features/user/model/user_character_api_item.dart';
@@ -29,7 +28,7 @@ part 'character_detail_controller_user_assets.dart';
 class CharacterDetailController extends ChangeNotifier {
   /// 创建角色详情页状态控制器
   ///
-  /// [preferences] 本地偏好设置
+  /// [historyRepository] 页面共用的角色浏览历史仓库
   /// [initialCharacterId] 初始角色 ID，可为空
   /// [initialName] 初始角色名称，可为空
   /// [initialAvatarUrl] 初始角色头像地址，可为空
@@ -37,7 +36,7 @@ class CharacterDetailController extends ChangeNotifier {
   /// [repository] 角色详情仓库
   /// [userRepository] 提供用户资产并通知同一授权会话的余额变化
   CharacterDetailController({
-    required this._preferences,
+    required this._historyRepository,
     required this._repository,
     required this._userRepository,
     required this._initialCharacterId,
@@ -48,12 +47,10 @@ class CharacterDetailController extends ChangeNotifier {
        _initialAvatarUrl = initialAvatarUrl ?? '',
        _initialAvatarHeroTag = initialAvatarHeroTag ?? '' {
     _userRepository.addListener(_handleUserRepositoryChanged);
+    _historyRepository.addListener(_handleHistoryChanged);
   }
 
-  // 历史头像切换只保留最近十个
-  static const int _maxHistoryItems = 10;
-
-  final AppPreferences _preferences;
+  final CharacterDetailHistoryRepository _historyRepository;
   final CharacterDetailRepository _repository;
   final UserRepository _userRepository;
   final NextBangumiRepository _bangumiRepository = NextBangumiRepository();
@@ -70,8 +67,6 @@ class CharacterDetailController extends ChangeNotifier {
   int _lastAppliedBalanceRevision = 0;
 
   CharacterDetailHistoryItem? _current;
-  List<CharacterDetailHistoryItem> _history =
-      const <CharacterDetailHistoryItem>[];
   final Map<int, CharacterDetailPageType> _pageTypes =
       <int, CharacterDetailPageType>{};
   // 已上市头部只保存可直接展示的数据，补充接口未完成前不写入
@@ -94,7 +89,7 @@ class CharacterDetailController extends ChangeNotifier {
   CharacterDetailHistoryItem? get current => _current;
 
   /// 角色打开历史
-  List<CharacterDetailHistoryItem> get history => _history;
+  List<CharacterDetailHistoryItem> get history => _historyRepository.items;
 
   /// 当前角色入口头像转场标识
   String? get currentAvatarHeroTag => _currentAvatarHeroTag;
@@ -213,6 +208,7 @@ class CharacterDetailController extends ChangeNotifier {
   void dispose() {
     _isDisposed = true;
     _userRepository.removeListener(_handleUserRepositoryChanged);
+    _historyRepository.removeListener(_handleHistoryChanged);
     _bangumiRepository.close();
     super.dispose();
   }
@@ -224,9 +220,8 @@ class CharacterDetailController extends ChangeNotifier {
     )._syncCurrentUserBalanceFromRepository();
   }
 
-  /// 读取角色浏览历史。有初始角色时打开详情并加载当前用户资产
+  /// 打开初始角色并加载当前用户资产
   void initialize() {
-    _history = _CharacterDetailControllerHistory(this)._readHistory();
     final characterId = _initialCharacterId;
     if (characterId == null || characterId <= 0) {
       return;
@@ -254,33 +249,6 @@ class CharacterDetailController extends ChangeNotifier {
   /// [item] 目标历史角色
   void selectHistoryItem(CharacterDetailHistoryItem item) {
     _openCharacter(item);
-  }
-
-  /// 合并当前角色入口提供的非空历史字段
-  ///
-  /// [item] 当前角色入口提供的角色资料
-  void mergeCurrentHistoryItem(CharacterDetailHistoryItem item) {
-    final current = _current;
-    if (current == null || current.characterId != item.characterId) {
-      return;
-    }
-
-    final mergedItem = item.mergeWith(current);
-    if (mergedItem.name == current.name &&
-        mergedItem.avatarUrl == current.avatarUrl) {
-      return;
-    }
-
-    _current = mergedItem;
-    _history = List<CharacterDetailHistoryItem>.unmodifiable(
-      _history.map(
-        (historyItem) => historyItem.characterId == item.characterId
-            ? mergedItem
-            : historyItem,
-      ),
-    );
-    _CharacterDetailControllerHistory(this)._persistHistory();
-    _notifyIfActive();
   }
 
   /// 投票删除当前角色
@@ -328,17 +296,7 @@ class CharacterDetailController extends ChangeNotifier {
       return;
     }
 
-    CharacterDetailHistoryItem? cached;
-    final nextHistory = <CharacterDetailHistoryItem>[];
-    for (final historyItem in _history) {
-      if (historyItem.characterId == item.characterId) {
-        cached = historyItem;
-        continue;
-      }
-      nextHistory.add(historyItem);
-    }
-
-    final resolvedItem = item.mergeWith(cached);
+    final resolvedItem = _historyRepository.recordOpened(item);
     _current = resolvedItem;
     final resolvedAvatarHeroTag = avatarHeroTag?.trim() ?? '';
     _currentAvatarHeroTag =
@@ -350,13 +308,7 @@ class CharacterDetailController extends ChangeNotifier {
     _tradeHeaders.remove(item.characterId);
     _icoInfos.remove(item.characterId);
     _userAssets.remove(item.characterId);
-    _history = List<CharacterDetailHistoryItem>.unmodifiable(
-      <CharacterDetailHistoryItem>[
-        resolvedItem,
-        ...nextHistory,
-      ].take(_maxHistoryItems),
-    );
-    final historyIds = _history
+    final historyIds = history
         .map((historyItem) => historyItem.characterId)
         .toSet();
     _pageTypes.removeWhere(
@@ -371,7 +323,6 @@ class CharacterDetailController extends ChangeNotifier {
     _userAssets.removeWhere(
       (characterId, _) => !historyIds.contains(characterId),
     );
-    _CharacterDetailControllerHistory(this)._persistHistory();
 
     if (notify) {
       _notifyIfActive();
@@ -460,10 +411,7 @@ class CharacterDetailController extends ChangeNotifier {
         return;
       }
 
-      final hasHistoryItem = _history.any(
-        (item) => item.characterId == characterId,
-      );
-      if (!hasHistoryItem) {
+      if (!_pageTypes.containsKey(characterId)) {
         return;
       }
 

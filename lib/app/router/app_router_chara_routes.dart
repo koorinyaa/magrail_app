@@ -35,6 +35,7 @@ List<RouteBase> buildCharaRoutes(AppDependencies dependencies) {
             preferences: dependencies.preferences,
             authRepository: dependencies.authRepository,
             repository: dependencies.repositories.characterDetail,
+            historyRepository: dependencies.repositories.characterDetailHistory,
             userRepository: dependencies.repositories.user,
             templeRepository: dependencies.repositories.temple,
             magicRepository: dependencies.repositories.templeAssetMagic,

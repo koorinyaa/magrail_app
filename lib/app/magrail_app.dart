@@ -95,6 +95,7 @@ class _MagrailAppState extends State<MagrailApp> {
     _appLifecycleListener.dispose();
     _clipboardDetailController.dispose();
     _router.dispose();
+    widget.dependencies.repositories.characterDetailHistory.dispose();
     widget.dependencies.updateController.removeListener(
       _handleUpdateStateChanged,
     );
