@@ -75,7 +75,10 @@ class _TemplePreviewSkeleton extends StatelessWidget {
     const itemWidth = 156.0;
 
     return SnappingHorizontalListView(
-      height: CharacterDetailTempleCard.heightForWidth(itemWidth),
+      height: CharacterDetailTempleCard.heightForWidth(
+        itemWidth,
+        textScaler: MediaQuery.textScalerOf(context),
+      ),
       itemCount: 4,
       itemExtent: itemWidth,
       separatorExtent: 12,

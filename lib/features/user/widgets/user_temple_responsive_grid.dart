@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:magrail_app/core/utils/app_safe_area_insets.dart';
 import 'package:magrail_app/features/user/model/user_temple_api_item.dart';
 import 'package:magrail_app/features/user/widgets/user_temple_card.dart';
+import 'package:magrail_app/shared/widgets/temple_sort_value_line.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 /// 用户圣殿自适应网格
@@ -26,7 +27,7 @@ class UserTempleResponsiveGrid extends StatelessWidget {
     required this.ownerLabel,
     this.showLevelHeaders = false,
     this.rightContentInset = 0,
-    this.sortValues = const <int, UserTempleSortValue>{},
+    this.sortValues = const <int, TempleSortValue>{},
     this.onItemBuilt,
     this.itemBuilder,
     this.onCharacterTap,
@@ -68,7 +69,7 @@ class UserTempleResponsiveGrid extends StatelessWidget {
   final double rightContentInset;
 
   /// 圣殿排序字段补充展示值
-  final Map<int, UserTempleSortValue> sortValues;
+  final Map<int, TempleSortValue> sortValues;
 
   /// 条目构建回调
   final ValueChanged<int>? onItemBuilt;

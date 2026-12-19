@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_flutter/lucide_flutter.dart';
 import 'package:magrail_app/core/utils/tinygrail_formatters.dart';
 import 'package:magrail_app/core/widgets/paged_sliver_state.dart';
 import 'package:magrail_app/core/widgets/secondary_page_sliver_app_bar.dart';
@@ -9,14 +10,17 @@ import 'package:magrail_app/features/chara/detail/character_detail_navigation.da
 import 'package:magrail_app/features/chara/detail/controller/character_detail_collections_controller.dart';
 import 'package:magrail_app/features/chara/detail/controller/character_detail_temples_page_controller.dart';
 import 'package:magrail_app/features/chara/detail/model/character_detail_temple_item.dart';
+import 'package:magrail_app/features/chara/detail/model/character_detail_temple_sort.dart';
 import 'package:magrail_app/features/chara/detail/repository/character_detail_repository.dart';
 import 'package:magrail_app/features/chara/detail/widgets/character_detail_collections_grid.dart';
+import 'package:magrail_app/features/chara/search/widgets/character_search_input_bar.dart';
 import 'package:magrail_app/features/oos/repository/tinygrail_oos_repository.dart';
 import 'package:magrail_app/features/temple/model/temple_asset_dialog_source.dart';
 import 'package:magrail_app/features/temple/repository/temple_asset_magic_repository.dart';
 import 'package:magrail_app/features/temple/repository/temple_repository.dart';
 import 'package:magrail_app/features/temple/widgets/temple_asset_dialog.dart';
 import 'package:magrail_app/features/user/repository/user_repository.dart';
+import 'package:magrail_app/shared/widgets/horizontal_filter_bar.dart';
 
 /// 角色固定资产二级页面
 class CharacterDetailTemplesPage extends StatefulWidget {
@@ -87,6 +91,8 @@ class CharacterDetailTemplesPage extends StatefulWidget {
 class _CharacterDetailTemplesPageState
     extends State<CharacterDetailTemplesPage> {
   late final CharacterDetailTemplesPageController _controller;
+  final _scrollController = ScrollController();
+  final _searchController = TextEditingController();
 
   /// 初始化角色固定资产二级页面状态
   @override
@@ -100,7 +106,9 @@ class _CharacterDetailTemplesPageState
   /// 释放角色固定资产二级页面状态
   @override
   void dispose() {
+    _searchController.dispose();
     _controller.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -110,44 +118,123 @@ class _CharacterDetailTemplesPageState
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final safePadding = MediaQuery.paddingOf(context);
+    final bottomContentPadding =
+        CharacterSearchInputBar.height + 48 + safePadding.bottom;
 
     return Scaffold(
       backgroundColor: colorScheme.surface,
-      body: ListenableBuilder(
-        listenable: _controller,
-        builder: (context, _) {
-          final isStateOnlyContent = _controller.items.isEmpty;
-
-          return CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              SecondaryPageSliverAppBar(title: _title),
-              if (_controller.items.isEmpty)
-                const PagedSliverState(
-                  title: '暂无圣殿',
-                  message: '当前角色没有可展示的圣殿',
-                  icon: Icons.account_balance_outlined,
-                )
-              else
-                CharacterDetailTempleGrid(
-                  items: _controller.items,
-                  fallbackCharacterName: widget.characterName,
-                  onCharacterTap: _openCharacter,
-                  onOwnerTap: _openOwner,
-                  onAssetTap: _openTempleAssetCard,
-                  onLinkedAssetTap: _openLinkedTempleAssetCard,
-                ),
-              if (!isStateOnlyContent)
-                SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: 24 + MediaQuery.paddingOf(context).bottom,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          ListenableBuilder(
+            listenable: _controller,
+            builder: (context, _) {
+              return CustomScrollView(
+                controller: _scrollController,
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SecondaryPageSliverAppBar(
+                    title: _title,
+                    bottom: _buildSortToolbar(),
                   ),
-                ),
-            ],
-          );
-        },
+                  if (_controller.items.isEmpty)
+                    SliverPadding(
+                      padding: EdgeInsets.only(bottom: bottomContentPadding),
+                      sliver: _controller.isSearching
+                          ? const PagedSliverState(
+                              title: '未找到圣殿',
+                              message: '没有符合搜索条件的圣殿',
+                              icon: Icons.search_off_rounded,
+                            )
+                          : const PagedSliverState(
+                              title: '暂无圣殿',
+                              message: '当前角色没有可展示的圣殿',
+                              icon: Icons.account_balance_outlined,
+                            ),
+                    )
+                  else ...[
+                    CharacterDetailTempleGrid(
+                      items: _controller.items,
+                      sort: _controller.sort,
+                      fallbackCharacterName: widget.characterName,
+                      onCharacterTap: _openCharacter,
+                      onOwnerTap: _openOwner,
+                      onAssetTap: _openTempleAssetCard,
+                      onLinkedAssetTap: _openLinkedTempleAssetCard,
+                    ),
+                    SliverToBoxAdapter(
+                      child: SizedBox(height: bottomContentPadding),
+                    ),
+                  ],
+                ],
+              );
+            },
+          ),
+          Positioned(
+            left: safePadding.left + 20,
+            right: safePadding.right + 20,
+            bottom: safePadding.bottom + 14,
+            child: ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _searchController,
+              builder: (context, input, _) => CharacterSearchInputBar(
+                controller: _searchController,
+                placeholder: '搜索用户昵称或用户名',
+                onChanged: _searchOwners,
+                onClear: input.text.isEmpty ? null : _clearSearch,
+              ),
+            ),
+          ),
+        ],
       ),
     );
+  }
+
+  /// 构建排序栏，在当前字段旁显示升降序方向
+  PreferredSizeWidget _buildSortToolbar() {
+    final directionIcon = _controller.isAscending
+        ? LucideIcons.chevronUp
+        : LucideIcons.chevronDown;
+    return HorizontalFilterBar(
+      children: [
+        for (final sort in CharacterDetailTempleSort.values)
+          HorizontalFilterChip(
+            label: sort.label,
+            isSelected: sort == _controller.sort,
+            trailingIcon: sort == _controller.sort ? directionIcon : null,
+            onPressed: () => _selectSort(sort),
+          ),
+      ],
+    );
+  }
+
+  /// 更新排序并回到列表顶部
+  ///
+  /// [sort] 用户选中的排序字段
+  void _selectSort(CharacterDetailTempleSort sort) {
+    _scrollToTop();
+    _controller.selectSort(sort);
+  }
+
+  /// 按圣殿拥有者筛选并回到列表顶部
+  ///
+  /// [keyword] 搜索框输入的昵称或用户名
+  void _searchOwners(String keyword) {
+    _scrollToTop();
+    _controller.searchOwners(keyword);
+  }
+
+  /// 清空关键词并恢复完整的圣殿列表
+  void _clearSearch() {
+    _searchController.clear();
+    _searchOwners('');
+  }
+
+  /// 回到圣殿列表顶部
+  void _scrollToTop() {
+    if (_scrollController.hasClients) {
+      _scrollController.jumpTo(0);
+    }
   }
 
   /// 页面标题

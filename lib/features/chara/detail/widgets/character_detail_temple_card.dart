@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:magrail_app/core/utils/formatters.dart';
 import 'package:magrail_app/core/utils/tinygrail_asset_urls.dart';
@@ -9,6 +11,7 @@ import 'package:magrail_app/core/widgets/temple_link_card.dart';
 import 'package:magrail_app/core/widgets/temple_link_dialog.dart';
 import 'package:magrail_app/core/widgets/temple_linked_cover_stack.dart';
 import 'package:magrail_app/features/chara/detail/model/character_detail_temple_item.dart';
+import 'package:magrail_app/shared/widgets/temple_sort_value_line.dart';
 
 /// 角色详情固定资产卡片
 class CharacterDetailTempleCard extends StatelessWidget {
@@ -19,6 +22,7 @@ class CharacterDetailTempleCard extends StatelessWidget {
   /// [fallbackCharacterName] 角色名称兜底文案
   /// [width] 卡片宽度
   /// [heroTagPrefix] 图片 Hero 标识前缀
+  /// [sortValue] 当前排序的补充信息，可为空
   /// [onCharacterTap] 角色点击回调
   /// [onOwnerTap] 拥有者点击回调
   /// [onAssetTap] 圣殿资产卡片入口回调
@@ -29,6 +33,7 @@ class CharacterDetailTempleCard extends StatelessWidget {
     required this.fallbackCharacterName,
     required this.width,
     this.heroTagPrefix = 'character-temple-cover',
+    this.sortValue,
     this.onCharacterTap,
     this.onOwnerTap,
     this.onAssetTap,
@@ -46,6 +51,9 @@ class CharacterDetailTempleCard extends StatelessWidget {
 
   /// 图片 Hero 标识前缀
   final String heroTagPrefix;
+
+  /// 当前排序的补充信息，可为空
+  final TempleSortValue? sortValue;
 
   /// 角色点击回调
   final ValueChanged<CharacterDetailTempleItem>? onCharacterTap;
@@ -66,8 +74,19 @@ class CharacterDetailTempleCard extends StatelessWidget {
   /// 根据卡片宽度计算整体高度
   ///
   /// [width] 卡片宽度
-  static double heightForWidth(double width) {
-    return width / 3 * 4 + _CharacterTempleAssetProgress.height + 10;
+  /// [textScaler] 系统文字缩放规则
+  /// [showSortValue] 是否为排序补充信息预留空间
+  static double heightForWidth(
+    double width, {
+    required TextScaler textScaler,
+    bool showSortValue = false,
+  }) {
+    return width / 3 * 4 +
+        _CharacterTempleAssetProgress.heightForTextScaler(textScaler) +
+        10 +
+        (showSortValue
+            ? 4 + TempleSortValueLine.heightForTextScaler(textScaler)
+            : 0);
   }
 
   /// 构建角色详情固定资产卡片
@@ -75,6 +94,7 @@ class CharacterDetailTempleCard extends StatelessWidget {
   /// [context] 当前组件树上下文
   @override
   Widget build(BuildContext context) {
+    final textScaler = MediaQuery.textScalerOf(context);
     final linkedTemple = item.link;
     final coverWidth = linkedTemple == null
         ? width
@@ -119,13 +139,24 @@ class CharacterDetailTempleCard extends StatelessWidget {
 
     return SizedBox(
       width: width,
-      height: heightForWidth(width),
+      height: heightForWidth(
+        width,
+        textScaler: textScaler,
+        showSortValue: sortValue != null,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(width: width, height: width / 3 * 4, child: cover),
           const SizedBox(height: 8),
           _CharacterTempleAssetProgress(item: item),
+          if (sortValue case final value?) ...[
+            const SizedBox(height: 4),
+            TempleSortValueLine(
+              value: value,
+              height: TempleSortValueLine.heightForTextScaler(textScaler),
+            ),
+          ],
         ],
       ),
     );
@@ -235,8 +266,11 @@ class _CharacterTempleAssetProgress extends StatelessWidget {
   /// [item] 角色详情圣殿条目
   const _CharacterTempleAssetProgress({required this.item});
 
-  /// 进度条区域高度
-  static const double height = 26;
+  /// 为单行资产数值和下方进度条预留高度
+  ///
+  /// [textScaler] 系统文字缩放规则
+  static double heightForTextScaler(TextScaler textScaler) =>
+      math.max(26, textScaler.scale(11).ceilToDouble() + 11);
 
   /// 角色详情圣殿条目
   final CharacterDetailTempleItem item;
@@ -258,7 +292,7 @@ class _CharacterTempleAssetProgress extends StatelessWidget {
         : (item.assets / item.sacrifices).clamp(0.0, 1.0).toDouble();
 
     return SizedBox(
-      height: height,
+      height: heightForTextScaler(MediaQuery.textScalerOf(context)),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Column(

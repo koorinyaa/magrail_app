@@ -1,12 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
 import 'package:magrail_app/core/feedback/app_toast.dart';
 import 'package:magrail_app/core/utils/app_safe_area_insets.dart';
 import 'package:magrail_app/core/utils/formatters.dart';
-import 'package:magrail_app/core/utils/tinygrail_formatters.dart';
 import 'package:magrail_app/core/widgets/paged_sliver_state.dart';
 import 'package:magrail_app/core/widgets/secondary_page_sliver_app_bar.dart';
 import 'package:magrail_app/core/widgets/tinygrail_paged_sliver_page.dart';
@@ -27,11 +25,11 @@ import 'package:magrail_app/features/user/model/user_temple_api_item.dart';
 import 'package:magrail_app/features/user/repository/user_repository.dart';
 import 'package:magrail_app/features/user/widgets/user_character_level_rail.dart';
 import 'package:magrail_app/features/user/widgets/user_asset_level_sliver_controller.dart';
-import 'package:magrail_app/features/user/widgets/user_temple_card.dart';
 import 'package:magrail_app/features/user/widgets/user_temple_level_virtual_sliver.dart';
 import 'package:magrail_app/features/user/widgets/user_temple_repair_sheet.dart';
 import 'package:magrail_app/features/user/widgets/user_temple_responsive_grid.dart';
 import 'package:magrail_app/features/user/widgets/user_temple_sort_toolbar.dart';
+import 'package:magrail_app/shared/widgets/temple_sort_value_line.dart';
 
 part 'user_temple_page_scroll.dart';
 part 'user_temple_page_search.dart';
@@ -392,21 +390,21 @@ class _UserTemplePageState extends State<UserTemplePage> {
   ///
   /// [entries] 当前分页圣殿条目
   /// [sort] 当前排序字段
-  Map<int, UserTempleSortValue> _buildSortValues(
+  Map<int, TempleSortValue> _buildSortValues(
     List<UserTempleSnapshotEntry> entries,
     UserTempleSnapshotSort sort,
   ) {
     return switch (sort) {
       UserTempleSnapshotSort.singleDividend => {
         for (final entry in entries)
-          entry.item.id: UserTempleSortValue(
+          entry.item.id: TempleSortValue(
             label: sort.label,
             value: Formatters.tinygrailCurrency(entry.singleDividend),
           ),
       },
       UserTempleSnapshotSort.totalDividend => {
         for (final entry in entries)
-          entry.item.id: UserTempleSortValue(
+          entry.item.id: TempleSortValue(
             label: sort.label,
             value: Formatters.tinygrailCompactValue(
               entry.totalDividend,
@@ -416,29 +414,14 @@ class _UserTemplePageState extends State<UserTemplePage> {
       },
       UserTempleSnapshotSort.starForces => {
         for (final entry in entries)
-          entry.item.id: UserTempleSortValue(
-            icon: Icons.auto_awesome_rounded,
-            value: Formatters.groupedNumber(entry.item.starForces),
-          ),
+          entry.item.id: TempleSortValue.starForces(entry.item.starForces),
       },
       UserTempleSnapshotSort.create => {
         for (final entry in entries)
-          entry.item.id: UserTempleSortValue(
-            value: _formatCreateDate(entry.item.create),
-          ),
+          entry.item.id: TempleSortValue.createDate(entry.item.create),
       },
-      _ => const <int, UserTempleSortValue>{},
+      _ => const <int, TempleSortValue>{},
     };
-  }
-
-  /// 格式化建塔日期
-  ///
-  /// [value] 接口返回的建塔时间
-  String _formatCreateDate(String value) {
-    final parsed = TinygrailFormatters.parseServerTime(value);
-    return parsed == null
-        ? '--'
-        : DateFormat('yyyy-MM-dd').format(parsed.toLocal());
   }
 
   /// 打开圣殿角色详情

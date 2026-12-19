@@ -3,8 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:magrail_app/core/utils/app_safe_area_insets.dart';
 import 'package:magrail_app/features/chara/detail/model/character_detail_temple_item.dart';
+import 'package:magrail_app/features/chara/detail/model/character_detail_temple_sort.dart';
 import 'package:magrail_app/features/chara/detail/widgets/character_detail_link_card.dart';
 import 'package:magrail_app/features/chara/detail/widgets/character_detail_temple_card.dart';
+import 'package:magrail_app/shared/widgets/temple_sort_value_line.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 /// 角色详情固定资产自适应网格
@@ -13,6 +15,7 @@ class CharacterDetailTempleGrid extends StatelessWidget {
   ///
   /// [key] Flutter 组件标识
   /// [items] 固定资产条目
+  /// [sort] 当前排序字段，用于显示卡片补充信息
   /// [fallbackCharacterName] 角色名称兜底文案
   /// [onCharacterTap] 角色点击回调
   /// [onOwnerTap] 拥有者点击回调
@@ -21,6 +24,7 @@ class CharacterDetailTempleGrid extends StatelessWidget {
   const CharacterDetailTempleGrid({
     super.key,
     required this.items,
+    required this.sort,
     required this.fallbackCharacterName,
     this.onCharacterTap,
     this.onOwnerTap,
@@ -35,6 +39,9 @@ class CharacterDetailTempleGrid extends StatelessWidget {
 
   /// 固定资产条目
   final List<CharacterDetailTempleItem> items;
+
+  /// 当前排序字段
+  final CharacterDetailTempleSort sort;
 
   /// 角色名称兜底文案
   final String fallbackCharacterName;
@@ -65,6 +72,10 @@ class CharacterDetailTempleGrid extends StatelessWidget {
         final layout = _resolveTempleLayout(
           constraints.crossAxisExtent,
           AppSafeAreaInsets.horizontalSum(context),
+          textScaler: MediaQuery.textScalerOf(context),
+          showSortValue:
+              sort == CharacterDetailTempleSort.starForces ||
+              sort == CharacterDetailTempleSort.create,
         );
 
         return SliverPadding(
@@ -83,8 +94,16 @@ class CharacterDetailTempleGrid extends StatelessWidget {
               childAspectRatio: layout.childAspectRatio,
             ),
             delegate: SliverChildBuilderDelegate((context, index) {
+              final item = items[index];
               return CharacterDetailTempleCard(
-                item: items[index],
+                item: item,
+                sortValue: switch (sort) {
+                  CharacterDetailTempleSort.starForces =>
+                    TempleSortValue.starForces(item.starForces),
+                  CharacterDetailTempleSort.create =>
+                    TempleSortValue.createDate(item.create),
+                  _ => null,
+                },
                 fallbackCharacterName: fallbackCharacterName,
                 width: layout.cardWidth,
                 heroTagPrefix: 'character-temple-page-cover-$index',
@@ -223,6 +242,7 @@ class CharacterDetailTempleSkeletonGrid extends StatelessWidget {
         final layout = _resolveTempleLayout(
           constraints.crossAxisExtent,
           AppSafeAreaInsets.horizontalSum(context),
+          textScaler: MediaQuery.textScalerOf(context),
         );
 
         return SliverPadding(
@@ -356,10 +376,14 @@ class _LinkGridLayout {
 ///
 /// [crossAxisExtent] Sliver 可用横向宽度
 /// [horizontalSafeArea] 横向安全区总宽度
+/// [textScaler] 系统文字缩放规则
+/// [showSortValue] 是否为排序补充信息预留空间
 _TempleGridLayout _resolveTempleLayout(
   double crossAxisExtent,
-  double horizontalSafeArea,
-) {
+  double horizontalSafeArea, {
+  required TextScaler textScaler,
+  bool showSortValue = false,
+}) {
   final contentWidth = math.max(
     0.0,
     crossAxisExtent -
@@ -371,7 +395,11 @@ _TempleGridLayout _resolveTempleLayout(
     return _TempleGridLayout(
       crossAxisCount: 1,
       cardWidth: cardWidth,
-      cardHeight: CharacterDetailTempleCard.heightForWidth(cardWidth),
+      cardHeight: CharacterDetailTempleCard.heightForWidth(
+        cardWidth,
+        textScaler: textScaler,
+        showSortValue: showSortValue,
+      ),
     );
   }
 
@@ -392,7 +420,11 @@ _TempleGridLayout _resolveTempleLayout(
   return _TempleGridLayout(
     crossAxisCount: crossAxisCount,
     cardWidth: cardWidth,
-    cardHeight: CharacterDetailTempleCard.heightForWidth(cardWidth),
+    cardHeight: CharacterDetailTempleCard.heightForWidth(
+      cardWidth,
+      textScaler: textScaler,
+      showSortValue: showSortValue,
+    ),
   );
 }
 

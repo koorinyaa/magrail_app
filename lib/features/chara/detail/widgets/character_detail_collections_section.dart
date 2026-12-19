@@ -187,7 +187,10 @@ class _CharacterDetailCollectionsSectionState
     final temples = _controller.previewTemples;
     const itemWidth = 156.0;
     return SnappingHorizontalListView(
-      height: CharacterDetailTempleCard.heightForWidth(itemWidth),
+      height: CharacterDetailTempleCard.heightForWidth(
+        itemWidth,
+        textScaler: MediaQuery.textScalerOf(context),
+      ),
       itemCount: temples.length,
       itemExtent: itemWidth,
       separatorExtent: 12,

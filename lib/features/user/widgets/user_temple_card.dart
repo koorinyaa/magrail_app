@@ -9,6 +9,7 @@ import 'package:magrail_app/features/user/model/user_link_api_item.dart';
 import 'package:magrail_app/features/user/model/user_temple_api_item.dart';
 import 'package:magrail_app/features/user/widgets/user_link_card.dart';
 import 'package:magrail_app/features/user/widgets/user_temple_link_dialog.dart';
+import 'package:magrail_app/shared/widgets/temple_sort_value_line.dart';
 
 /// 用户圣殿卡片
 class UserTempleCard extends StatelessWidget {
@@ -50,7 +51,7 @@ class UserTempleCard extends StatelessWidget {
   final String heroTagPrefix;
 
   /// 当前排序字段的补充展示值
-  final UserTempleSortValue? sortValue;
+  final TempleSortValue? sortValue;
 
   /// 是否仅展示封面和资产，不启用卡片内部操作
   final bool isPreview;
@@ -72,7 +73,7 @@ class UserTempleCard extends StatelessWidget {
     return width / 3 * 4 +
         _TempleAssetProgress.height +
         10 +
-        (showSortValue ? _TempleSortValueLine.height + 4 : 0);
+        (showSortValue ? TempleSortValueLine.defaultHeight + 4 : 0);
   }
 
   /// 构建用户圣殿卡片
@@ -123,7 +124,7 @@ class UserTempleCard extends StatelessWidget {
           );
     return SizedBox(
       width: width,
-      height: heightForWidth(width),
+      height: heightForWidth(width, showSortValue: sortValue != null),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -132,7 +133,7 @@ class UserTempleCard extends StatelessWidget {
           _TempleAssetProgress(item: item),
           if (sortValue case final value?) ...[
             const SizedBox(height: 4),
-            _TempleSortValueLine(value: value),
+            TempleSortValueLine(value: value),
           ],
         ],
       ),
@@ -202,78 +203,6 @@ class UserTempleCard extends StatelessWidget {
       heroTagPrefix: _linkHeroTagPrefix,
       onCharacterTap: onCharacterTap,
       onAssetTap: onAssetTap,
-    );
-  }
-}
-
-/// 用户圣殿排序字段补充展示值
-class UserTempleSortValue {
-  /// 创建用户圣殿排序字段补充展示值
-  ///
-  /// [label] 排序字段文案
-  /// [icon] 排序字段图标
-  /// [value] 排序字段格式化数值
-  const UserTempleSortValue({this.label = '', this.icon, required this.value});
-
-  /// 排序字段文案
-  final String label;
-
-  /// 排序字段图标
-  final IconData? icon;
-
-  /// 排序字段格式化数值
-  final String value;
-}
-
-/// 用户圣殿排序字段补充行
-class _TempleSortValueLine extends StatelessWidget {
-  /// 创建用户圣殿排序字段补充行
-  ///
-  /// [value] 当前排序字段展示值
-  const _TempleSortValueLine({required this.value});
-
-  /// 补充行高度
-  static const double height = 16;
-
-  /// 当前排序字段展示值
-  final UserTempleSortValue value;
-
-  /// 构建用户圣殿排序字段补充行
-  ///
-  /// [context] 当前组件树上下文
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textStyle = TextStyle(
-      color: colorScheme.onSurfaceVariant,
-      fontSize: 11,
-      fontWeight: FontWeight.w600,
-      height: 1,
-    );
-    return SizedBox(
-      height: height,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            if (value.icon case final icon?) ...[
-              Icon(icon, size: 12, color: colorScheme.onSurfaceVariant),
-              const SizedBox(width: 3),
-            ],
-            Expanded(
-              child: Text(
-                value.label.isEmpty
-                    ? value.value
-                    : '${value.label} ${value.value}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: textStyle,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
