@@ -99,10 +99,11 @@ class BangumiMirrorRepository {
         continue;
       }
 
-      // 授权、Next API 和图片共用根域名替换，必须同时提供对应主机
+      // 授权、Next API、用户头像接口和图片共用根域名替换，必须同时提供对应主机
       final requiredHosts = {
         'main': host,
         'next': 'next.$host',
+        'api': 'api.$host',
         'lain': 'lain.$host',
       };
       final services = mirror['services'] as List;

@@ -20,6 +20,7 @@ List<RouteBase> buildBangumiRoutes(AppDependencies dependencies) {
           child: NextBangumiSubjectPage(
             subjectId: int.tryParse(queryParameters['subjectId'] ?? '') ?? 0,
             characterRepository: dependencies.repositories.characterDetail,
+            icoRepository: dependencies.repositories.icoCharacter,
             templeRepository: dependencies.repositories.temple,
             magicRepository: dependencies.repositories.templeAssetMagic,
             oosRepository: dependencies.repositories.oos,

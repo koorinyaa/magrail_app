@@ -534,6 +534,7 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
     return showCharacterSearchPage(
       context,
       repository: widget.characterDetailRepository,
+      icoRepository: widget.icoCharacterRepository,
       templeRepository: widget.templeRepository,
       magicRepository: widget.templeAssetMagicRepository,
       oosRepository: widget.oosRepository,

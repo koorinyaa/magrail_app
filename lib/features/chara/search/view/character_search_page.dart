@@ -8,6 +8,7 @@ import 'package:magrail_app/core/utils/app_safe_area_insets.dart';
 import 'package:magrail_app/core/utils/formatters.dart';
 import 'package:magrail_app/core/utils/tinygrail_asset_urls.dart';
 import 'package:magrail_app/core/utils/tinygrail_formatters.dart';
+import 'package:magrail_app/core/utils/tinygrail_ico_time.dart';
 import 'package:magrail_app/core/utils/user_error_message.dart';
 import 'package:magrail_app/core/widgets/app_load_failed_state.dart';
 import 'package:magrail_app/core/widgets/character_avatar.dart';
@@ -22,17 +23,21 @@ import 'package:magrail_app/features/bangumi/next/widgets/next_bangumi_subject_s
 import 'package:magrail_app/features/chara/detail/character_detail_navigation.dart';
 import 'package:magrail_app/features/chara/detail/model/character_detail_basic_info.dart';
 import 'package:magrail_app/features/chara/detail/model/character_detail_history_item.dart';
+import 'package:magrail_app/features/chara/detail/model/character_detail_ico_prediction.dart';
 import 'package:magrail_app/features/chara/detail/model/character_detail_search_item.dart';
 import 'package:magrail_app/features/chara/detail/repository/character_detail_repository.dart';
 import 'package:magrail_app/features/chara/search/controller/tinygrail_search_controller.dart';
 import 'package:magrail_app/features/chara/search/widgets/character_search_input_bar.dart';
 import 'package:magrail_app/features/chara/search/widgets/user_search_result_row.dart';
+import 'package:magrail_app/features/chara/widgets/character_asset_chips.dart';
+import 'package:magrail_app/features/ico/model/ico_character_entry.dart';
+import 'package:magrail_app/features/ico/repository/ico_character_repository.dart';
 import 'package:magrail_app/features/oos/repository/tinygrail_oos_repository.dart';
 import 'package:magrail_app/features/temple/model/temple_asset_dialog_source.dart';
 import 'package:magrail_app/features/temple/repository/temple_asset_magic_repository.dart';
 import 'package:magrail_app/features/temple/repository/temple_repository.dart';
 import 'package:magrail_app/features/temple/widgets/temple_asset_dialog.dart';
-import 'package:magrail_app/features/user/model/user_detail_profile.dart';
+import 'package:magrail_app/features/user/model/user_search_result.dart';
 import 'package:magrail_app/features/user/model/user_temple_api_item.dart';
 import 'package:magrail_app/features/user/repository/user_repository.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -53,7 +58,7 @@ PageRoute<Object?>? _activeCharacterSearchRoute;
 
 /// 角色搜索来源
 enum _CharacterSearchSource {
-  /// 小圣杯角色、用户与圣殿搜索
+  /// 小圣杯角色、ICO、用户与圣殿搜索
   tinygrail,
 
   /// Bangumi 角色搜索
@@ -71,6 +76,7 @@ enum _CharacterSearchSource {
 ///
 /// [context] 当前组件树上下文
 /// [repository] 角色详情仓库
+/// [icoRepository] ICO 角色仓库
 /// [templeRepository] 圣殿仓库
 /// [magicRepository] 圣殿资产魔法道具仓库
 /// [oosRepository] Tinygrail OOS 仓库
@@ -78,6 +84,7 @@ enum _CharacterSearchSource {
 Future<void> showCharacterSearchPage(
   BuildContext context, {
   required CharacterDetailRepository repository,
+  required IcoCharacterRepository icoRepository,
   required TempleRepository templeRepository,
   required TempleAssetMagicRepository magicRepository,
   required TinygrailOosRepository oosRepository,
@@ -104,6 +111,7 @@ Future<void> showCharacterSearchPage(
     pageBuilder: (context, animation, secondaryAnimation) {
       return _CharacterSearchRoutePage(
         repository: repository,
+        icoRepository: icoRepository,
         templeRepository: templeRepository,
         magicRepository: magicRepository,
         oosRepository: oosRepository,
@@ -147,10 +155,10 @@ Future<void> showCharacterSearchPage(
     return;
   }
 
-  if (selectedResult is UserDetailProfile) {
+  if (selectedResult is UserSearchResult) {
     context.pushNamed(
       'userDetail',
-      queryParameters: {'username': selectedResult.name},
+      queryParameters: {'username': selectedResult.username},
     );
   }
 }
@@ -161,6 +169,7 @@ class CharacterSearchPage extends StatefulWidget {
   ///
   /// [key] Flutter 组件标识
   /// [repository] 角色详情仓库
+  /// [icoRepository] ICO 角色仓库
   /// [templeRepository] 圣殿仓库
   /// [magicRepository] 圣殿资产魔法道具仓库
   /// [oosRepository] Tinygrail OOS 仓库
@@ -169,6 +178,7 @@ class CharacterSearchPage extends StatefulWidget {
   const CharacterSearchPage({
     super.key,
     required this.repository,
+    required this.icoRepository,
     required this.templeRepository,
     required this.magicRepository,
     required this.oosRepository,
@@ -178,6 +188,9 @@ class CharacterSearchPage extends StatefulWidget {
 
   /// 角色详情仓库
   final CharacterDetailRepository repository;
+
+  /// ICO 角色仓库
+  final IcoCharacterRepository icoRepository;
 
   /// 圣殿仓库
   final TempleRepository templeRepository;
@@ -239,6 +252,7 @@ class _CharacterSearchPageState extends State<CharacterSearchPage> {
     _tinygrailSearchController = TinygrailSearchController(
       characterRepository: widget.repository,
       userRepository: widget.userRepository,
+      icoRepository: widget.icoRepository,
     )..addListener(_handleTinygrailSearchChanged);
     _searchController.addListener(_handleSearchTextChanged);
     unawaited(_searchNow());
@@ -326,9 +340,7 @@ class _CharacterSearchPageState extends State<CharacterSearchPage> {
         ? _tinygrailSearchController.isSearching
         : _isSearching;
     final errorMessage = isTinygrail
-        ? (isUserSearch
-              ? _tinygrailSearchController.userError
-              : _tinygrailSearchController.characterError)
+        ? (isUserSearch ? '' : _tinygrailSearchController.characterError)
         : _errorMessage;
     final hasResults = _hasVisibleResults;
     final isWaitingForTinygrail =

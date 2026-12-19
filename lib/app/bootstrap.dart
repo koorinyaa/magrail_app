@@ -138,6 +138,7 @@ class AppRepositories {
         authRepository: authRepository,
         preferences: preferences,
         auctionRepository: auctionRepository,
+        botRepository: botRepository,
         activityReporter: activityReporter,
       ),
     );

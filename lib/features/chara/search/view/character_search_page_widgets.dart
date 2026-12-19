@@ -35,12 +35,40 @@ class _CharacterSearchSectionLabel extends StatelessWidget {
 class _CharacterSearchRow extends StatelessWidget {
   /// 创建角色搜索结果行
   ///
-  /// [item] 搜索结果角色
+  /// [name] 角色名称
+  /// [avatarUrl] 角色头像地址
+  /// [level] 角色等级
+  /// [zeroCount] ST 等级
+  /// [secondaryText] 名称下方的补充资料，可为空字符串
+  /// [trailing] 右侧补充内容，可为空
   /// [onTap] 点击回调
-  const _CharacterSearchRow({required this.item, required this.onTap});
+  const _CharacterSearchRow({
+    required this.name,
+    required this.avatarUrl,
+    required this.level,
+    this.zeroCount = 0,
+    this.secondaryText = '',
+    this.trailing,
+    required this.onTap,
+  });
 
-  /// 搜索结果角色
-  final CharacterDetailSearchItem item;
+  /// 角色名称
+  final String name;
+
+  /// 角色头像地址
+  final String avatarUrl;
+
+  /// 角色等级
+  final int level;
+
+  /// ST 等级
+  final int zeroCount;
+
+  /// 名称下方的补充资料，可为空字符串
+  final String secondaryText;
+
+  /// 右侧补充内容，可为空
+  final Widget? trailing;
 
   /// 点击回调
   final VoidCallback onTap;
@@ -51,10 +79,9 @@ class _CharacterSearchRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final name = TinygrailFormatters.decodeHtmlEntities(item.name).trim();
-    final secondaryText = _buildSecondaryText(item);
+    final displayName = TinygrailFormatters.decodeHtmlEntities(name).trim();
     final avatar = CharacterAvatar(
-      imageUrl: TinygrailAssetUrls.normalizeAvatar(item.icon),
+      imageUrl: TinygrailAssetUrls.normalizeAvatar(avatarUrl),
       size: 38,
       borderRadius: 14,
     );
@@ -78,7 +105,7 @@ class _CharacterSearchRow extends StatelessWidget {
                       children: [
                         Flexible(
                           child: Text(
-                            name.isEmpty ? '未知角色' : name,
+                            displayName.isEmpty ? '未知角色' : displayName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -91,8 +118,8 @@ class _CharacterSearchRow extends StatelessWidget {
                         ),
                         const SizedBox(width: 6),
                         LevelBadge(
-                          level: item.level,
-                          zeroCount: item.zeroCount,
+                          level: level,
+                          zeroCount: zeroCount,
                           isCompact: true,
                         ),
                       ],
@@ -114,6 +141,7 @@ class _CharacterSearchRow extends StatelessWidget {
                   ],
                 ),
               ),
+              if (trailing != null) ...[const SizedBox(width: 10), trailing!],
               const SizedBox(width: 4),
             ],
           ),

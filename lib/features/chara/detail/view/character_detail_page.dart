@@ -20,6 +20,7 @@ import 'package:magrail_app/features/chara/detail/widgets/character_detail_ico_i
 import 'package:magrail_app/features/chara/detail/widgets/character_detail_page_body.dart';
 import 'package:magrail_app/features/chara/search/view/character_search_page.dart';
 import 'package:magrail_app/features/chara/trade_history/repository/character_trade_history_repository.dart';
+import 'package:magrail_app/features/ico/repository/ico_character_repository.dart';
 import 'package:magrail_app/features/oos/repository/tinygrail_oos_repository.dart';
 import 'package:magrail_app/features/temple/repository/temple_asset_magic_repository.dart';
 import 'package:magrail_app/features/temple/repository/temple_repository.dart';
@@ -34,6 +35,7 @@ class CharacterDetailPage extends StatefulWidget {
   /// [authRepository] Tinygrail 授权仓库
   /// [repository] 角色详情仓库
   /// [historyRepository] 页面共用的角色浏览历史仓库
+  /// [icoRepository] 全局搜索使用的 ICO 角色仓库
   /// [userRepository] 用户仓库
   /// [templeRepository] 圣殿仓库
   /// [magicRepository] 圣殿资产魔法道具仓库
@@ -50,6 +52,7 @@ class CharacterDetailPage extends StatefulWidget {
     required this.authRepository,
     required this.repository,
     required this.historyRepository,
+    required this.icoRepository,
     required this.userRepository,
     required this.templeRepository,
     required this.magicRepository,
@@ -73,6 +76,9 @@ class CharacterDetailPage extends StatefulWidget {
 
   /// 页面共用的角色浏览历史仓库
   final CharacterDetailHistoryRepository historyRepository;
+
+  /// 全局搜索使用的 ICO 角色仓库
+  final IcoCharacterRepository icoRepository;
 
   /// 用户仓库
   final UserRepository userRepository;
@@ -501,6 +507,7 @@ class _CharacterDetailPageState extends State<CharacterDetailPage>
     return showCharacterSearchPage(
       context,
       repository: widget.repository,
+      icoRepository: widget.icoRepository,
       templeRepository: widget.templeRepository,
       magicRepository: widget.magicRepository,
       oosRepository: widget.oosRepository,

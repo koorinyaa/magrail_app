@@ -21,6 +21,7 @@ import 'package:magrail_app/features/chara/detail/character_detail_navigation.da
 import 'package:magrail_app/features/chara/detail/model/character_detail_basic_info.dart';
 import 'package:magrail_app/features/chara/detail/repository/character_detail_repository.dart';
 import 'package:magrail_app/features/chara/search/view/character_search_page.dart';
+import 'package:magrail_app/features/ico/repository/ico_character_repository.dart';
 import 'package:magrail_app/features/oos/repository/tinygrail_oos_repository.dart';
 import 'package:magrail_app/features/temple/repository/temple_asset_magic_repository.dart';
 import 'package:magrail_app/features/temple/repository/temple_repository.dart';
@@ -38,6 +39,7 @@ class NextBangumiSubjectPage extends StatefulWidget {
   /// [key] Flutter 组件标识
   /// [subjectId] 条目 ID
   /// [characterRepository] 角色详情仓库
+  /// [icoRepository] 全局搜索使用的 ICO 角色仓库
   /// [templeRepository] 圣殿仓库
   /// [magicRepository] 圣殿资产魔法道具仓库
   /// [oosRepository] Tinygrail OOS 仓库
@@ -46,6 +48,7 @@ class NextBangumiSubjectPage extends StatefulWidget {
     super.key,
     required this.subjectId,
     required this.characterRepository,
+    required this.icoRepository,
     required this.templeRepository,
     required this.magicRepository,
     required this.oosRepository,
@@ -57,6 +60,9 @@ class NextBangumiSubjectPage extends StatefulWidget {
 
   /// 角色详情仓库
   final CharacterDetailRepository characterRepository;
+
+  /// 全局搜索使用的 ICO 角色仓库
+  final IcoCharacterRepository icoRepository;
 
   /// 圣殿仓库
   final TempleRepository templeRepository;
@@ -532,6 +538,7 @@ class _NextBangumiSubjectPageState extends State<NextBangumiSubjectPage> {
     return showCharacterSearchPage(
       context,
       repository: widget.characterRepository,
+      icoRepository: widget.icoRepository,
       templeRepository: widget.templeRepository,
       magicRepository: widget.magicRepository,
       oosRepository: widget.oosRepository,

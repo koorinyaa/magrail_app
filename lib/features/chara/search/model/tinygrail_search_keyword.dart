@@ -1,12 +1,12 @@
 /// 小圣杯关键词搜索范围
 enum TinygrailSearchScope {
-  /// 角色、用户与当前用户圣殿
+  /// 角色、ICO、用户与当前用户圣殿
   all,
 
-  /// 角色与当前用户圣殿
+  /// 角色、ICO 与当前用户圣殿
   character,
 
-  /// 精确匹配用户
+  /// 仅查询用户
   user,
 }
 
@@ -24,10 +24,10 @@ class TinygrailSearchKeyword {
   /// 查询范围
   final TinygrailSearchScope scope;
 
-  /// 是否查询角色与当前用户圣殿
+  /// 是否查询角色、ICO 与当前用户圣殿
   bool get searchCharacters => scope != TinygrailSearchScope.user;
 
-  /// 是否精确查询用户
+  /// 是否查询用户
   bool get searchUsers => scope != TinygrailSearchScope.character;
 
   /// 解析编号、用户名前缀或地址尾部

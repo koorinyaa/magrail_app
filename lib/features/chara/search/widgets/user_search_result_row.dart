@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:magrail_app/features/user/model/user_detail_profile.dart';
+import 'package:magrail_app/features/user/model/user_search_result.dart';
 import 'package:magrail_app/features/user/widgets/user_avatar.dart';
 import 'package:magrail_app/features/user/widgets/user_profile_card_components.dart';
 
@@ -8,7 +8,7 @@ class UserSearchResultRow extends StatelessWidget {
   /// 创建用户搜索结果行
   ///
   /// [key] Flutter 组件标识
-  /// [profile] 精确匹配的用户资料
+  /// [profile] 用户搜索资料
   /// [onTap] 打开用户详情的回调
   const UserSearchResultRow({
     super.key,
@@ -16,8 +16,8 @@ class UserSearchResultRow extends StatelessWidget {
     required this.onTap,
   });
 
-  /// 精确匹配的用户资料
-  final UserDetailProfile profile;
+  /// 用户搜索资料
+  final UserSearchResult profile;
 
   /// 打开用户详情的回调
   final VoidCallback onTap;
@@ -29,6 +29,7 @@ class UserSearchResultRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final nickname = profile.nickname.trim();
+    final rank = profile.rank;
 
     return Material(
       color: Colors.transparent,
@@ -53,7 +54,7 @@ class UserSearchResultRow extends StatelessWidget {
                       children: [
                         Flexible(
                           child: Text(
-                            nickname.isEmpty ? profile.name : nickname,
+                            nickname.isEmpty ? profile.username : nickname,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -66,7 +67,7 @@ class UserSearchResultRow extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (profile.rank > 0) ...[
+                        if (rank != null && rank > 0) ...[
                           const SizedBox(width: 6),
                           Text.rich(
                             TextSpan(
@@ -76,7 +77,7 @@ class UserSearchResultRow extends StatelessWidget {
                                   alignment: PlaceholderAlignment.middle,
                                   child: MediaQuery.withNoTextScaling(
                                     child: UserProfileRankBadge(
-                                      rank: profile.rank,
+                                      rank: rank,
                                       isCompact: true,
                                     ),
                                   ),
@@ -90,7 +91,7 @@ class UserSearchResultRow extends StatelessWidget {
                     ),
                     const SizedBox(height: 5),
                     Text(
-                      '@${profile.name}',
+                      '@${profile.username}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

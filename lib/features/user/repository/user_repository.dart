@@ -10,6 +10,7 @@ import 'package:magrail_app/core/network/tinygrail_page.dart';
 import 'package:magrail_app/core/network/tinygrail_response.dart';
 import 'package:magrail_app/core/storage/app_preferences.dart';
 import 'package:magrail_app/features/chara/auction/repository/auction_repository.dart';
+import 'package:magrail_app/features/bot/repository/bot_repository.dart';
 import 'package:magrail_app/features/user/analysis/repository/user_asset_analysis_database.dart';
 import 'package:magrail_app/features/user/assets/repository/user_asset_snapshot_database.dart';
 import 'package:magrail_app/features/user/model/user_auction_api_item.dart';
@@ -24,26 +25,31 @@ import 'package:magrail_app/features/user/model/user_link_api_item.dart';
 import 'package:magrail_app/features/user/model/user_market_order_api_item.dart';
 import 'package:magrail_app/features/user/model/user_red_packet_log_api_item.dart';
 import 'package:magrail_app/features/user/model/user_share_bonus_forecast.dart';
+import 'package:magrail_app/features/user/model/user_search_result.dart';
 import 'package:magrail_app/features/user/model/user_temple_api_item.dart';
 import 'package:magrail_app/features/user/model/user_trade_log_api_item.dart';
 
 part 'user_repository/user_repository_page_queries.dart';
 part 'user_repository/user_repository_assets.dart';
+part 'user_repository/user_repository_search.dart';
 
 /// 读取用户资料与资产，并管理当前账户的缓存与余额
-class UserRepository extends ChangeNotifier with _UserRepositoryPageQueries {
+class UserRepository extends ChangeNotifier
+    with _UserRepositoryPageQueries, _UserRepositorySearch {
   /// 创建用户仓库
   ///
   /// [apiClient] Tinygrail API 客户端
   /// [authRepository] Tinygrail 授权仓库
   /// [preferences] 本地偏好设置
   /// [auctionRepository] 拍卖仓库
+  /// [botRepository] 公开用户目录查询仓库
   /// [activityReporter] 应用活跃状态上报器
   UserRepository({
     required ApiClient apiClient,
     required TinygrailAuthRepository authRepository,
     required AppPreferences preferences,
     required AuctionRepository auctionRepository,
+    required this._botRepository,
     required AppActivityReporter activityReporter,
   }) : _apiClient = apiClient,
        _authRepository = authRepository,
@@ -53,6 +59,8 @@ class UserRepository extends ChangeNotifier with _UserRepositoryPageQueries {
 
   @override
   final ApiClient _apiClient;
+  @override
+  final BotRepository _botRepository;
   final TinygrailAuthRepository _authRepository;
   final AppPreferences _preferences;
   final AppActivityReporter _activityReporter;
@@ -190,38 +198,6 @@ class UserRepository extends ChangeNotifier with _UserRepositoryPageQueries {
   /// [username] 用户名，可为空。为空时获取当前用户
   Future<UserAssetsFetchResult> fetchUserAssets({String? username}) {
     return _fetchAssets(username: username);
-  }
-
-  /// 按 BGM ID 精确查询用户资料，不更新缓存或授权状态
-  ///
-  /// [username] BGM ID，无资产资料时返回空值，请求失败时抛出异常
-  Future<UserDetailProfile?> findUserProfile({required String username}) async {
-    final resolvedUsername = username.trim();
-    if (resolvedUsername.isEmpty) {
-      return null;
-    }
-
-    final json = await _apiClient.getJson<Map<String, Object?>>(
-      'chara/user/assets/${_encodeUsername(resolvedUsername)}',
-    );
-    final response = TinygrailResponse<UserDetailProfile>.fromJson(json, (
-      value,
-    ) {
-      final valueJson = TinygrailResponseParser.asObjectMap(value);
-      return valueJson == null ? null : UserDetailProfile.fromJson(valueJson);
-    });
-
-    // 无资产资料属于未匹配，其他接口失败继续交由调用方提示
-    if (!response.isSuccess && response.message == '此用户暂无资产信息。') {
-      return null;
-    }
-
-    final profile = response.value;
-    if (!response.isSuccess || profile == null || profile.name.trim().isEmpty) {
-      throw StateError(response.message ?? '查询用户资料失败');
-    }
-
-    return profile;
   }
 
   /// 向用户发送红包

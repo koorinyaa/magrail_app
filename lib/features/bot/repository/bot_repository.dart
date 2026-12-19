@@ -21,6 +21,22 @@ class BotRepository {
 
   final Dio _dio;
 
+  /// 匿名按用户名或昵称搜索用户目录
+  ///
+  /// [keyword] 用户名或昵称关键词
+  /// [cancelToken] 请求取消标记，可为空
+  Future<Map<String, Object?>> fetchUserSearch({
+    required String keyword,
+    CancelToken? cancelToken,
+  }) {
+    return _request(
+      '/users/search',
+      method: 'GET',
+      query: {'q': keyword},
+      cancelToken: cancelToken,
+    );
+  }
+
   /// 匿名查询指定角色的每周萌王记录
   ///
   /// [characterId] 需要查询的角色 ID
