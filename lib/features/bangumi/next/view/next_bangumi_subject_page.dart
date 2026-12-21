@@ -563,7 +563,7 @@ String _decodeBangumiSubjectText(String text) {
 ///
 /// [url] 原始封面地址
 String _normalizeBangumiSubjectCover(String url) {
-  return TinygrailAssetUrls.normalizeBangumiUrl(url.trim());
+  return TinygrailAssetUrls.normalizeBangumiImageUrl(url.trim());
 }
 
 /// 生成条目封面 Hero 标识

@@ -11,13 +11,22 @@ class TinygrailAssetUrls {
   static const String _defaultAvatarUrl =
       'https://lain.bgm.tv/pic/user/l/icon.jpg';
   static const Set<String> _bangumiHosts = {'bgm.tv', 'bangumi.tv', 'chii.in'};
+  static final RegExp _bangumiCharacterImage = RegExp(
+    r'^https://api\.bgm\.tv/v0/characters/([1-9]\d{0,8})/image\?type=small$',
+  );
+  static final RegExp _bangumiPicture = RegExp(
+    r'^https://lain\.bgm\.tv/'
+    r'((?:r/[1-9]\d{1,3}/)?pic/(?:crt|user|cover)/'
+    r'(?:[\w-]{1,32}/){1,6}[\w-]{1,160}\.(?:jpe?g|png|gif|webp))'
+    r'(?:[?#].*)?$',
+  );
 
   static bool _useBangumiMirror = false;
   static String _bangumiMirrorHost = BangumiMirrorConfig.defaultHost;
 
   /// 配置 Bangumi 镜像域名
   ///
-  /// [useMirror] 是否将 Bangumi 相关域名替换为镜像
+  /// [useMirror] 是否将 Bangumi 页面、API 和小圣杯图片 CDN 未覆盖的地址替换为 Bangumi 镜像
   /// [mirrorHost] Bangumi 镜像域名
   static void configureBangumiMirror({
     required bool useMirror,
@@ -63,15 +72,19 @@ class TinygrailAssetUrls {
     if (normalizedCover.contains('/crt/')) {
       if (size == TinygrailCoverSize.large &&
           normalizedCover.contains('/crt/m/')) {
-        return _applyBangumiMirror(normalizedCover.replaceFirst('/m/', '/l/'));
+        return normalizeBangumiImageUrl(
+          normalizedCover.replaceFirst('/m/', '/l/'),
+        );
       }
 
       if (size == TinygrailCoverSize.small &&
           normalizedCover.contains('/crt/g/')) {
-        return _applyBangumiMirror(normalizedCover.replaceFirst('/g/', '/m/'));
+        return normalizeBangumiImageUrl(
+          normalizedCover.replaceFirst('/g/', '/m/'),
+        );
       }
 
-      return _applyBangumiMirror(normalizedCover);
+      return normalizeBangumiImageUrl(normalizedCover);
     }
 
     if (normalizedCover.startsWith(_ossBaseUrl)) {
@@ -82,7 +95,7 @@ class TinygrailAssetUrls {
       return '$_cdnBaseUrl$normalizedCover$suffix';
     }
 
-    return _applyBangumiMirror(normalizedCover);
+    return normalizeBangumiImageUrl(normalizedCover);
   }
 
   /// 获取大尺寸圣殿封面地址
@@ -104,7 +117,7 @@ class TinygrailAssetUrls {
   /// [avatar] 原始头像地址
   static String normalizeAvatar(String avatar) {
     if (avatar.isEmpty) {
-      return _applyBangumiMirror(_defaultAvatarUrl);
+      return normalizeBangumiImageUrl(_defaultAvatarUrl);
     }
 
     if (avatar.startsWith(_ossBaseUrl)) {
@@ -115,12 +128,31 @@ class TinygrailAssetUrls {
       return '$_cdnBaseUrl$avatar!w120';
     }
 
-    return _applyBangumiMirror(_normalizeHttps(avatar));
+    return normalizeBangumiImageUrl(avatar);
   }
 
-  /// 标准化 Bangumi 地址
+  /// 优先将受支持的公开图片转换为小圣杯 CDN 地址
   ///
-  /// [url] 原始资源或接口地址
+  /// [url] 原始图片地址，未匹配时沿用镜像开关，已转换的 CDN 地址保持不变
+  static String normalizeBangumiImageUrl(String url) {
+    final normalized = _normalizeHttps(url);
+    final character = _bangumiCharacterImage.firstMatch(normalized);
+    if (character != null) {
+      return '${_cdnBaseUrl}bgm/character/${character[1]}/small.jpg';
+    }
+
+    final picture = _bangumiPicture.firstMatch(normalized);
+    if (picture != null) {
+      // 小圣杯图片 CDN 按公开图片路径读取，不转交源地址的查询参数和片段
+      return '${_cdnBaseUrl}bgm/${picture[1]}';
+    }
+
+    return _applyBangumiMirror(normalized);
+  }
+
+  /// 按镜像开关标准化 Bangumi 页面和 API 地址
+  ///
+  /// [url] 原始页面或 API 地址
   static String normalizeBangumiUrl(String url) {
     return _applyBangumiMirror(_normalizeHttps(url));
   }

@@ -203,7 +203,9 @@ class _BangumiSubjectCover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final resolvedCoverUrl = TinygrailAssetUrls.normalizeBangumiUrl(coverUrl);
+    final resolvedCoverUrl = TinygrailAssetUrls.normalizeBangumiImageUrl(
+      coverUrl,
+    );
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(8),

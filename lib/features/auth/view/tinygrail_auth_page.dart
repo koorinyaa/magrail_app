@@ -345,7 +345,7 @@ class _AuthMirrorSwitchTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '非官方镜像，请确认风险后使用',
+                    '第三方 Bangumi 镜像，请确认风险后使用',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(

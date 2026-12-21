@@ -57,7 +57,7 @@ class DuelLobby {
   /// 当前对局
   final DuelSeat seat;
 
-  /// 选择官方大厅的默认主将，空列表使用见习主将
+  /// 选择小圣杯大厅的默认主将，空列表使用见习主将
   ///
   /// [value] 大厅提供的主将列表
   static int _hero(Object? value) {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:magrail_app/core/utils/tinygrail_asset_urls.dart';
 import 'package:magrail_app/core/widgets/character_avatar.dart';
 import 'package:magrail_app/features/chara/detail/model/character_detail_history_item.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -146,7 +147,9 @@ class _CharacterDetailHistoryItemButton extends StatelessWidget {
                 ),
                 child: item.hasAvatar
                     ? _CharacterDetailHistoryAvatar(
-                        imageUrl: item.avatarUrl,
+                        imageUrl: TinygrailAssetUrls.normalizeAvatar(
+                          item.avatarUrl,
+                        ),
                         heroTag: avatarHeroTag,
                       )
                     : Skeletonizer.zone(

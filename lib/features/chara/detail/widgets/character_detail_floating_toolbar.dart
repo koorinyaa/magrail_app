@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:magrail_app/core/theme/app_blur_style.dart';
+import 'package:magrail_app/core/utils/tinygrail_asset_urls.dart';
 import 'package:magrail_app/core/widgets/character_avatar.dart';
 import 'package:magrail_app/features/chara/detail/model/character_detail_history_item.dart';
 
@@ -214,7 +215,7 @@ class _CharacterDetailTopIdentity extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               CharacterAvatar(
-                imageUrl: item.avatarUrl,
+                imageUrl: TinygrailAssetUrls.normalizeAvatar(item.avatarUrl),
                 size: 30,
                 borderRadius: 15,
               ),

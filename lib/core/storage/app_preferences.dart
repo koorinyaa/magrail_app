@@ -156,7 +156,7 @@ class AppPreferences extends ChangeNotifier {
     return prefersDarkMode ? ThemeMode.dark : ThemeMode.light;
   }
 
-  /// 是否启用镜像，关闭时使用官方域名
+  /// 是否启用 Bangumi 镜像，关闭时使用 Bangumi 源站，小圣杯图片 CDN 不受影响
   bool get useBangumiMirror => _useBangumiMirror;
 
   /// 最近有效配置中的默认镜像域名
