@@ -79,6 +79,9 @@ extension _TempleAssetMagicSubmitLogic on _TempleAssetMagicActionSheetState {
 
     if (widget.action == TempleAssetMagicAction.stardust) {
       final selected = _selectedCharacter!;
+      if (selected.characterId == _data.characterId) {
+        return '请选择其他角色的持股';
+      }
       final available = selected.userAmount;
       if (_TempleAssetMagicStateQueries(this)._amount > available) {
         return '可用活股数量不足';

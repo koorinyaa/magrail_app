@@ -93,9 +93,17 @@ class _TempleAssetStardustConfirmContentState
       widget.source.name,
     );
     final amount = int.tryParse(widget.amountController.text.trim()) ?? 0;
-    final convertedAmount = amount ~/ widget.rateValue;
     final availableAmount = widget.source.userAmount;
     final isDownSacrifices = widget.downSacrificesNotifier.value;
+    final gap = widget.data.sacrifices - widget.data.assets;
+    // 全部消耗可用持股时计入零头，降塔跨过未充满缺口后仍向下取整
+    final roundsUp =
+        amount == availableAmount &&
+        amount >= widget.rateValue &&
+        amount <= gap * widget.rateValue;
+    final convertedAmount = roundsUp
+        ? (amount + widget.rateValue - 1) ~/ widget.rateValue
+        : amount ~/ widget.rateValue;
     final actionText = isDownSacrifices
         ? '降低「$currentName」${Formatters.groupedNumber(convertedAmount)}点固定资产上限'
         : '补充「$currentName」${Formatters.groupedNumber(convertedAmount)}点固定资产';
