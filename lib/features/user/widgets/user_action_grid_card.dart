@@ -173,7 +173,7 @@ class _UserActionGridItem extends StatelessWidget {
     return switch (type) {
       UserActionType.annualRecap => Icons.auto_awesome_outlined,
       UserActionType.syncRate => null,
-      UserActionType.duel => LucideIcons.swords,
+      UserActionType.duel => Icons.casino_outlined,
       UserActionType.weeklyBonus => Icons.monetization_on_outlined,
       UserActionType.dailyBonus => Icons.event_available_outlined,
       UserActionType.balanceLog => Icons.pending_actions_outlined,

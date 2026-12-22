@@ -164,7 +164,7 @@ class _DuelConfirmationState extends State<_DuelConfirmation> {
         child: AppConfirmDialog(
           title: prompt.title,
           message: prompt.message,
-          icon: LucideIcons.swords,
+          icon: Icons.casino_outlined,
           confirmText: prompt.label,
           confirmEnabled: !controller.busy,
           confirmChild: controller.busy
