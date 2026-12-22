@@ -182,12 +182,18 @@ class _AppBottomSheetRoute<T> extends CupertinoModalSheetRoute<T> {
       return null;
     }
     return (context, animation, secondaryAnimation, allowSnapshotting, child) {
+      // 先合成整页的模糊与混合图层，再由外层圆角裁剪，避免背景露出直角
       return transition(
         context,
         animation,
         secondaryAnimation,
         allowSnapshotting,
-        child == null ? null : AppBottomSheetBackdrop._(child: child),
+        child == null
+            ? null
+            : ClipRect(
+                clipBehavior: Clip.antiAliasWithSaveLayer,
+                child: AppBottomSheetBackdrop._(child: child),
+              ),
       );
     };
   }
