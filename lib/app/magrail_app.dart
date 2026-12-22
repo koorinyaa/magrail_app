@@ -55,6 +55,9 @@ class _MagrailAppState extends State<MagrailApp> {
   late ThemeMode _themeMode;
   var _startupUpdateChecked = false;
   var _patchReadyNotified = false;
+  // 同一进程每个版本只自动展示 1 次，手动展示也纳入去重
+  final Set<String> _shownReleaseTags = {};
+  bool _presentingReleaseNotice = false;
 
   /// 初始化根组件状态
   @override
@@ -63,6 +66,7 @@ class _MagrailAppState extends State<MagrailApp> {
     _themeMode = widget._themeMode ?? widget.dependencies.preferences.themeMode;
     _rootNavigatorKey = GlobalKey<NavigatorState>();
     widget.dependencies.updateController.addListener(_handleUpdateStateChanged);
+    visibleAppUpdateRelease.addListener(_handleReleaseDialogChanged);
     _clipboardDetailController = ClipboardDetailController(
       characterRepository: widget.dependencies.repositories.characterDetail,
       userRepository: widget.dependencies.repositories.user,
@@ -92,6 +96,7 @@ class _MagrailAppState extends State<MagrailApp> {
   /// 释放根组件状态
   @override
   void dispose() {
+    visibleAppUpdateRelease.removeListener(_handleReleaseDialogChanged);
     _appLifecycleListener.dispose();
     _clipboardDetailController.dispose();
     _router.dispose();
@@ -137,43 +142,75 @@ class _MagrailAppState extends State<MagrailApp> {
     );
   }
 
-  /// 检查启动时是否需要提示新版本
+  /// 启动检查完成后复用自动提醒入口，失败不阻断剪贴板处理
   Future<void> _checkForStartupUpdate() async {
     try {
-      final controller = widget.dependencies.updateController;
-      final result = await controller.checkForUpdate();
-      if (!mounted || !result.hasUpdate || !controller.hasUpdate) {
-        return;
-      }
-
-      final shouldPrompt = await controller.shouldShowAutomaticPrompt();
-      if (!mounted || !shouldPrompt || !controller.hasUpdate) {
-        return;
-      }
-
-      final context = _rootNavigatorKey.currentContext;
-      if (context == null || !context.mounted) {
-        return;
-      }
-      if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
-        return;
-      }
-
-      await showAppUpdateDialog(
-        context,
-        controller: controller,
-        markPrompted: true,
-      );
+      await widget.dependencies.updateController.checkForUpdate();
     } catch (_) {
       // 启动检查失败不影响应用正常使用
     } finally {
       _startupUpdateChecked = true;
+      await _showPendingReleaseNotice();
       unawaited(_clipboardDetailController.presentPending());
+    }
+  }
+
+  /// 记录实际展示的版本，弹窗关闭后核对尚未提醒的较晚版本
+  void _handleReleaseDialogChanged() {
+    final release = visibleAppUpdateRelease.value;
+    if (release != null) {
+      _shownReleaseTags.add(release.tagName);
+    } else {
+      scheduleMicrotask(_showPendingReleaseNotice);
+    }
+  }
+
+  /// 在前台按版本去重并检查暂缓记录，保留较晚新版的提醒机会
+  Future<void> _showPendingReleaseNotice() async {
+    if (!mounted ||
+        !_startupUpdateChecked ||
+        _presentingReleaseNotice ||
+        visibleAppUpdateRelease.value != null) {
+      return;
+    }
+    final controller = widget.dependencies.updateController;
+    final release = controller.latestRelease;
+    final context = _rootNavigatorKey.currentContext;
+    if (release == null ||
+        !controller.hasUpdate ||
+        _shownReleaseTags.contains(release.tagName) ||
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed ||
+        context == null ||
+        !context.mounted) {
+      return;
+    }
+    _presentingReleaseNotice = true;
+    try {
+      final shouldPrompt = await controller.shouldShowAutomaticPrompt();
+      if (!mounted ||
+          !context.mounted ||
+          !shouldPrompt ||
+          !controller.hasUpdate ||
+          controller.latestRelease?.tagName != release.tagName ||
+          _shownReleaseTags.contains(release.tagName) ||
+          visibleAppUpdateRelease.value != null ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+        return;
+      }
+      await showAppUpdateDialog(context, controller: controller);
+    } catch (_) {
+      // 自动提醒失败不阻断页面，仍可通过关于页手动检查
+    } finally {
+      _presentingReleaseNotice = false;
+      if (mounted && controller.latestRelease?.tagName != release.tagName) {
+        scheduleMicrotask(_showPendingReleaseNotice);
+      }
     }
   }
 
   /// 每次运行只提示一次待生效的补丁状态，后台完成时延至重新进入前台
   void _handleUpdateStateChanged() {
+    if (_startupUpdateChecked) scheduleMicrotask(_showPendingReleaseNotice);
     final controller = widget.dependencies.updateController;
     if (_patchReadyNotified ||
         controller.isChecking ||

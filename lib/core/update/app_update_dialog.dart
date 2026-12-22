@@ -1,8 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:magrail_app/core/feedback/app_toast.dart';
 import 'package:magrail_app/core/update/app_release_info.dart';
 import 'package:magrail_app/core/update/app_update_controller.dart';
 import 'package:magrail_app/core/widgets/app_confirm_dialog.dart';
+
+// 自动提示与手动入口共用展示状态，关闭后可继续处理较晚返回的新版
+final _visibleRelease = ValueNotifier<AppReleaseInfo?>(null);
+
+/// 当前更新弹窗展示的版本，未展示时为空
+ValueListenable<AppReleaseInfo?> get visibleAppUpdateRelease => _visibleRelease;
 
 /// 提示用户重新打开应用以启用已下载的补丁
 ///
@@ -18,51 +25,53 @@ Future<bool> showAppPatchReadyDialog(BuildContext context) {
   );
 }
 
-/// 显示应用更新弹窗
+/// 显示应用更新弹窗，关闭时记录暂缓版本，补丁主动收起时不记录
 ///
 /// [context] 当前组件树上下文
 /// [controller] 应用更新控制器
-/// [markPrompted] 是否记录为已自动提示
 Future<bool> showAppUpdateDialog(
   BuildContext context, {
   required AppUpdateController controller,
-  bool markPrompted = false,
 }) async {
+  if (_visibleRelease.value != null) return false;
   final release = controller.latestRelease;
-  if (release == null || !controller.hasUpdate) {
-    return false;
-  }
+  try {
+    if (release == null || !controller.hasUpdate) {
+      return false;
+    }
 
-  if (!context.mounted) {
-    return false;
-  }
+    if (!context.mounted) {
+      return false;
+    }
 
-  if (markPrompted) {
-    await controller.markLatestReleasePrompted();
-  }
-  if (!context.mounted || !controller.hasUpdate) {
-    return false;
-  }
+    _visibleRelease.value = release;
+    final accepted = await showAppConfirmDialog(
+      context,
+      title: '发现新版本',
+      message: '',
+      content: _AppUpdateMessage(controller: controller, release: release),
+      confirmText: '下载最新版本',
+      cancelText: '稍后',
+      icon: Icons.system_update_alt_rounded,
+      onConfirm: () async {
+        // 补丁下载完成后，跳过打开 GitHub 安装包下载页面
+        if (!controller.hasUpdate) return true;
+        final opened = await controller.openLatestReleasePage();
+        if (!opened && context.mounted) {
+          AppToast.error(context, text: '无法打开下载页面，请稍后重试');
+        }
 
-  return showAppConfirmDialog(
-    context,
-    title: '发现新版本',
-    message: '',
-    content: _AppUpdateMessage(controller: controller, release: release),
-    confirmText: '下载最新版本',
-    cancelText: '稍后',
-    icon: Icons.system_update_alt_rounded,
-    onConfirm: () async {
-      // 补丁下载完成后，跳过打开 GitHub 安装包下载页面
-      if (!controller.hasUpdate) return true;
-      final opened = await controller.openLatestReleasePage();
-      if (!opened && context.mounted) {
-        AppToast.error(context, text: '无法打开下载页面，请稍后重试');
-      }
-
-      return opened;
-    },
-  );
+        return opened;
+      },
+    );
+    // 仅在仍需完整包更新时记录暂缓，排除补丁就绪导致的自动关闭
+    if (!accepted && controller.hasUpdate) {
+      await controller.deferRelease(release.tagName);
+    }
+    return accepted;
+  } finally {
+    if (identical(_visibleRelease.value, release)) _visibleRelease.value = null;
+  }
 }
 
 /// 补丁下载完成后收起 GitHub 安装包提示

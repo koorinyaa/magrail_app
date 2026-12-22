@@ -13,8 +13,8 @@ final _latestReleasePageUrl = Uri.parse(
   'https://github.com/koorinyaa/magrail_app/releases/latest',
 );
 
-// 更新提示记录保留 30 天，避免长期保留旧版本提示状态
-const _promptRecordLifetime = Duration(days: 30);
+// 同一版本暂缓后 24 小时内不再自动提示，手动检查不受影响
+const _promptRecordLifetime = Duration(hours: 24);
 
 // 每项检查最多等待 15 秒，补丁超时后开始检查 GitHub 安装包
 const _updateCheckTimeout = Duration(seconds: 15);
@@ -27,7 +27,7 @@ final class AppUpdateCheckResult {
   /// [latestRelease] 最新 Release 信息
   /// [hasUpdate] 是否存在可更新版本
   /// [restartRequired] 是否有代码变更等待下次完整启动
-  /// [checkFailed] 是否未能取得 GitHub 最新版本，不能确认已是最新版
+  /// [checkFailed] 是否未能从两个来源取得正式版本，不能确认已是最新版
   const AppUpdateCheckResult({
     required this.currentVersion,
     required this.latestRelease,
@@ -48,7 +48,7 @@ final class AppUpdateCheckResult {
   /// 是否有更新或回滚等待下次完整启动
   final bool restartRequired;
 
-  /// 是否未能确认 GitHub 最新版本
+  /// 是否未能确认最新正式版本
   final bool checkFailed;
 }
 
@@ -56,7 +56,7 @@ final class AppUpdateCheckResult {
 class AppUpdateController extends ChangeNotifier {
   /// 创建应用更新控制器
   ///
-  /// [repository] GitHub 应用更新仓库
+  /// [repository] 双源应用更新仓库
   /// [preferences] 本地偏好设置
   AppUpdateController({
     required AppUpdateRepository repository,
@@ -74,6 +74,8 @@ class AppUpdateController extends ChangeNotifier {
   String? _installedVersion;
   bool _isChecking = false;
   bool _disposed = false;
+  // 首个新版返回后另一个来源可能仍在读取，新的检查开始后忽略上一批响应
+  int _checkRevision = 0;
 
   /// 是否正在检查更新
   bool get isChecking => _isChecking;
@@ -117,10 +119,10 @@ class AppUpdateController extends ChangeNotifier {
     return release != null &&
         !_patchUpdater.updatePending &&
         ((allowRollback && rollbackPending) ||
-            _compareVersions(release.version, currentVersion) > 0);
+            compareAppVersions(release.version, currentVersion) > 0);
   }
 
-  /// 优先检查补丁，补丁未就绪时再检查 GitHub 安装包
+  /// 优先检查补丁，补丁未就绪时再通过两个来源检查完整包
   Future<AppUpdateCheckResult> checkForUpdate() {
     return _activeCheck ??= Future.microtask(_runUpdateCheck).whenComplete(() {
       _activeCheck = null;
@@ -146,7 +148,7 @@ class AppUpdateController extends ChangeNotifier {
       promptedAtMilliseconds,
     );
     final isExpired =
-        DateTime.now().difference(promptedAt) > _promptRecordLifetime;
+        DateTime.now().difference(promptedAt) >= _promptRecordLifetime;
     if (isExpired) {
       await _preferences.clearLastPromptedReleaseTag();
       return true;
@@ -155,15 +157,13 @@ class AppUpdateController extends ChangeNotifier {
     return false;
   }
 
-  /// 记录当前最新版本已自动提示
-  Future<void> markLatestReleasePrompted() {
-    final release = _latestRelease;
-    if (release == null || !hasUpdate) {
-      return Future<void>.value();
-    }
-
+  /// 记录用户暂缓的版本和关闭时间，供自动提示判断间隔
+  ///
+  /// [tagName] 用户关闭的更新弹窗对应的版本标签
+  Future<void> deferRelease(String tagName) {
+    if (_disposed) return Future<void>.value();
     return _preferences.setLastPromptedReleaseTag(
-      tagName: release.tagName,
+      tagName: tagName,
       savedAt: DateTime.now(),
     );
   }
@@ -195,13 +195,15 @@ class AppUpdateController extends ChangeNotifier {
   /// 重新进入前台时核对引擎已经完成的下载，不额外发起网络请求
   Future<void> refreshPatchState() => _patchUpdater.refreshState();
 
-  /// 等待补丁检查或超时，再决定是否需要查询 GitHub
+  /// 等待补丁检查或超时，再并行查询完整包发布信息
   Future<AppUpdateCheckResult> _runUpdateCheck() async {
     _isChecking = true;
+    final revision = ++_checkRevision;
+    // 每轮独立汇总版本，避免已撤回的较高版本滞留到下一轮
     _latestRelease = null;
     _notify();
     unawaited(loadInstalledVersion());
-    var githubCheckFailed = false;
+    var releaseCheckFailed = false;
 
     try {
       if (!_patchUpdater.updatePending) {
@@ -215,12 +217,20 @@ class AppUpdateController extends ChangeNotifier {
 
       if (!_disposed && !_patchUpdater.updatePending) {
         try {
-          final release = await _repository.fetchLatestRelease().timeout(
-            _updateCheckTimeout,
+          await _repository.fetchLatestRelease(
+            currentVersion: currentVersion,
+            onRelease: (release) {
+              if (_disposed || revision != _checkRevision) return;
+              final previous = _latestRelease;
+              if (previous == null ||
+                  compareAppVersions(release.version, previous.version) > 0) {
+                _latestRelease = release;
+                _notify();
+              }
+            },
           );
-          if (!_disposed) _latestRelease = release;
         } catch (_) {
-          githubCheckFailed = true;
+          releaseCheckFailed = true;
         }
       }
 
@@ -229,7 +239,7 @@ class AppUpdateController extends ChangeNotifier {
         latestRelease: _latestRelease,
         hasUpdate: _needsFullUpdate(),
         restartRequired: restartRequired,
-        checkFailed: githubCheckFailed,
+        checkFailed: releaseCheckFailed,
       );
     } finally {
       _isChecking = false;
@@ -255,45 +265,4 @@ class AppUpdateController extends ChangeNotifier {
     _patchUpdater.dispose();
     super.dispose();
   }
-}
-
-/// 比较两个版本号大小
-///
-/// [left] 左侧版本号
-/// [right] 右侧版本号
-int _compareVersions(String left, String right) {
-  final leftParts = _versionParts(left);
-  final rightParts = _versionParts(right);
-  final maxLength = leftParts.length > rightParts.length
-      ? leftParts.length
-      : rightParts.length;
-
-  for (var index = 0; index < maxLength; index += 1) {
-    final leftPart = index < leftParts.length ? leftParts[index] : 0;
-    final rightPart = index < rightParts.length ? rightParts[index] : 0;
-    if (leftPart != rightPart) {
-      return leftPart.compareTo(rightPart);
-    }
-  }
-
-  return 0;
-}
-
-/// 解析版本号数字段
-///
-/// [version] 版本号文本
-List<int> _versionParts(String version) {
-  final normalized = version.trim().split('+').first;
-  final withoutPrefix = normalized.startsWith('v') || normalized.startsWith('V')
-      ? normalized.substring(1)
-      : normalized;
-  return withoutPrefix.split('.').map(_leadingNumber).toList(growable: false);
-}
-
-/// 读取版本号分段开头的数字
-///
-/// [value] 版本号分段文本
-int _leadingNumber(String value) {
-  final match = RegExp(r'^\d+').firstMatch(value.trim());
-  return int.tryParse(match?.group(0) ?? '') ?? 0;
 }

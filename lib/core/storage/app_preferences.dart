@@ -410,17 +410,17 @@ class AppPreferences extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 读取上次自动提示的新版本标签
+  /// 读取上次暂缓更新的版本标签
   String? get lastPromptedReleaseTag {
     return _preferences.getString(_lastPromptedReleaseTagKey);
   }
 
-  /// 读取上次自动提示新版本的保存时间
+  /// 读取上次暂缓更新的时间
   int? get lastPromptedReleaseTagSavedAtMilliseconds {
     return _preferences.getInt(_lastPromptedReleaseTagSavedAtKey);
   }
 
-  /// 保存上次自动提示的新版本标签
+  /// 保存暂缓更新的版本标签和时间
   ///
   /// [tagName] Release 标签名
   /// [savedAt] 保存时间
@@ -435,7 +435,7 @@ class AppPreferences extends ChangeNotifier {
     );
   }
 
-  /// 清除上次自动提示的新版本标签
+  /// 清除暂缓更新的版本标签和时间
   Future<void> clearLastPromptedReleaseTag() async {
     await _preferences.remove(_lastPromptedReleaseTagKey);
     await _preferences.remove(_lastPromptedReleaseTagSavedAtKey);

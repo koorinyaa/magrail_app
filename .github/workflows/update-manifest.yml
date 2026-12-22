@@ -1,0 +1,64 @@
+name: Update release manifest
+
+on:
+  release:
+    types: [published, edited, deleted]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-release-manifest
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish latest stable release metadata
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const branch = context.payload.repository.default_branch;
+            const path = 'update/latest.json';
+            let release;
+            try {
+              ({ data: release } = await github.rest.repos.getLatestRelease({ owner, repo }));
+            } catch (error) {
+              if (error.status !== 404) throw error;
+            }
+            if (release && (release.draft || release.prerelease ||
+                !/^v?\d+\.\d+\.\d+$/.test(release.tag_name))) {
+              throw new Error('Latest release must use a stable version tag');
+            }
+            const manifest = release ? {
+              tag_name: release.tag_name,
+              name: release.name || '',
+              body: release.body || '',
+              html_url: release.html_url,
+              published_at: release.published_at,
+              draft: false,
+              prerelease: false,
+            } : { unavailable: true };
+            const content = Buffer.from(JSON.stringify(manifest, null, 2) + '\n').toString('base64');
+            let previous;
+            try {
+              ({ data: previous } = await github.rest.repos.getContent({ owner, repo, path, ref: branch }));
+            } catch (error) {
+              if (error.status !== 404) throw error;
+            }
+            if (!previous || previous.content.replace(/\s/g, '') !== content) {
+              await github.rest.repos.createOrUpdateFileContents({
+                owner, repo, path, branch, content,
+                sha: previous?.sha,
+                message: 'chore(release): 同步正式版本更新信息',
+              });
+            }
+            try {
+              const purge = await fetch(`https://purge.jsdelivr.net/gh/${owner}/${repo}@${branch}/${path}`);
+              if (!purge.ok) core.warning('jsDelivr cache refresh failed; metadata may remain cached');
+            } catch {
+              core.warning('jsDelivr cache refresh failed; metadata may remain cached');
+            }
