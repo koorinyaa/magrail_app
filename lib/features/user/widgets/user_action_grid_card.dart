@@ -147,7 +147,8 @@ class _UserActionGridItem extends StatelessWidget {
   ///
   /// [type] 用户菜单入口类型
   bool _shouldHighlightAction(UserActionType type) {
-    return type == UserActionType.holidayBonus;
+    return type == UserActionType.annualRecap ||
+        type == UserActionType.holidayBonus;
   }
 
   /// 解析菜单入口前景色
@@ -170,6 +171,7 @@ class _UserActionGridItem extends StatelessWidget {
   /// [type] 用户菜单入口类型
   IconData? _iconForType(UserActionType type) {
     return switch (type) {
+      UserActionType.annualRecap => Icons.auto_awesome_outlined,
       UserActionType.syncRate => null,
       UserActionType.duel => LucideIcons.swords,
       UserActionType.weeklyBonus => Icons.monetization_on_outlined,

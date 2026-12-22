@@ -40,6 +40,9 @@ extension _UserDetailPageActions on _UserDetailPageState {
   /// [action] 用户菜单入口
   void _handleActionPressed(BuildContext context, UserActionEntry action) {
     switch (action.type) {
+      case UserActionType.annualRecap:
+        context.pushNamed('userAnnualRecap');
+        return;
       case UserActionType.syncRate:
         _openSyncRate(context);
         return;

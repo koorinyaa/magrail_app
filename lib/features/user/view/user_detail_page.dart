@@ -510,6 +510,7 @@ class _UserDetailPageState extends State<UserDetailPage> {
         case UserActionType.duel:
         case UserActionType.dividendForecast:
         case UserActionType.assetAnalysis:
+        case UserActionType.annualRecap:
         case UserActionType.bot:
         case UserActionType.tradeLog:
           break;

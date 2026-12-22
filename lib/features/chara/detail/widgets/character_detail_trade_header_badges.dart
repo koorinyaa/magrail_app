@@ -39,7 +39,7 @@ class _TradeHeaderBadges extends StatelessWidget {
           ),
         _TradeHeaderDividendChip(header: header),
         _TradeHeaderInfoChip(
-          iconWidget: _buildTradeHeaderValhallaIcon(context, size: 11),
+          iconWidget: _buildTradeHeaderValhallaIcon(size: 11),
           text: _formatOptionalAmount(header.valhallaAmount),
           accentColor: Theme.of(context).brightness == Brightness.dark
               ? const Color(0xFFFBCD18)
@@ -48,7 +48,7 @@ class _TradeHeaderBadges extends StatelessWidget {
             context,
             title: '英灵殿',
             message: '英灵殿中的活股数量。献祭后的活股会进入英灵殿，可通过竞拍获取',
-            iconWidget: _buildTradeHeaderValhallaIcon(context, size: 40),
+            iconWidget: _buildTradeHeaderValhallaIcon(size: 40),
           ),
         ),
         _TradeHeaderInfoChip(
@@ -502,34 +502,16 @@ class _TradeHeaderInfoChip extends StatelessWidget {
   }
 }
 
-/// 构建半透明英灵殿图标
+/// 构建英灵殿图标
 ///
-/// [context] 当前组件树上下文
 /// [size] 图标尺寸
-Widget _buildTradeHeaderValhallaIcon(
-  BuildContext context, {
-  required double size,
-}) {
-  final gradient = Theme.of(context).brightness == Brightness.light
-      ? const RadialGradient(
-          colors: [Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0x00FFFFFF)],
-          stops: [0, 0.7, 1],
-        )
-      : const RadialGradient(colors: [Color(0xFFFFFFFF), Color(0x00FFFFFF)]);
-
-  return Opacity(
-    opacity: 0.7,
-    child: SizedBox.square(
-      dimension: size,
-      child: ShaderMask(
-        blendMode: BlendMode.dstIn,
-        shaderCallback: (bounds) => gradient.createShader(bounds),
-        child: ClipOval(
-          child: Image.asset(
-            'assets/images/tinygrail/tinygrail_logo.jpg',
-            fit: BoxFit.cover,
-          ),
-        ),
+Widget _buildTradeHeaderValhallaIcon({required double size}) {
+  return SizedBox.square(
+    dimension: size,
+    child: ClipOval(
+      child: Image.asset(
+        'assets/images/tinygrail/tinygrail_logo.png',
+        fit: BoxFit.cover,
       ),
     ),
   );

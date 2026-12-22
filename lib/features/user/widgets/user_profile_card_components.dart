@@ -219,7 +219,7 @@ class UserProfileIdRow extends StatelessWidget {
   });
 
   static const String _tinygrailLogoAsset =
-      'assets/images/tinygrail/tinygrail_logo.jpg';
+      'assets/images/tinygrail/tinygrail_logo.png';
   static const String _bangumiLogoAsset = 'assets/icons/bangumi.svg';
 
   /// 小圣杯 ID
@@ -244,14 +244,8 @@ class UserProfileIdRow extends StatelessWidget {
     return Row(
       children: [
         _UserProfileIdItem(
-          leading: ShaderMask(
-            blendMode: BlendMode.dstIn,
-            shaderCallback: (bounds) => const RadialGradient(
-              colors: [Color(0xFFFFFFFF), Color(0x00FFFFFF)],
-            ).createShader(bounds),
-            child: ClipOval(
-              child: Image.asset(_tinygrailLogoAsset, fit: BoxFit.cover),
-            ),
+          leading: ClipOval(
+            child: Image.asset(_tinygrailLogoAsset, fit: BoxFit.cover),
           ),
           value: '$tinygrailId',
           onPressed: onTinygrailCopyPressed,

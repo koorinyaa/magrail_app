@@ -1,0 +1,82 @@
+<!doctype html>
+<!-- 来源 senken/tinygrail，提交 669b82abb0dbcd2c664c277669d3811d1d78b454 的 labs/recap，MIT 许可见 LICENSE -->
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>2026 个人年度回顾</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="gallery.css" />
+    <link rel="stylesheet" href="picker.css" />
+    <script defer src="data.js"></script>
+    <script defer src="bridge.js"></script>
+    <script defer src="picker.js"></script>
+    <script defer src="grail.js"></script>
+    <script defer src="art.js"></script>
+    <script defer src="auction.js"></script>
+    <script defer src="projects.js"></script>
+    <script defer src="share.js"></script>
+    <script defer src="poster.js"></script>
+    <script defer src="layout.js"></script>
+    <script defer src="gestures.js"></script>
+    <script defer src="story.js"></script>
+  </head>
+  <body>
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <div class="page">
+      <div class="page-heading">
+        <span class="heading-spacer" aria-hidden="true"></span>
+        <div class="recap-title"><img id="recap-logo" alt="" width="16" height="16" /><span class="recap-title-copy">小圣杯2026年度回顾</span></div>
+        <span class="heading-spacer" aria-hidden="true"></span>
+      </div>
+      <main>
+        <section id="story" aria-live="polite"></section>
+        <div id="art" aria-hidden="true"></div>
+        <div id="detail"></div>
+      </main>
+      <footer>
+        <button id="info" class="footer-action" type="button" aria-label="统计说明" hidden><svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.01"/></svg></button>
+        <button id="swipe-guide" class="swipe-guide" type="button" hidden></button>
+        <button id="share" class="footer-action" type="button" aria-label="分享本页图片" hidden><svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>
+      </footer>
+    </div>
+    <nav aria-label="回顾章节"></nav>
+    <dialog id="statistics">
+      <button class="close" type="button" aria-label="关闭">×</button>
+      <h2>统计说明</h2>
+      <p id="source"></p>
+      <p>
+        成交指市场撮合的买卖记录，每次撮合计 1 笔。成交日按自然日去重。角色按市场买入笔数排名，股数为累计买入量。
+      </p>
+      <p>
+        ICO
+        按参与记录的开始时间统计并按项目去重，包含之后退出的项目。竞拍发起、修改和撤回按操作流水计数。拍卖成交以实际获得股份的时间为准，含上年出价、今年成交的记录。成交额按成交单价乘股数计算。献祭统计累计股数。
+      </p>
+      <p>
+        注册日计为第 1
+        天。持仓取生成时的流通股，按当时市价估算，不含挂单和圣殿。初遇取现持角色最早的获得记录，不代表连续持有。
+      </p>
+      <p>
+        现金为各月最后一条资金流水的余额，最后一个月取统计截止前的记录，未发生变动的月份沿用上期余额。未留存完整历史总资产，现金不含持股市值。股息扣除分红税，金额按
+        cc 四舍五入。
+      </p>
+      <p>
+        圣殿按现存记录统计，今年创建的包含 0 级。最近升级时间晚于创建且在今年的，每座只计 1 次，无法还原升级总次数。
+      </p>
+      <p>
+        魔法按主动使用的流水计数，刮奖按单条获奖股数比较。对战包含排位与非排位，胜率按胜场除以全部场次计算。角色图取自小圣杯与
+        Bangumi 公开角色资料或圣殿封面。
+      </p>
+      <p>
+        称号仅作纪念。全勤需从元旦至统计日每天都有市场成交，其他称号分别对应新建
+        10 座圣殿、100 个参与项目上市、30 天买入同一角色、成交 1,000
+        笔或主动使用魔法 1,000 次。
+      </p>
+    </dialog>
+  </body>
+</html>

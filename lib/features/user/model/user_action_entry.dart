@@ -1,5 +1,8 @@
 /// 用户菜单入口类型
 enum UserActionType {
+  /// 本人年度回顾入口
+  annualRecap,
+
   /// 同步率入口
   syncRate,
 

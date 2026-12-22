@@ -57,6 +57,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/web/annual_recap/
     - assets/icons/app_icon.svg
     - assets/icons/app_icon_cropped.png
     - assets/icons/bangumi.svg

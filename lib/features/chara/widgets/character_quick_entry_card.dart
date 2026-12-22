@@ -285,23 +285,13 @@ class _CharacterPortalCardState extends State<_CharacterPortalCard>
   ///
   /// [size] 装饰图形尺寸
   Widget _buildArtwork({required double size}) {
-    final logoGradient = Theme.of(context).brightness == Brightness.light
-        ? const RadialGradient(
-            colors: [Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0x00FFFFFF)],
-            stops: [0, 0.7, 1],
-          )
-        : const RadialGradient(colors: [Color(0xFFFFFFFF), Color(0x00FFFFFF)]);
     return SizedBox.square(
       dimension: size,
       child: switch (widget.artwork) {
-        _PortalArtwork.tinygrailLogo => ShaderMask(
-          blendMode: BlendMode.dstIn,
-          shaderCallback: (bounds) => logoGradient.createShader(bounds),
-          child: ClipOval(
-            child: Image.asset(
-              'assets/images/tinygrail/tinygrail_logo.jpg',
-              fit: BoxFit.cover,
-            ),
+        _PortalArtwork.tinygrailLogo => ClipOval(
+          child: Image.asset(
+            'assets/images/tinygrail/tinygrail_logo.png',
+            fit: BoxFit.cover,
           ),
         ),
         _PortalArtwork.torii => SvgPicture.asset(

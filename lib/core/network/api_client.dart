@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:magrail_app/core/auth/tinygrail_auth_repository.dart';
@@ -20,6 +21,29 @@ class ApiJsonResponse {
 
   /// 服务端返回的原始响应体
   final Object? data;
+}
+
+/// 保留二进制响应的状态码、内容类型和字节
+class ApiBytesResponse {
+  /// 创建二进制响应
+  ///
+  /// [statusCode] 服务端返回的 HTTP 状态码
+  /// [contentType] 服务端声明的内容类型，可为空
+  /// [bytes] 收到的响应字节
+  const ApiBytesResponse({
+    required this.statusCode,
+    required this.contentType,
+    required this.bytes,
+  });
+
+  /// 服务端返回的 HTTP 状态码
+  final int? statusCode;
+
+  /// 服务端声明的内容类型，可为空
+  final String? contentType;
+
+  /// 收到的响应字节
+  final Uint8List bytes;
 }
 
 /// Tinygrail API 客户端
@@ -77,6 +101,7 @@ class ApiClient {
   /// [expectedSessionGeneration] 请求所属的授权会话编号，可为空
   /// [cancelToken] 本次 GET 请求的取消令牌
   /// [followRedirects] 是否跟随服务端重定向
+  /// [receiveTimeout] 本次接收超时，可为空，为空时沿用客户端配置
   Future<ApiJsonResponse> getJsonResponse(
     String path, {
     Map<String, Object?>? queryParameters,
@@ -84,6 +109,7 @@ class ApiClient {
     int? expectedSessionGeneration,
     CancelToken? cancelToken,
     bool followRedirects = true,
+    Duration? receiveTimeout,
   }) async {
     final response = await _runQueued<Response<Object?>>(
       (sessionGeneration) => _dio.get<Object?>(
@@ -91,6 +117,7 @@ class ApiClient {
         options: Options(
           headers: headers,
           followRedirects: followRedirects,
+          receiveTimeout: receiveTimeout,
           extra: _buildResponseExtra(
             sessionGeneration: sessionGeneration,
             expectedSessionGeneration: expectedSessionGeneration,
@@ -107,6 +134,72 @@ class ApiClient {
       statusCode: response.statusCode,
       data: response.data,
     );
+  }
+
+  /// 排队读取有大小限制的二进制响应，禁止跟随重定向
+  ///
+  /// [path] API 路径
+  /// [expectedSessionGeneration] 本次请求所属的授权会话编号
+  /// [cancelToken] 排队和接收期间使用的取消令牌
+  /// [maxBytes] 响应字节数上限，超过后取消请求，须为正数
+  /// [receiveTimeout] 本次接收超时，默认 15 秒
+  Future<ApiBytesResponse> getBytesResponse(
+    String path, {
+    required int expectedSessionGeneration,
+    required CancelToken cancelToken,
+    required int maxBytes,
+    Duration receiveTimeout = const Duration(seconds: 15),
+  }) async {
+    if (maxBytes <= 0) throw ArgumentError.value(maxBytes, 'maxBytes');
+    var exceeded = false;
+    try {
+      final response = await _runQueued<Response<List<int>>>(
+        (sessionGeneration) => _dio.get<List<int>>(
+          path,
+          options: Options(
+            responseType: ResponseType.bytes,
+            followRedirects: false,
+            receiveTimeout: receiveTimeout,
+            headers: const {'Cache-Control': 'no-cache'},
+            extra: _buildResponseExtra(
+              sessionGeneration: sessionGeneration,
+              expectedSessionGeneration: expectedSessionGeneration,
+              allowAuthRetry: true,
+            ),
+          ),
+          cancelToken: cancelToken,
+          onReceiveProgress: (received, total) {
+            // 及时终止超大响应，避免完成下载后才发现超出内存预算
+            if (received > maxBytes || total > maxBytes) {
+              exceeded = true;
+              cancelToken.cancel();
+            }
+          },
+        ),
+        expectedSessionGeneration: expectedSessionGeneration,
+        cancelToken: cancelToken,
+      );
+      if (expectedSessionGeneration != _readSessionGeneration()) {
+        throw const ApiException(
+          message: '授权状态已变更，请重试',
+          kind: ApiExceptionKind.sessionChanged,
+        );
+      }
+      final bytes = response.data;
+      if (exceeded || bytes == null || bytes.length > maxBytes) {
+        throw const FormatException('图片数据无效或超出大小限制');
+      }
+      return ApiBytesResponse(
+        statusCode: response.statusCode,
+        contentType: response.headers.value(Headers.contentTypeHeader),
+        bytes: Uint8List.fromList(bytes),
+      );
+    } catch (_) {
+      if (exceeded) {
+        throw const FormatException('图片超出大小限制');
+      }
+      rethrow;
+    }
   }
 
   /// 排队发送 POST JSON 请求并返回响应数据

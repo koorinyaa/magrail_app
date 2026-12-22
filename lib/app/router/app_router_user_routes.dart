@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:magrail_app/app/bootstrap.dart';
+import 'package:magrail_app/shared/widgets/app_bottom_sheet.dart';
 import 'package:magrail_app/features/bot/view/bot_config_page.dart';
 import 'package:magrail_app/features/user/analysis/view/user_asset_analysis_page.dart';
 import 'package:magrail_app/features/user/model/user_detail_entry_mode.dart';
+import 'package:magrail_app/features/user/recap/repository/annual_recap_repository.dart';
+import 'package:magrail_app/features/user/recap/view/annual_recap_page.dart';
 import 'package:magrail_app/features/user/view/user_auction_page.dart';
 import 'package:magrail_app/features/user/view/user_balance_log_page.dart';
 import 'package:magrail_app/features/user/view/user_character_page.dart';
@@ -27,6 +30,19 @@ List<RouteBase> buildUserRoutes(
   ValueChanged<ThemeMode>? onThemeModeChanged,
 ) {
   return [
+    GoRoute(
+      name: 'userAnnualRecap',
+      path: '/user-annual-recap',
+      pageBuilder: (context, state) => AppBottomSheetPage<void>(
+        key: state.pageKey,
+        swipeDismissible: false,
+        child: AnnualRecapPage(
+          repository: AnnualRecapRepository(dependencies.apiClient),
+          authRepository: dependencies.authRepository,
+          preferences: dependencies.preferences,
+        ),
+      ),
+    ),
     GoRoute(
       name: 'userDetail',
       path: '/user-detail',

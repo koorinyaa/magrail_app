@@ -22,6 +22,7 @@ class UserActionResolver {
     final isSelf = isCurrentUserRequest || cachedUser?.name == profile.name;
     if (isSelf) {
       return [
+        const UserActionEntry(type: UserActionType.annualRecap, label: '年度回顾'),
         const UserActionEntry(type: UserActionType.duel, label: '圣殿对战'),
         if (profile.showHoliday)
           UserActionEntry(
