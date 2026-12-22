@@ -7,6 +7,7 @@ extension _UserSettingsPageMirrorActions on _UserSettingsPageState {
   /// [context] 当前组件树上下文
   Widget _buildMirrorSettings(BuildContext context) {
     final preferences = widget.preferences;
+    final colorScheme = Theme.of(context).colorScheme;
     return _SettingsSurface(
       child: AbsorbPointer(
         absorbing: _isUpdatingBangumiMirror,
@@ -18,6 +19,13 @@ extension _UserSettingsPageMirrorActions on _UserSettingsPageState {
               label: '使用 ${preferences.effectiveBangumiMirrorHost} 镜像',
               value: preferences.useBangumiMirror,
               onChanged: _handleBangumiMirrorChanged,
+            ),
+            Divider(
+              height: 1,
+              thickness: 0.5,
+              indent: 50,
+              endIndent: 16,
+              color: colorScheme.outlineVariant.withValues(alpha: 0.72),
             ),
             _SettingsValueActionTile(
               icon: Icons.dns_rounded,

@@ -160,7 +160,7 @@ class _SettingsValueActionTile extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 6, 10, 6),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
+            constraints: const BoxConstraints(minHeight: 40),
             child: Row(
               children: [
                 Icon(icon, size: 22),
