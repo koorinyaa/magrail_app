@@ -1,15 +1,16 @@
+import 'package:dio/dio.dart';
 import 'package:magrail_app/core/network/api_client.dart';
 import 'package:magrail_app/core/network/tinygrail_page.dart';
 import 'package:magrail_app/core/network/tinygrail_response.dart';
 import 'package:magrail_app/features/ranking/model/ranking_entry.dart';
+import 'package:magrail_app/features/ranking/model/wealth_ranking_models.dart';
 
 /// 排行榜仓库
 class RankingRepository {
   /// 创建排行榜仓库
   ///
   /// [apiClient] Tinygrail API 客户端
-  const RankingRepository({required ApiClient apiClient})
-    : _apiClient = apiClient;
+  const RankingRepository({required this._apiClient});
 
   final ApiClient _apiClient;
 
@@ -38,38 +39,95 @@ class RankingRepository {
     return pageData;
   }
 
-  /// 获取番市首富排行分页数据
+  /// 获取番市首富榜单快照或本人概览快照
   ///
-  /// [page] 页码
-  /// [pageSize] 每页条目数量
-  Future<TinygrailPage<UserWealthRankingEntry>> fetchWealthRankingPage({
-    int page = 1,
-    int pageSize = 20,
+  /// [sort] 榜单排序方式
+  /// [mineOnly] 是否仅请求本人概览，匿名调用不得开启
+  /// [expectedSessionGeneration] 发起请求时的授权会话编号，匿名时为空
+  /// [cancelToken] 请求取消令牌
+  Future<WealthBoardSnapshot> fetchWealthBoard({
+    required WealthSortMode sort,
+    bool mineOnly = false,
+    int? expectedSessionGeneration,
+    CancelToken? cancelToken,
   }) async {
-    final json = await _apiClient.getJson<Map<String, Object?>>(
-      'chara/top/$page/$pageSize',
-    );
-    final response = TinygrailResponse<List<UserWealthRankingEntry>>.fromJson(
-      json,
-      (value) => _parseWealthItems(value, page: page, pageSize: pageSize),
-    );
-
-    final items = response.value;
-    if (!response.isSuccess || items == null) {
-      throw StateError(response.message ?? '获取番市首富失败');
+    if (mineOnly && expectedSessionGeneration == null) {
+      throw StateError('请先登录后再查看个人概览');
     }
-
-    return TinygrailPage<UserWealthRankingEntry>(
-      items: items,
-      currentPage: page,
-      totalPages: RankingRepository.wealthRankingMaxPage,
-      totalItems: RankingRepository.wealthRankingMaxPage * pageSize,
-      itemsPerPage: pageSize,
+    final queryParameters = <String, Object?>{
+      'sort': sort.apiValue,
+      if (mineOnly) 'mineOnly': true,
+    };
+    final apiResponse = await _apiClient.getJsonResponse(
+      'chara/wealth',
+      queryParameters: queryParameters,
+      headers: const {'Cache-Control': 'no-cache'},
+      expectedSessionGeneration: expectedSessionGeneration,
+      cancelToken: cancelToken,
     );
+    final json = TinygrailResponseParser.asObjectMap(apiResponse.data);
+    if (json == null || json['State'] is! int) {
+      throw StateError('资产数据格式异常');
+    }
+    final response = TinygrailResponse<Map<String, Object?>>.fromJson(
+      json,
+      TinygrailResponseParser.asObjectMap,
+    );
+    final valueJson = response.value;
+    if (!response.isSuccess || valueJson == null) {
+      throw StateError(response.message ?? '资产数据暂不可用');
+    }
+    if (!mineOnly && valueJson['Items'] is! List) {
+      throw StateError('资产数据格式异常');
+    }
+    final snapshot = WealthBoardSnapshot.fromJson(
+      json: valueJson,
+      sessionGeneration: expectedSessionGeneration,
+    );
+    return expectedSessionGeneration == null
+        ? snapshot.withoutPrivateData()
+        : snapshot;
   }
 
-  /// 番市首富最大页数
-  static const int wealthRankingMaxPage = 5;
+  /// 获取本人股票持仓或圣殿资产估值明细分页数据
+  ///
+  /// [kind] 明细类型
+  /// [page] 页码
+  /// [expectedSessionGeneration] 发起请求时的授权会话编号
+  /// [cancelToken] 请求取消令牌
+  Future<WealthAssetLotPage> fetchWealthAssetLots({
+    required WealthAssetKind kind,
+    required int page,
+    required int expectedSessionGeneration,
+    CancelToken? cancelToken,
+  }) async {
+    final apiResponse = await _apiClient.getJsonResponse(
+      'chara/wealth/mine/${kind.pathSegment}/$page',
+      headers: const {'Cache-Control': 'no-cache'},
+      expectedSessionGeneration: expectedSessionGeneration,
+      cancelToken: cancelToken,
+    );
+    final json = TinygrailResponseParser.asObjectMap(apiResponse.data);
+    if (json == null || json['State'] is! int) {
+      throw StateError('估值明细格式异常');
+    }
+    final response = TinygrailResponse<Map<String, Object?>>.fromJson(
+      json,
+      TinygrailResponseParser.asObjectMap,
+    );
+    final valueJson = response.value;
+    if (!response.isSuccess || valueJson == null) {
+      throw StateError(response.message ?? '估值明细暂不可用');
+    }
+    final lots = WealthAssetLotPage.fromJson(valueJson);
+    if (valueJson['Items'] is! List ||
+        valueJson['Total'] is! int ||
+        lots.total < 0 ||
+        (lots.total > 0 && lots.pageSize <= 0)) {
+      throw StateError('估值明细格式异常');
+    }
+    return lots;
+  }
 
   /// 解析精炼排行分页
   ///
@@ -90,88 +148,28 @@ class RankingRepository {
       valueJson['ItemsPerPage'],
     );
     final resolvedPageSize = itemsPerPage > 0 ? itemsPerPage : 20;
+    final rawItems = valueJson['Items'];
+    final items = <TempleRefineRankingEntry>[];
+    if (rawItems is List) {
+      for (var index = 0; index < rawItems.length; index += 1) {
+        final itemJson = TinygrailResponseParser.asObjectMap(rawItems[index]);
+        if (itemJson == null) {
+          continue;
+        }
+        items.add(
+          TempleRefineRankingEntry.fromJson(
+            itemJson,
+            rank: (resolvedPage - 1) * resolvedPageSize + index + 1,
+          ),
+        );
+      }
+    }
     return TinygrailPage<TempleRefineRankingEntry>(
-      items:
-          _withRankingIndexes(
-            valueJson['Items'],
-            (itemJson) => TempleRefineRankingEntry.fromJson(
-              itemJson.json,
-              rank: (resolvedPage - 1) * resolvedPageSize + itemJson.index + 1,
-            ),
-          ) ??
-          const [],
+      items: items,
       currentPage: resolvedPage,
       totalPages: TinygrailResponseParser.asInt(valueJson['TotalPages']),
       totalItems: TinygrailResponseParser.asInt(valueJson['TotalItems']),
       itemsPerPage: resolvedPageSize,
     );
   }
-
-  /// 解析番市首富条目
-  ///
-  /// [value] 响应 Value 字段
-  /// [page] 页码
-  /// [pageSize] 每页条目数量
-  List<UserWealthRankingEntry>? _parseWealthItems(
-    Object? value, {
-    required int page,
-    required int pageSize,
-  }) {
-    return _withRankingIndexes(
-      value,
-      (itemJson) => UserWealthRankingEntry.fromJson(
-        itemJson.json,
-        rank: (page - 1) * pageSize + itemJson.index + 1,
-      ),
-    );
-  }
-
-  /// 解析带索引的对象数组
-  ///
-  /// [value] 原始数组
-  /// [fromJson] 条目转换函数
-  List<T>? _withRankingIndexes<T>(
-    Object? value,
-    T Function(_IndexedJson itemJson) fromJson,
-  ) {
-    if (value is! List) {
-      return null;
-    }
-
-    final items = <T>[];
-    for (var index = 0; index < value.length; index += 1) {
-      final item = value[index];
-      if (item is! Map<Object?, Object?>) {
-        continue;
-      }
-
-      items.add(
-        fromJson(
-          _IndexedJson(
-            index: index,
-            json: item.map(
-              (key, itemValue) => MapEntry(key.toString(), itemValue),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return items;
-  }
-}
-
-/// 带原始索引的 JSON 条目
-final class _IndexedJson {
-  /// 创建带原始索引的 JSON 条目
-  ///
-  /// [index] 原始数组索引
-  /// [json] 原始条目 JSON
-  const _IndexedJson({required this.index, required this.json});
-
-  /// 原始数组索引
-  final int index;
-
-  /// 原始条目 JSON
-  final Map<String, Object?> json;
 }

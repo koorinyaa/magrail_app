@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:magrail_app/core/utils/app_safe_area_insets.dart';
-import 'package:magrail_app/core/utils/formatters.dart';
-import 'package:magrail_app/core/utils/tinygrail_formatters.dart';
-import 'package:magrail_app/features/ranking/model/ranking_entry.dart';
+import 'package:magrail_app/features/ranking/model/wealth_ranking_models.dart';
+import 'package:magrail_app/features/ranking/widgets/wealth_rank_change_badge.dart';
+import 'package:magrail_app/features/ranking/widgets/wealth_ranking_format.dart';
 import 'package:magrail_app/features/user/widgets/user_avatar.dart';
-import 'package:magrail_app/features/user/widgets/user_profile_card_components.dart';
-import 'package:lucide_flutter/lucide_flutter.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 /// 番市首富 sliver 列表
@@ -14,44 +11,47 @@ class UserWealthRankingSliverList extends StatelessWidget {
   /// 创建番市首富 sliver 列表
   ///
   /// [key] Flutter 组件标识
-  /// [items] 番市首富条目
-  /// [onItemBuilt] 条目构建回调
+  /// [items] 服务端已排序的榜单条目
+  /// [sortMode] 当前榜单
+  /// [isEntrySelf] 判断条目是否属于当前登录本人的回调
+  /// [onEntryTap] 点击榜行打开玩家概览的回调
   const UserWealthRankingSliverList({
     super.key,
     required this.items,
-    required this.onItemBuilt,
+    required this.sortMode,
+    required this.isEntrySelf,
+    required this.onEntryTap,
   });
 
-  static const double _itemExtent = 84;
+  /// 服务端已排序的榜单条目
+  final List<WealthPlayerEntry> items;
 
-  /// 番市首富条目
-  final List<UserWealthRankingEntry> items;
+  /// 当前榜单
+  final WealthSortMode sortMode;
 
-  /// 条目构建回调
-  final ValueChanged<int> onItemBuilt;
+  /// 判断条目是否属于当前登录本人的回调
+  final bool Function(WealthPlayerEntry entry) isEntrySelf;
+
+  /// 点击榜行打开玩家概览的回调
+  final ValueChanged<WealthPlayerEntry> onEntryTap;
 
   /// 构建番市首富 sliver 列表
   ///
   /// [context] 当前组件树上下文
   @override
   Widget build(BuildContext context) {
-    return SliverFixedExtentList(
-      itemExtent: _itemExtent,
-      delegate: SliverChildBuilderDelegate((context, index) {
+    return SliverList.separated(
+      itemCount: items.length,
+      separatorBuilder: (context, index) => const _WealthRankingDivider(),
+      itemBuilder: (context, index) {
         final item = items[index];
-        onItemBuilt(index);
-
-        return Padding(
-          padding: AppSafeAreaInsets.fromLTRB(
-            context,
-            left: AppSafeAreaInsets.primaryPageHorizontal,
-            top: 0,
-            right: AppSafeAreaInsets.primaryPageHorizontal,
-            bottom: 6,
-          ),
-          child: _WealthRankingRow(item: item),
+        return _WealthRankingRow(
+          item: item,
+          sortMode: sortMode,
+          isSelf: isEntrySelf(item),
+          onTap: () => onEntryTap(item),
         );
-      }, childCount: items.length),
+      },
     );
   }
 }
@@ -62,7 +62,7 @@ class UserWealthRankingSkeletonList extends StatelessWidget {
   ///
   /// [key] Flutter 组件标识
   /// [itemCount] 骨架条目数量
-  const UserWealthRankingSkeletonList({super.key, this.itemCount = 20});
+  const UserWealthRankingSkeletonList({super.key, this.itemCount = 12});
 
   /// 骨架条目数量
   final int itemCount;
@@ -72,154 +72,40 @@ class UserWealthRankingSkeletonList extends StatelessWidget {
   /// [context] 当前组件树上下文
   @override
   Widget build(BuildContext context) {
-    return SliverFixedExtentList(
-      itemExtent: UserWealthRankingSliverList._itemExtent,
-      delegate: SliverChildBuilderDelegate((context, index) {
-        return Padding(
-          padding: AppSafeAreaInsets.fromLTRB(
-            context,
-            left: AppSafeAreaInsets.primaryPageHorizontal,
-            top: 0,
-            right: AppSafeAreaInsets.primaryPageHorizontal,
-            bottom: 6,
-          ),
-          child: const _WealthRankingSkeletonRow(),
-        );
-      }, childCount: itemCount),
+    return SliverList.separated(
+      itemCount: itemCount,
+      separatorBuilder: (context, index) => const _WealthRankingDivider(),
+      itemBuilder: (context, index) => const _WealthRankingSkeletonRow(),
     );
   }
 }
 
-/// 番市首富排行骨架行
-class _WealthRankingSkeletonRow extends StatelessWidget {
-  /// 创建番市首富排行骨架行
-  const _WealthRankingSkeletonRow();
-
-  /// 构建番市首富排行骨架行
-  ///
-  /// [context] 当前组件树上下文
-  @override
-  Widget build(BuildContext context) {
-    return Skeletonizer.zone(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
-        child: Row(
-          children: [
-            Bone(
-              width: 46,
-              height: 46,
-              borderRadius: BorderRadius.circular(999),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Row(
-                          children: [
-                            Flexible(
-                              child: Bone(
-                                width: 88,
-                                height: 15,
-                                borderRadius: BorderRadius.circular(5),
-                              ),
-                            ),
-                            const SizedBox(width: 5),
-                            Bone(
-                              width: 30,
-                              height: 14,
-                              borderRadius: BorderRadius.circular(7),
-                            ),
-                            const SizedBox(width: 5),
-                            Bone(
-                              width: 28,
-                              height: 14,
-                              borderRadius: BorderRadius.circular(7),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      SizedBox(
-                        width: 82,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            Bone(
-                              width: 10,
-                              height: 10,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            const SizedBox(width: 3),
-                            Flexible(
-                              child: Bone(
-                                width: 42,
-                                height: 10,
-                                borderRadius: BorderRadius.circular(5),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 5),
-                  Bone(
-                    width: 112,
-                    height: 11,
-                    borderRadius: BorderRadius.circular(5),
-                  ),
-                  const SizedBox(height: 3),
-                  SizedBox(
-                    height: 12,
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Bone(
-                            height: 10,
-                            borderRadius: BorderRadius.circular(5),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Bone(
-                            height: 10,
-                            borderRadius: BorderRadius.circular(5),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Bone(
-                            height: 10,
-                            borderRadius: BorderRadius.circular(5),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// 番市首富排行行
+/// 番市首富单条排行行
 class _WealthRankingRow extends StatelessWidget {
   /// 创建番市首富排行行
   ///
-  /// [item] 番市首富排行条目
-  const _WealthRankingRow({required this.item});
+  /// [item] 玩家条目
+  /// [sortMode] 当前榜单
+  /// [isSelf] 是否属于当前登录本人
+  /// [onTap] 行点击回调
+  const _WealthRankingRow({
+    required this.item,
+    required this.sortMode,
+    required this.isSelf,
+    required this.onTap,
+  });
 
-  /// 番市首富排行条目
-  final UserWealthRankingEntry item;
+  /// 玩家条目
+  final WealthPlayerEntry item;
+
+  /// 当前榜单
+  final WealthSortMode sortMode;
+
+  /// 是否属于当前登录本人
+  final bool isSelf;
+
+  /// 行点击回调
+  final VoidCallback onTap;
 
   /// 构建番市首富排行行
   ///
@@ -227,188 +113,179 @@ class _WealthRankingRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final activeTimeText = TinygrailFormatters.shortRelativeTime(
-      item.lastActiveDate,
-    );
-    final activeTimeColor = colorScheme.onSurfaceVariant.withValues(
-      alpha: 0.58,
-    );
+    final rank = item.rankForSort(sortMode);
+    final isTopThree = rank != null && rank >= 1 && rank <= 3;
+    final rankChange = sortMode == WealthSortMode.assets
+        ? item.assetRankChange
+        : WealthRankChange.unknown;
+    final accountName = item.name.trim();
 
     return Material(
-      color: Colors.transparent,
+      type: MaterialType.transparency,
       child: InkWell(
-        onTap: () => _openUser(context),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
-          child: Row(
-            children: [
-              UserAvatar(
-                imageUrl: item.avatar,
-                isBanned: item.isBanned,
-                size: 46,
+        onTap: onTap,
+        child: _WealthRankingRowLayout(
+          rank: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              rank?.toString() ?? '--',
+              style: TextStyle(
+                color: isTopThree || isSelf
+                    ? colorScheme.primary
+                    : colorScheme.onSurfaceVariant,
+                fontSize: isTopThree ? 18 : 14,
+                fontWeight: isTopThree ? FontWeight.w800 : FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  item.displayName,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: item.isBanned
-                                        ? colorScheme.error
-                                        : colorScheme.onSurface,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                    height: 1.05,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 5),
-                              UserProfileRankBadge(
-                                rank: item.rank,
-                                isCompact: true,
-                              ),
-                              if (item.rankChangeLabel != '-') ...[
-                                const SizedBox(width: 5),
-                                _RankChangeBadge(item: item),
-                              ],
-                            ],
-                          ),
-                        ),
-                        if (activeTimeText.isNotEmpty) ...[
-                          const SizedBox(width: 8),
-                          SizedBox(
-                            width: 82,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                Icon(
-                                  LucideIcons.clock3,
-                                  size: 10,
-                                  color: activeTimeColor,
-                                ),
-                                const SizedBox(width: 3),
-                                Flexible(
-                                  child: Text(
-                                    activeTimeText,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    textAlign: TextAlign.right,
-                                    style: TextStyle(
-                                      color: activeTimeColor,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w600,
-                                      height: 1,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 5),
-                    SizedBox(
-                      height: 14,
-                      child: Text(
-                        '总资产 ${Formatters.tinygrailCompactValue(item.assets, prefix: '₵')}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: colorScheme.onSurfaceVariant,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          height: 1,
-                        ),
+            ),
+          ),
+          avatar: UserAvatar(
+            imageUrl: item.avatar,
+            isBanned: false,
+            size: _WealthRankingRowLayout.avatarSize,
+          ),
+          identity: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                spacing: 6,
+                children: [
+                  Flexible(
+                    flex: 2,
+                    child: Text(
+                      item.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: colorScheme.onSurface,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const SizedBox(height: 3),
-                    _WealthMetricLine(item: item),
-                  ],
-                ),
+                  ),
+                  if (rankChange.isVisible)
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: WealthRankChangeBadge(change: rankChange),
+                      ),
+                    ),
+                ],
               ),
+              if (accountName.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  '@$accountName',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: colorScheme.onSurfaceVariant,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
             ],
+          ),
+          amount: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: Text(
+              WealthRankingFormat.compactCurrency(
+                item.primaryAmountForSort(sortMode),
+              ),
+              style: TextStyle(
+                color: colorScheme.onSurface,
+                fontSize: 14.5,
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
           ),
         ),
       ),
     );
   }
-
-  /// 打开用户详情页
-  ///
-  /// [context] 当前组件树上下文
-  void _openUser(BuildContext context) {
-    if (item.name.trim().isEmpty) {
-      return;
-    }
-
-    context.pushNamed('userDetail', queryParameters: {'username': item.name});
-  }
 }
 
-/// 番市首富指标行
-class _WealthMetricLine extends StatelessWidget {
-  /// 创建番市首富指标行
+/// 保持榜单实数据与加载骨架的列位置一致
+class _WealthRankingRowLayout extends StatelessWidget {
+  /// 创建排行列表的单行布局
   ///
-  /// [item] 番市首富排行条目
-  const _WealthMetricLine({required this.item});
+  /// [rank] 榜单名次
+  /// [avatar] 用户头像或骨架
+  /// [identity] 用户昵称和用户名
+  /// [amount] 当前榜单对应的金额
+  const _WealthRankingRowLayout({
+    required this.rank,
+    required this.avatar,
+    required this.identity,
+    required this.amount,
+  });
 
-  /// 番市首富排行条目
-  final UserWealthRankingEntry item;
+  /// 头像尺寸，与底部本人概览一致
+  static const double avatarSize = 42;
 
-  /// 构建番市首富指标行
+  static const double _horizontalInset =
+      AppSafeAreaInsets.primaryPageHorizontal + 12;
+  static const double _rankWidth = 28;
+  static const double _rankGap = 8;
+  static const double _identityGap = 12;
+
+  /// 从文字列起画分割线，使名次和头像区域保持连续
+  static const double dividerInset =
+      _horizontalInset + _rankWidth + _rankGap + avatarSize + _identityGap;
+
+  /// 榜单名次
+  final Widget rank;
+
+  /// 用户头像或骨架
+  final Widget avatar;
+
+  /// 用户昵称和用户名
+  final Widget identity;
+
+  /// 当前榜单对应的金额
+  final Widget amount;
+
+  /// 构建排名、头像、用户信息、金额与箭头
   ///
   /// [context] 当前组件树上下文
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textStyle = TextStyle(
-      color: colorScheme.onSurfaceVariant.withValues(alpha: 0.58),
-      fontSize: 10,
-      fontWeight: FontWeight.w600,
-      height: 1,
-    );
-
-    return SizedBox(
-      height: 12,
+    return Padding(
+      padding: AppSafeAreaInsets.symmetricHorizontal(
+        context,
+        horizontal: _horizontalInset,
+        vertical: 10,
+      ),
       child: Row(
         children: [
-          Flexible(
-            child: Text(
-              '股息 ${Formatters.tinygrailCompactValue(item.share, prefix: '₵')}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: textStyle,
+          SizedBox(
+            width: _rankWidth,
+            child: Center(child: rank),
+          ),
+          const SizedBox(width: _rankGap),
+          avatar,
+          const SizedBox(width: _identityGap),
+          Expanded(flex: 3, child: identity),
+          const SizedBox(width: 10),
+          Expanded(
+            flex: 2,
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 116),
+                child: amount,
+              ),
             ),
           ),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              '流动 ${Formatters.tinygrailCompactValue(item.totalBalance, prefix: '₵')}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: textStyle,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              '初始 ${Formatters.tinygrailCompactValue(item.principal, prefix: '₵')}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: textStyle,
-            ),
+          const SizedBox(width: 2),
+          Icon(
+            Icons.chevron_right_rounded,
+            size: 18,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ],
       ),
@@ -416,57 +293,61 @@ class _WealthMetricLine extends StatelessWidget {
   }
 }
 
-/// 排名变化徽标
-class _RankChangeBadge extends StatelessWidget {
-  /// 创建排名变化徽标
-  ///
-  /// [item] 番市首富排行条目
-  const _RankChangeBadge({required this.item});
+/// 从头像右侧的文字列开始分隔排行行
+class _WealthRankingDivider extends StatelessWidget {
+  /// 创建榜单行间分割线
+  const _WealthRankingDivider();
 
-  /// 番市首富排行条目
-  final UserWealthRankingEntry item;
-
-  /// 构建排名变化徽标
+  /// 构建行间分割线
   ///
   /// [context] 当前组件树上下文
   @override
   Widget build(BuildContext context) {
-    final color = _rankChangeColor;
-
-    return Container(
-      height: 14,
-      padding: const EdgeInsets.symmetric(horizontal: 5),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(7),
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: AppSafeAreaInsets.fromLTRB(
+        context,
+        left: _WealthRankingRowLayout.dividerInset,
+        top: 0,
+        right: _WealthRankingRowLayout._horizontalInset,
+        bottom: 0,
       ),
-      child: Text(
-        item.rankChangeLabel,
-        style: TextStyle(
-          color: color,
-          fontSize: 9,
-          fontWeight: FontWeight.w700,
-          height: 1,
+      child: Divider(
+        height: 1,
+        thickness: 0.6,
+        color: colors.outlineVariant.withValues(
+          alpha: colors.brightness == Brightness.dark ? 0.32 : 0.58,
         ),
       ),
     );
   }
+}
 
-  /// 排名变化颜色
-  Color get _rankChangeColor {
-    if (item.lastIndex == 0) {
-      return const Color(0xFF45D216);
-    }
+/// 沿用排行行列位置的加载骨架
+class _WealthRankingSkeletonRow extends StatelessWidget {
+  /// 创建番市首富骨架行
+  const _WealthRankingSkeletonRow();
 
-    if (item.lastIndex > item.rank) {
-      return const Color(0xFFFF658D);
-    }
-
-    if (item.lastIndex < item.rank) {
-      return const Color(0xFF65BCFF);
-    }
-
-    return const Color(0xFF9CA3AF);
+  /// 构建与真实内容一致的行骨架
+  ///
+  /// [context] 当前组件树上下文
+  @override
+  Widget build(BuildContext context) {
+    return const Skeletonizer.zone(
+      child: _WealthRankingRowLayout(
+        rank: Bone(width: 20, height: 14),
+        avatar: Bone.circle(size: _WealthRankingRowLayout.avatarSize),
+        identity: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Bone(width: 100, height: 14),
+            SizedBox(height: 4),
+            Bone(width: 72, height: 11),
+          ],
+        ),
+        amount: Bone(width: 64, height: 14),
+      ),
+    );
   }
 }

@@ -1,18 +1,22 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:magrail_app/core/widgets/paged_sliver_state.dart';
-import 'package:magrail_app/core/widgets/tinygrail_tabbed_paged_sliver_page.dart';
+import 'package:flutter/services.dart';
+import 'package:magrail_app/core/feedback/app_toast.dart';
+import 'package:magrail_app/core/widgets/page_section_sliver.dart';
 import 'package:magrail_app/features/chara/detail/repository/character_detail_repository.dart';
 import 'package:magrail_app/features/oos/repository/tinygrail_oos_repository.dart';
-import 'package:magrail_app/features/ranking/controller/ranking_controller.dart';
-import 'package:magrail_app/features/ranking/model/ranking_entry.dart';
+import 'package:magrail_app/features/ranking/controller/temple_refine_preview_controller.dart';
+import 'package:magrail_app/features/ranking/controller/wealth_ranking_controller.dart';
+import 'package:magrail_app/features/ranking/model/wealth_ranking_models.dart';
 import 'package:magrail_app/features/ranking/repository/ranking_repository.dart';
-import 'package:magrail_app/features/ranking/widgets/ranking_slivers.dart';
-import 'package:magrail_app/features/temple/model/temple_asset_dialog_source.dart';
+import 'package:magrail_app/features/ranking/view/temple_refine_ranking_page.dart';
+import 'package:magrail_app/features/ranking/widgets/ranking_refine_hero.dart';
+import 'package:magrail_app/features/ranking/widgets/ranking_wealth_preview_section.dart';
+import 'package:magrail_app/features/ranking/widgets/wealth_player_overview_sheet.dart';
+import 'package:magrail_app/features/ranking/widgets/wealth_ranking_tab_view.dart';
 import 'package:magrail_app/features/temple/repository/temple_asset_magic_repository.dart';
 import 'package:magrail_app/features/temple/repository/temple_repository.dart';
-import 'package:magrail_app/features/temple/widgets/temple_asset_dialog.dart';
 import 'package:magrail_app/features/user/repository/user_repository.dart';
 
 /// 排行榜一级页面
@@ -27,7 +31,6 @@ class RankingPage extends StatefulWidget {
   /// [oosRepository] Tinygrail OOS 仓库
   /// [userRepository] 用户仓库
   /// [bottomContentPadding] 滚动内容底部额外预留高度
-  /// [headerBuilder] 主导航提供的搜索与榜单标签悬浮头部
   /// [scrollResetToken] 滚动位置重置信号
   /// [scrollToTopToken] 平滑滚动到顶部信号
   const RankingPage({
@@ -38,7 +41,6 @@ class RankingPage extends StatefulWidget {
     required this.magicRepository,
     required this.oosRepository,
     required this.userRepository,
-    required this.headerBuilder,
     this.bottomContentPadding = 0,
     this.scrollResetToken = 0,
     this.scrollToTopToken = 0,
@@ -65,9 +67,6 @@ class RankingPage extends StatefulWidget {
   /// 滚动内容底部额外预留高度
   final double bottomContentPadding;
 
-  /// 主导航提供的搜索与榜单标签悬浮头部
-  final TinygrailPagedHeaderBuilder headerBuilder;
-
   /// 滚动位置重置信号
   final int scrollResetToken;
 
@@ -81,26 +80,57 @@ class RankingPage extends StatefulWidget {
 
 /// 排行榜一级页面状态
 class _RankingPageState extends State<RankingPage> {
-  late final TempleRefineRankingController _refineController;
-  late final UserWealthRankingController _wealthController;
-  bool _hasInitializedWealth = false;
+  final ScrollController _scrollController = ScrollController();
+  late final TempleRefinePreviewController _refinePreviewController;
+  late final WealthRankingController _wealthController;
 
-  /// 初始化排行榜分页控制器
+  /// 初始化精炼预览与财富榜控制器，并行发起首屏请求
   @override
   void initState() {
     super.initState();
-    _refineController = TempleRefineRankingController(
-      repository: widget.repository,
-    )..initialize();
-    _wealthController = UserWealthRankingController(
+    _refinePreviewController = TempleRefinePreviewController(
       repository: widget.repository,
     );
+    _wealthController = WealthRankingController(
+      repository: widget.repository,
+      userRepository: widget.userRepository,
+    );
+    // 进入页面时并行发起精炼预览、资产榜与股息榜请求
+    unawaited(_refinePreviewController.initialize());
+    unawaited(_wealthController.loadBoard(WealthSortMode.assets));
+    unawaited(_wealthController.loadBoard(WealthSortMode.dividend));
   }
 
-  /// 释放排行榜分页控制器
+  /// 响应平滑回顶信号
+  ///
+  /// [oldWidget] 更新前的组件配置
+  @override
+  void didUpdateWidget(covariant RankingPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.scrollToTopToken == widget.scrollToTopToken) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) {
+        return;
+      }
+      final position = _scrollController.position;
+      if (position.pixels <= position.minScrollExtent) {
+        return;
+      }
+      _scrollController.animateTo(
+        position.minScrollExtent,
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
+
+  /// 释放页面与数据控制器
   @override
   void dispose() {
-    _refineController.dispose();
+    _scrollController.dispose();
+    _refinePreviewController.dispose();
     _wealthController.dispose();
     super.dispose();
   }
@@ -110,108 +140,212 @@ class _RankingPageState extends State<RankingPage> {
   /// [context] 当前组件树上下文
   @override
   Widget build(BuildContext context) {
-    return TinygrailTabbedPagedSliverPage<RankingEntry, RankingEntry>(
-      bottomContentPadding: widget.bottomContentPadding,
-      scrollResetToken: widget.scrollResetToken,
-      scrollToTopToken: widget.scrollToTopToken,
-      tabs: [_buildRefineTab(), _buildWealthTab()],
-      headerBuilder: widget.headerBuilder,
-      onTabPrepared: _handleTabPrepared,
-    );
-  }
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-  /// 构建精炼排行标签页
-  TinygrailPagedTab<RankingEntry, RankingEntry> _buildRefineTab() {
-    return TinygrailPagedTab<RankingEntry, RankingEntry>(
-      label: '精炼排行',
-      controller: _refineController,
-      loadingSliver: const TempleRefineRankingSkeletonGrid(),
-      emptySliverBuilder: (context, controller) {
-        return const PagedSliverState(
-          title: '暂无精炼排行',
-          message: '当前没有可展示的精炼排行',
-          icon: Icons.auto_awesome_outlined,
-        );
-      },
-      contentSliversBuilder: (context, items, onItemBuilt) {
-        final refineItems = items.whereType<TempleRefineRankingEntry>().toList(
-          growable: false,
-        );
-
-        return [
-          TempleRefineRankingSliverGrid(
-            items: refineItems,
-            onItemBuilt: onItemBuilt,
-            onAssetTap: _openTempleAssetDialog,
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+          statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+        ),
+        child: RefreshIndicator(
+          edgeOffset: MediaQuery.paddingOf(context).top,
+          displacement: 40,
+          onRefresh: _handleRefresh,
+          child: CustomScrollView(
+            key: PageStorageKey<String>(
+              'ranking-home-${widget.scrollResetToken}',
+            ),
+            controller: _scrollController,
+            primary: false,
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverToBoxAdapter(
+                child: ListenableBuilder(
+                  listenable: _refinePreviewController,
+                  builder: (context, child) {
+                    return RankingRefineHero(
+                      items: _refinePreviewController.items,
+                      isLoading: _refinePreviewController.isInitialLoading,
+                      errorMessage:
+                          _refinePreviewController.initialErrorMessage,
+                      onRetry: () =>
+                          unawaited(_refinePreviewController.refresh()),
+                      onOpenFullRanking: _openRefineRankingPage,
+                    );
+                  },
+                ),
+              ),
+              PageSectionSliver(
+                title: '资产排行',
+                topSpacing: 14,
+                onHeaderTap: () =>
+                    _openWealthBoardPage(WealthSortMode.assets, '资产排行'),
+                child: ListenableBuilder(
+                  listenable: _wealthController,
+                  builder: (context, child) {
+                    final snapshot = _wealthController.snapshotFor(
+                      WealthSortMode.assets,
+                    );
+                    return RankingWealthPreviewSection(
+                      sortMode: WealthSortMode.assets,
+                      items: snapshot?.items ?? const [],
+                      isLoading: _wealthController.isInitialLoadingFor(
+                        WealthSortMode.assets,
+                      ),
+                      errorMessage: _wealthController.initialErrorMessageFor(
+                        WealthSortMode.assets,
+                      ),
+                      onRetry: () => unawaited(
+                        _wealthController.loadBoard(
+                          WealthSortMode.assets,
+                          forceRefresh: true,
+                        ),
+                      ),
+                      onAvatarTap: (entry) => unawaited(
+                        _openWealthOverviewSheet(
+                          entry,
+                          snapshot!,
+                          WealthSortMode.assets,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              PageSectionSliver(
+                title: '股息排行',
+                topSpacing: 20,
+                onHeaderTap: () =>
+                    _openWealthBoardPage(WealthSortMode.dividend, '股息排行'),
+                child: ListenableBuilder(
+                  listenable: _wealthController,
+                  builder: (context, child) {
+                    final snapshot = _wealthController.snapshotFor(
+                      WealthSortMode.dividend,
+                    );
+                    return RankingWealthPreviewSection(
+                      sortMode: WealthSortMode.dividend,
+                      items: snapshot?.items ?? const [],
+                      isLoading: _wealthController.isInitialLoadingFor(
+                        WealthSortMode.dividend,
+                      ),
+                      errorMessage: _wealthController.initialErrorMessageFor(
+                        WealthSortMode.dividend,
+                      ),
+                      onRetry: () => unawaited(
+                        _wealthController.loadBoard(
+                          WealthSortMode.dividend,
+                          forceRefresh: true,
+                        ),
+                      ),
+                      onAvatarTap: (entry) => unawaited(
+                        _openWealthOverviewSheet(
+                          entry,
+                          snapshot!,
+                          WealthSortMode.dividend,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height:
+                      24 +
+                      widget.bottomContentPadding +
+                      MediaQuery.paddingOf(context).bottom,
+                ),
+              ),
+            ],
           ),
-        ];
-      },
-      completedLabel: '没有更多精炼排行了',
+        ),
+      ),
     );
   }
 
-  /// 构建番市首富标签页
-  TinygrailPagedTab<RankingEntry, RankingEntry> _buildWealthTab() {
-    return TinygrailPagedTab<RankingEntry, RankingEntry>(
-      label: '番市首富',
-      controller: _wealthController,
-      loadingSliver: const UserWealthRankingSkeletonList(),
-      emptySliverBuilder: (context, controller) {
-        return const PagedSliverState(
-          title: '暂无番市首富',
-          message: '当前没有可展示的用户排行',
-          icon: Icons.account_balance_wallet_outlined,
-        );
-      },
-      contentSliversBuilder: (context, items, onItemBuilt) {
-        final wealthItems = items.whereType<UserWealthRankingEntry>().toList(
-          growable: false,
-        );
-
-        return [
-          UserWealthRankingSliverList(
-            items: wealthItems,
-            onItemBuilt: onItemBuilt,
-          ),
-        ];
-      },
-      completedLabel: '没有更多番市首富了',
-    );
-  }
-
-  /// 处理标签页即将展示
-  ///
-  /// [index] 标签页索引
-  void _handleTabPrepared(int index) {
-    if (index != 1 || _hasInitializedWealth) {
+  /// 并行刷新精炼预览、资产榜与股息榜，汇总失败信息后提示
+  Future<void> _handleRefresh() async {
+    final errors = await Future.wait<String?>([
+      _refinePreviewController.refresh(),
+      _wealthController.loadBoard(WealthSortMode.assets, forceRefresh: true),
+      _wealthController.loadBoard(WealthSortMode.dividend, forceRefresh: true),
+    ]);
+    if (!mounted) {
       return;
     }
-
-    _hasInitializedWealth = true;
-    _wealthController.initialize();
+    final messages = errors
+        .whereType<String>()
+        .where((message) => message.trim().isNotEmpty)
+        .toSet()
+        .toList(growable: false);
+    if (messages.isEmpty) {
+      return;
+    }
+    AppToast.error(
+      context,
+      text: messages.length == 1 ? messages.first : '部分排行榜刷新失败，请稍后重试',
+    );
   }
 
-  /// 打开精炼排行圣殿资产弹窗
-  ///
-  /// [item] 精炼排行条目
-  void _openTempleAssetDialog(TempleRefineRankingEntry item) {
-    final currentUserName =
-        widget.userRepository.readCachedCurrentUserAssets()?.name ?? '';
-
-    unawaited(
-      showTempleAssetCardDialogFromSource(
-        context,
-        source: TempleAssetDialogSource(
-          ownerName: item.name,
-          ownerNickname: item.displayNickname,
-          characterId: item.characterId,
+  /// 打开完整精炼排行二级页面
+  void _openRefineRankingPage() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => TempleRefineRankingPage(
+          repository: widget.repository,
+          characterDetailRepository: widget.characterDetailRepository,
+          templeRepository: widget.templeRepository,
+          magicRepository: widget.magicRepository,
+          oosRepository: widget.oosRepository,
+          userRepository: widget.userRepository,
         ),
-        characterRepository: widget.characterDetailRepository,
-        templeRepository: widget.templeRepository,
-        magicRepository: widget.magicRepository,
-        oosRepository: widget.oosRepository,
-        userRepository: widget.userRepository,
-        currentUserName: currentUserName,
+      ),
+    );
+  }
+
+  /// 使用预览条目所属快照打开共用玩家详情抽屉
+  ///
+  /// [entry] 点击头像对应的玩家条目
+  /// [snapshot] 条目所属榜单快照
+  /// [sortMode] 来源榜单及抽屉默认分类
+  Future<void> _openWealthOverviewSheet(
+    WealthPlayerEntry entry,
+    WealthBoardSnapshot snapshot,
+    WealthSortMode sortMode,
+  ) {
+    return showWealthPlayerOverviewSheet(
+      context,
+      initialData: _wealthController.buildOverviewForEntry(
+        entry,
+        snapshot,
+        sortMode,
+      ),
+      initialSortMode: sortMode,
+      repository: widget.repository,
+      userRepository: widget.userRepository,
+      onRefreshOverview: () =>
+          _wealthController.refreshOwnOverview(sort: sortMode),
+    );
+  }
+
+  /// 打开完整资产或股息排行二级页面，与一级页共用控制器
+  ///
+  /// [sortMode] 目标榜单
+  /// [title] 页面顶部标题
+  void _openWealthBoardPage(WealthSortMode sortMode, String title) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => WealthRankingTabView(
+          sortMode: sortMode,
+          title: title,
+          controller: _wealthController,
+          repository: widget.repository,
+          userRepository: widget.userRepository,
+        ),
       ),
     );
   }

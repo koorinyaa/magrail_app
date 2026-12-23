@@ -19,7 +19,6 @@ import 'package:magrail_app/features/main_navigation/widgets/navigation/main_mob
 import 'package:magrail_app/features/oos/repository/tinygrail_oos_repository.dart';
 import 'package:magrail_app/features/ranking/repository/ranking_repository.dart';
 import 'package:magrail_app/features/ranking/view/ranking_page.dart';
-import 'package:magrail_app/features/ranking/widgets/ranking_tab_bar.dart';
 import 'package:magrail_app/features/duel/repository/duel_repository.dart';
 import 'package:magrail_app/features/temple/repository/temple_asset_magic_repository.dart';
 import 'package:magrail_app/features/temple/repository/temple_repository.dart';
@@ -193,9 +192,7 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
   }
 
   /// 构建随用户资料更新的主导航搜索头部
-  ///
-  /// [bottom] 与搜索框共用渐变背景的底部标签栏
-  Widget _buildSearchHeader({PreferredSizeWidget? bottom}) {
+  Widget _buildSearchHeader() {
     return ListenableBuilder(
       listenable: widget.userRepository,
       builder: (context, child) {
@@ -204,38 +201,8 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
           onSearchPressed: _handleSearchPressed,
           onProfilePressed: _openProfileTab,
           profile: widget.userRepository.readCachedCurrentUserAssets(),
-          bottom: bottom,
         );
       },
-    );
-  }
-
-  /// 构建排行榜一体化悬浮头部
-  ///
-  /// [context] 当前组件树上下文
-  /// [labels] 榜单标签文案
-  /// [selectedIndex] 当前榜单索引
-  /// [pageController] 提供页面连续滑动进度的控制器
-  /// [onSelected] 分页页面的榜单切换回调
-  PreferredSizeWidget _buildRankingHeader(
-    BuildContext context,
-    List<String> labels,
-    int selectedIndex,
-    PageController pageController,
-    ValueChanged<int> onSelected,
-  ) {
-    final tabBar = RankingTabBar(
-      labels: labels,
-      selectedIndex: selectedIndex,
-      pageController: pageController,
-      onSelected: onSelected,
-    );
-
-    return PreferredSize(
-      preferredSize: Size.fromHeight(
-        MainNavigationSearchHeader.occupiedHeight(context, bottom: tabBar),
-      ),
-      child: _buildSearchHeader(bottom: tabBar),
     );
   }
 
@@ -266,7 +233,6 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
         oosRepository: widget.oosRepository,
         userRepository: widget.userRepository,
         bottomContentPadding: 92,
-        headerBuilder: _buildRankingHeader,
         scrollResetToken: _rankingScrollResetToken,
         scrollToTopToken: _rankingScrollToTopToken,
       ),

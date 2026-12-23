@@ -53,7 +53,8 @@ final class TinygrailFormatters {
   /// 格式化 Tinygrail 服务端时间为相对时间文案
   ///
   /// [value] 服务端时间文本
-  static String relativeTime(String value) {
+  /// [showSeconds] 不足 1 分钟时是否显示秒数
+  static String relativeTime(String value, {bool showSeconds = false}) {
     final parsed = parseServerTime(value);
     if (parsed == null) {
       return value;
@@ -68,6 +69,7 @@ final class TinygrailFormatters {
     }
 
     if (difference.inSeconds < 60) {
+      if (showSeconds) return '${difference.inSeconds.clamp(0, 59)}秒前';
       return '刚刚';
     }
 

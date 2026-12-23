@@ -86,7 +86,7 @@ class _UserProfileCardState extends State<UserProfileCard> {
     final assetsText = widget.hideBalanceAndAssets
         ? '******'
         : _formatBalanceAndAssets(widget.profile.assets);
-    final content = Stack(
+    return Stack(
       clipBehavior: Clip.none,
       children: [
         Container(
@@ -213,8 +213,6 @@ class _UserProfileCardState extends State<UserProfileCard> {
         ),
       ],
     );
-
-    return content;
   }
 
   /// 切换余额和资产显示模式
@@ -232,7 +230,7 @@ class _UserProfileCardState extends State<UserProfileCard> {
       return Formatters.tinygrailCurrency(value);
     }
 
-    return Formatters.tinygrailCompactValue(value, prefix: '₵');
+    return Formatters.tinygrailCompactCurrency(value);
   }
 }
 
