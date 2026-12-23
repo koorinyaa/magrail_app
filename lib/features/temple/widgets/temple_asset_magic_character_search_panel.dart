@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:lucide_flutter/lucide_flutter.dart';
@@ -164,7 +163,7 @@ class TempleAssetMagicCharacterSearchPanel extends StatefulWidget {
     TempleAssetMagicCharacterSearchItem item,
     int? supplementValue,
   ) {
-    return '持股 ${Formatters.groupedNumber(math.max(0, item.userTotal))}';
+    return '持股 ${Formatters.groupedNumber(item.userTotal)}';
   }
 
   /// 创建魔法道具角色搜索面板状态

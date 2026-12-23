@@ -217,7 +217,7 @@ class _UserCharacterHoldingPillState extends State<_UserCharacterHoldingPill> {
     );
   }
 
-  /// 当前持股胶囊文案
+  /// 显示已公开或查询到的持股，负数按实际数量展示
   String get _displayText {
     if (widget.hideHoldings) {
       return '$_hiddenPrivateValue 股';
@@ -227,7 +227,7 @@ class _UserCharacterHoldingPillState extends State<_UserCharacterHoldingPill> {
     }
 
     final holdings = _revealedHoldings ?? widget.item.userTotal;
-    if (holdings > 0) {
+    if (holdings != 0 || _revealedHoldings != null) {
       return '${Formatters.groupedNumber(holdings)}股';
     }
     if (widget.onRevealHoldings != null) {
@@ -236,10 +236,10 @@ class _UserCharacterHoldingPillState extends State<_UserCharacterHoldingPill> {
     return '-- 股';
   }
 
-  /// 是否允许查询未公开持股
+  /// 原始持股为 0 且尚未取得查询结果时是否允许查询
   bool get _canReveal {
     return !widget.hideHoldings &&
-        widget.item.userTotal <= 0 &&
+        widget.item.userTotal == 0 &&
         _revealedHoldings == null &&
         !_isRevealing &&
         widget.onRevealHoldings != null;
@@ -262,7 +262,7 @@ class _UserCharacterHoldingPillState extends State<_UserCharacterHoldingPill> {
       if (!mounted || !identical(widget.item, requestedItem)) {
         return;
       }
-      if (holdings == null || holdings <= 0) {
+      if (holdings == null) {
         AppToast.error(context, text: '获取用户持股失败，请稍后重试');
         return;
       }

@@ -232,7 +232,7 @@ class _CharacterDetailBoardMemberRowState
     );
   }
 
-  /// 持股展示文案
+  /// 显示已公开或查询到的持股，负数按实际数量展示
   String get _stockLabel {
     if (_isRevealingStock) {
       return '查询中';
@@ -246,9 +246,11 @@ class _CharacterDetailBoardMemberRowState
       return widget.serialNumber == null ? '0 股' : '0';
     }
 
-    final balance = _formatCount(_resolvedBalance, emptyText: '???');
+    final balance = _resolvedBalance == 0
+        ? '???'
+        : Formatters.groupedNumber(_resolvedBalance);
     final percent = _stockPercentLabel;
-    if (widget.serialNumber == null && _resolvedBalance > 0) {
+    if (widget.serialNumber == null && _resolvedBalance != 0) {
       return percent.isEmpty ? '$balance 股' : '$balance 股（$percent）';
     }
     if (percent.isEmpty) {
@@ -261,7 +263,7 @@ class _CharacterDetailBoardMemberRowState
   /// 持股百分比文案
   String get _stockPercentLabel {
     final balance = _resolvedBalance;
-    if (balance <= 0 || widget.totalShares <= 0) {
+    if (balance == 0 || widget.totalShares <= 0) {
       return '';
     }
 
@@ -341,13 +343,12 @@ class _CharacterDetailBoardMemberRowState
     return themeColor.withValues(alpha: isDark ? 0.92 : 0.86);
   }
 
-  /// 格式化数量
+  /// 格式化圣殿数量，非正数显示占位
   ///
   /// [value] 原始数量
-  /// [emptyText] 空值文案
-  String _formatCount(int value, {String emptyText = '--'}) {
+  String _formatCount(int value) {
     if (value <= 0) {
-      return emptyText;
+      return '--';
     }
 
     return Formatters.groupedNumber(value);
@@ -358,9 +359,9 @@ class _CharacterDetailBoardMemberRowState
     return _revealedBalance ?? widget.member.balance;
   }
 
-  /// 是否允许查询未公开持股
+  /// 原始持股为 0 且尚未取得查询结果时是否允许查询
   bool get _canRevealStock {
-    return widget.member.balance <= 0 &&
+    return widget.member.balance == 0 &&
         _revealedBalance == null &&
         !_isRevealingStock &&
         widget.onRevealStock != null;
@@ -383,7 +384,7 @@ class _CharacterDetailBoardMemberRowState
         return;
       }
 
-      if (balance == null || balance < 0) {
+      if (balance == null) {
         AppToast.error(context, text: '获取用户持股失败，请稍后重试');
         return;
       }

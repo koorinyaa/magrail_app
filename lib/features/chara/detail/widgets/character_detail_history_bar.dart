@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:magrail_app/core/utils/tinygrail_asset_urls.dart';
 import 'package:magrail_app/core/widgets/character_avatar.dart';
 import 'package:magrail_app/features/chara/detail/model/character_detail_history_item.dart';
-import 'package:skeletonizer/skeletonizer.dart';
 
 /// 角色详情顶部历史头像栏
 class CharacterDetailHistoryBar extends StatelessWidget {
@@ -145,20 +144,12 @@ class _CharacterDetailHistoryItemButton extends StatelessWidget {
                     width: selected ? 3 : 1,
                   ),
                 ),
-                child: item.hasAvatar
-                    ? _CharacterDetailHistoryAvatar(
-                        imageUrl: TinygrailAssetUrls.normalizeAvatar(
-                          item.avatarUrl,
-                        ),
-                        heroTag: avatarHeroTag,
-                      )
-                    : Skeletonizer.zone(
-                        child: Bone(
-                          width: 56,
-                          height: 56,
-                          borderRadius: BorderRadius.circular(28),
-                        ),
-                      ),
+                child: _CharacterDetailHistoryAvatar(
+                  imageUrl: TinygrailAssetUrls.normalizeAvatar(
+                    item.avatarUrl.trim(),
+                  ),
+                  heroTag: avatarHeroTag,
+                ),
               ),
               const SizedBox(height: 5),
               Text(

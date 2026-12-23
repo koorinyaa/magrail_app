@@ -29,9 +29,7 @@ class _TowerLogItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final icon = item.icon.trim();
-    final avatarUrl = icon.isEmpty
-        ? ''
-        : TinygrailAssetUrls.normalizeAvatar(icon);
+    final avatarUrl = TinygrailAssetUrls.normalizeAvatar(icon);
     final canNavigate = canOpenCharacter && item.characterId > 0;
     final avatarHeroTag = canNavigate
         ? createCharacterDetailAvatarHeroTag(

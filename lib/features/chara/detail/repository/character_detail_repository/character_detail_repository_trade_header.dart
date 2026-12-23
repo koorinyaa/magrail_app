@@ -25,7 +25,7 @@ extension CharacterDetailRepositoryTradeHeaderQueries
   /// [characterId] 角色 ID
   /// [username] Tinygrail 用户名
   /// [cancelToken] 取消本次持股请求
-  /// [requireTotal] 是否严格校验总持股并向调用方传递异常
+  /// [requireTotal] 是否校验总持股为有限整数并向调用方传递异常
   Future<CharacterDetailUserCharacter?> fetchUserCharacterHolding(
     int characterId,
     String username, {
@@ -49,7 +49,6 @@ extension CharacterDetailRepositoryTradeHeaderQueries
           if (requireTotal &&
               (total is! num ||
                   !total.isFinite ||
-                  total < 0 ||
                   total != total.roundToDouble())) {
             throw StateError('用户持股数据不完整');
           }
@@ -74,7 +73,7 @@ extension CharacterDetailRepositoryTradeHeaderQueries
 
   /// 读取指定用户的总持股，用户名为空或接口缺少持股资料时返回空值
   ///
-  /// 接口请求失败或 Total 不是非负整数时传递异常，避免把异常数据当作 0 股
+  /// 接口请求失败或 Total 不是有限整数时传递异常
   ///
   /// [characterId] 角色 ID
   /// [username] Tinygrail 用户名
@@ -102,7 +101,7 @@ extension CharacterDetailRepositoryTradeHeaderQueries
   ///
   /// [characterId] 角色 ID
   /// [cancelToken] 取消本次奖池请求
-  /// [requireValue] 是否严格校验奖池数量并向调用方传递异常
+  /// [requireValue] 是否校验奖池数量并向调用方传递异常
   Future<int?> fetchCharacterPoolAmount(
     int characterId, {
     CancelToken? cancelToken,

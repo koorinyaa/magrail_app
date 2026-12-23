@@ -258,7 +258,7 @@ mixin _UserRepositoryPageQueries {
   /// [pageSize] 每页条目数量
   /// [sort] 排序方式
   /// [characterIds] 限定角色 ID 列表
-  /// [requireComplete] 是否核对精准查询返回的完整列表及三个持股字段
+  /// [requireComplete] 是否核对精准查询列表完整、持股为整数且固定资产上限非负
   Future<TinygrailPage<UserCharacterApiItem>> fetchUserCharacterPage({
     required String username,
     int page = 1,
@@ -283,9 +283,7 @@ mixin _UserRepositoryPageQueries {
         final amount = item['UserAmount'];
         final capacity = item['Sacrifices'];
         if (total is! int ||
-            total <= 0 ||
             amount is! int ||
-            amount < 0 ||
             capacity is! int ||
             capacity < 0) {
           throw const FormatException('本人持股资料不完整');
@@ -317,7 +315,7 @@ mixin _UserRepositoryPageQueries {
     final amounts = <int, int>{};
     for (final MapEntry(:key, :value) in items.entries) {
       final amount = value['UserAmount'];
-      if (amount is! int || amount < 0) {
+      if (amount is! int) {
         throw StateError('幻想乡活股资料不完整');
       }
       amounts[key] = amount;

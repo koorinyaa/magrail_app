@@ -547,7 +547,7 @@ class _CharacterSearchTempleProgress extends StatelessWidget {
 ///
 /// [item] 搜索结果角色
 String _buildSecondaryText(CharacterDetailSearchItem item) {
-  if (item.userTotal > 0) {
+  if (item.userTotal != 0) {
     return '持股 ${Formatters.groupedNumber(item.userTotal)}';
   }
 
