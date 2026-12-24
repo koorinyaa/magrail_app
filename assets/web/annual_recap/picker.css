@@ -120,6 +120,10 @@
   background: #263958;
   filter: none;
 }
+.picker-option:focus-visible {
+  /* 焦点描边画在选项内，避免被滚动区域裁切 */
+  outline-offset: -2px;
+}
 .picker-check {
   flex-shrink: 0;
   width: 18px;

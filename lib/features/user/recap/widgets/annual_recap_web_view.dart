@@ -18,7 +18,7 @@ class AnnualRecapWebView extends StatefulWidget {
   /// [safeInsets] 系统安全区，只约束网页内容，星空背景仍铺满屏幕
   /// [loadPoster] 按服务端图片编号读取图片，取消令牌只属于本次取图
   /// [isSessionCurrent] 判断报告所属登录会话是否仍有效
-  /// [onRendered] 网页完成首次渲染后的回调
+  /// [onRendered] 网页完成首屏布局并经过绘制帧后的回调
   /// [onError] 网页加载或渲染失败后的回调
   const AnnualRecapWebView({
     super.key,
@@ -43,7 +43,7 @@ class AnnualRecapWebView extends StatefulWidget {
   /// 报告所属会话是否仍有效
   final bool Function() isSessionCurrent;
 
-  /// 网页完成首次渲染后的回调
+  /// 网页完成首屏布局并经过绘制帧后的回调
   final VoidCallback onRendered;
 
   /// 网页加载或渲染失败后的回调
@@ -249,7 +249,7 @@ class _AnnualRecapWebViewState extends State<AnnualRecapWebView> {
   ///
   /// [id] 保存操作编号
   /// [encoded] PNG 的 Base64 内容，不包含 data URL 前缀
-  /// [name] 章节或角色名称，作为文件名的一部分
+  /// [name] 海报名称，作为文件名的一部分
   Future<void> _saveImage(int id, Object? encoded, Object? name) async {
     if (_saving) {
       await _resolve(id, false);
@@ -298,9 +298,9 @@ class _AnnualRecapWebViewState extends State<AnnualRecapWebView> {
     }
   }
 
-  /// 清理章节或角色名称并附加时间戳，避免路径字符和同名覆盖
+  /// 清理海报名称并附加时间戳，避免路径字符和同名覆盖
   ///
-  /// [value] 网页传入的章节或角色名称
+  /// [value] 网页传入的海报名称
   String _imageName(Object? value) {
     final cleaned = (value is String ? value : 'annual_recap')
         .replaceAll(RegExp(r'[<>:"/\\|?*\x00-\x1f]'), '_')

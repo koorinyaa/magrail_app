@@ -60,11 +60,40 @@ Recap.renderReport = function (recap, session) {
     };
   }
   const gold = (n) => `<b>${fmt(n)}</b>`;
-  function portrait(key, who, line, rows = []) {
-    const pic = d.images[key];
-    return `<figure>${pic ? `<img data-key="${key}" class="${[3, 5, 9].includes(key) ? "wide" : ""}" src="${escapeText(pic)}" alt="${who}">` : '<div class="placeholder">✦</div>'}
-      <figcaption><small>✦　${line}</small><h2>${who}</h2></figcaption></figure>
-      ${rows.map(([k, v]) => `<div class="metric"><span>${k}</span><b>${v}</b></div>`).join("")}`;
+  function heroEntry(key, alt, detailHtml = "") {
+    return {
+      hero: {
+        src: d.images[key] || "",
+        alt: alt || "",
+      },
+      detail: detailHtml,
+    };
+  }
+  function infoRows(rows) {
+    return `<div class="hero-rows">${rows
+      .map(
+        ([kicker, title]) =>
+          `<div class="hero-row"><div class="hero-row-label"><small>${kicker}</small><strong>${title}</strong></div></div>`,
+      )
+      .join("")}</div>`;
+  }
+  function rankBlock(favorites) {
+    const [lead, ...rest] = favorites;
+    if (!lead) return "";
+    const [leadName] = lead;
+    const leadHtml = `<div class="rank-lead">
+      <span class="rank-num">01</span>
+      <div class="rank-lead-body">
+        <div class="rank-lead-name">${leadName}</div>
+      </div>
+    </div>`;
+    const restHtml = rest
+      .map(
+        ([who, n, v], i) =>
+          `<div class="rank-item"><span class="rank-num">0${i + 2}</span><span class="rank-item-name">${who}</span><span class="rank-item-stat">${n} 笔 · ${fmt(v)} 股</span></div>`,
+      )
+      .join("");
+    return `<div class="rank-section"><div class="rank-caption">市场买入榜</div>${leadHtml}${restHtml}</div>`;
   }
   function chart(values) {
     return `<h2 id="month"></h2><div class="bars">${values.map((n, i) => `<button style="--ratio:${Math.max(0, n) / Math.max(1, ...values)}" aria-label="${i + 1} 月 ${fmt(n)}">${i + 1}</button>`).join("")}</div>`;
@@ -76,122 +105,139 @@ Recap.renderReport = function (recap, session) {
     [
       "序章",
       full
-        ? "这一年，<br>你从未缺席。"
+        ? "这一年<br>你从未缺席"
         : d.active
-          ? "这一年，<br>又见星光。"
-          : "你好，<br>圣杯旅人。",
+          ? "这一年<br>又见星光"
+          : "你好<br>圣杯旅人",
       d.active
         ? `截至 ${d.through}，你有 ${gold(d.active)} 天在市场成交。<br>共成交 ${gold(total)} 笔，重温你的 2026。`
         : `这是你与小圣杯相遇的第 ${gold(d.age)} 天。<br>今年还没有市场成交，来看看你的专属纪念章。`,
     ],
     [
       "初次相遇",
-      `相识的<br>第 <em>${d.age}</em> 天。`,
+      `相识的<br>第 <em>${d.age}</em> 天`,
       `${d.registered}，你加入了小圣杯。<br>${d.firstTime}，你以每股 ${gold(d.price)} cc<br>${d.firstBuy ? "买入" : "卖出"} ${gold(d.quantity)} 股${d.first}，开启新一年。`,
-      portrait(3, d.first, "年度首单"),
+      heroEntry(
+        3,
+        recap.first,
+        `<div class="hero-group">
+          <div class="hero-kicker">✦　年度首单</div>
+          <div class="hero-subject">${d.first}</div>
+        </div>`,
+      ),
     ],
     [
       "每月成交",
-      `最忙的 <em>${peak + 1} 月</em>，<br>成交了 <em>${d.monthly[peak]}</em> 笔。`,
+      `最忙的 <em>${peak + 1} 月</em><br>成交了 <em>${d.monthly[peak]}</em> 笔`,
       `全年至今共 ${gold(total)} 笔，买入 ${gold(d.buys)} 笔，卖出 ${gold(total - d.buys)} 笔。<br>买入 ${gold(d.bought)} 股，卖出 ${gold(d.sold)} 股。`,
       chart(d.monthly),
     ],
     [
       "心动角色",
-      `${gold(times)} 笔买入，<br>同一个名字。`,
+      `${gold(times)} 笔买入<br>同一个名字`,
       `今年你买入了 ${gold(d.characters)} 位角色的股份。<br>其中有 ${gold(days)} 天，你都买了${name}。<br>一共 ${gold(times)} 笔，${gold(shares)} 股。`,
-      portrait(
-        0,
-        name,
-        "市场买入榜　/　01",
-        d.favorites
-          .slice(1)
-          .map(([who, n, v], i) => [
-            `0${i + 2}　${who}`,
-            `${n} 笔 · ${fmt(v)} 股`,
-          ]),
-      ),
+      heroEntry(0, recap.favorites[0]?.[0], rankBlock(d.favorites)),
     ],
     [
       "我的本命",
-      `持股第一，<br><em>${fmt(d.holding)}</em> 股。`,
+      `持股第一<br><em>${fmt(d.holding)}</em> 股`,
       `按持股数排，${d.holder}以 ${gold(d.holding)} 股居首。${d.invested ? `<br>今年市场买入金额最高的是${d.invested}，<br>累计投入 ${gold(d.investment)} cc。` : ""}`,
-      portrait(
+      heroEntry(
         4,
-        d.holder,
-        "持股第一",
-        d.oldest
-          ? [
-              ["现有持仓中最早获得", d.since],
-              ["初遇角色", d.oldest],
-            ]
-          : [],
+        recap.holder,
+        infoRows([
+          ["持股第一", d.holder],
+          ...(d.oldest
+            ? [
+                ["现有持仓中最早获得", d.since],
+                ["初遇角色", d.oldest],
+              ]
+            : []),
+        ]),
       ),
     ],
     [
       "圣殿",
-      `你献祭了<br><em>${fmt(d.sacrificed)}</em> 股。`,
+      `你献祭了<br><em>${fmt(d.sacrificed)}</em> 股`,
       `为 ${gold(d.temples)} 位角色献祭 ${gold(d.offerings)} 次。<br>新建 ${gold(d.newTemples)} 座圣殿，${gold(d.upgraded)} 座圣殿有升级记录。<br>累计收到最多的是${d.biggest}，共 ${gold(d.gifts)} 股。`,
-      portrait(
+      heroEntry(
         6,
-        d.giftName,
-        `${d.giftDay}　/　最大单次献祭 · ${fmt(d.maxGift)} 股`,
+        recap.giftName,
+        `<div class="hero-group">
+          <div class="hero-kicker">✦　${d.giftDay}　/　最大单次献祭 · ${fmt(d.maxGift)} 股</div>
+          <div class="hero-subject">${d.giftName}</div>
+        </div>`,
       ),
     ],
     [
       "财富轨迹",
       !d.weeks
-        ? "你的<br>财富轨迹。"
-        : `<em>${d.weeks}</em> 次分红，<br>积少成多。`,
+        ? "你的<br>财富轨迹"
+        : `<em>${d.weeks}</em> 次分红<br>积少成多`,
       `税后股息合计 ${gold(d.dividends)} cc。<br>当前持有 ${gold(d.holdings)} 位角色的流通股，<br>按市价估算约值 ${gold(d.value)} cc。`,
       chart(d.cash.slice(1)) +
         `<p>年初现金 ${fmt(d.cash[0])} cc<br>截至回顾日 ${fmt(d.cash[d.cash.length - 1])} cc</p>`,
     ],
     [
       "最大成交",
-      `一次${d.bigBuy ? "买入" : "卖出"}<br><em>${fmt(d.bigQuantity)}</em> 股。`,
+      `一次${d.bigBuy ? "买入" : "卖出"}<br><em>${fmt(d.bigQuantity)}</em> 股`,
       `${d.bigDay}，${d.bigName}的这笔成交金额为 ${gold(d.bigTrade)} cc。<br>这是你今年金额最大的一笔市场成交。`,
-      portrait(
+      heroEntry(
         5,
-        d.bigName,
-        `年度最大单　/　每股 ${fmt(d.bigTrade / d.bigQuantity)} cc`,
+        recap.bigName,
+        `<div class="hero-group">
+          <div class="hero-kicker">✦　年度最大单　/　每股 ${fmt(d.bigTrade / d.bigQuantity)} cc</div>
+          <div class="hero-subject">${d.bigName}</div>
+        </div>`,
       ),
     ],
     [
       "年度拍卖",
       !auction
-        ? "拍卖场的<br>足迹。"
-        : `落槌 <em>${fmt(d.auction.records.length)}</em> 次，<br>竞得 <em>${fmt(auction.shares)}</em> 股。`,
+        ? "拍卖场的<br>足迹"
+        : `落槌 <em>${fmt(d.auction.records.length)}</em> 次<br>竞得 <em>${fmt(auction.shares)}</em> 股`,
       `你发起了 ${gold(d.auction.bids)} 次竞拍，修改 ${gold(d.auction.edits)} 次，撤回 ${gold(d.auction.cancels)} 次。${auction ? `<br>这一年，你拍下了 ${gold(auction.characters)} 位角色的股份，<br>成交总额 ${gold(auction.cents / 100)} cc。` : "<br>今年暂未竞得股份。"}`,
       auction ? '<div id="auction"></div>' : null,
     ],
     [
       "造星计划",
       !d.listed
-        ? `你参与了<br><em>${fmt(d.ico)}</em> 个 ICO。`
-        : `<em>${fmt(d.listed)}</em> 个项目<br>成功上市。`,
+        ? `你参与了<br><em>${fmt(d.ico)}</em> 个 ICO`
+        : `<em>${fmt(d.listed)}</em> 个项目<br>成功上市`,
       `你参与了 ${gold(d.ico)} 个 ICO，仍有 ${gold(d.pending)} 个进行中。<br>成功上市的项目共投入 ${gold(d.funding)} cc。${d.star ? `<br>为${d.star}投入 ${gold(d.stake)} cc，获配 ${gold(d.issued)} 股。` : ""}`,
       "<div id=project-wall></div>",
     ],
     [
       "魔法",
-      `主动使用魔法<br><em>${fmt(sum(d.magic))}</em> 次。`,
+      `主动使用魔法<br><em>${fmt(sum(d.magic))}</em> 次`,
       `你最常用的是${favoriteMagic}，<br>这一年留下了 ${gold(Math.max(...d.magic))} 条使用记录。`,
       `<h2>魔法手记</h2>${["虚空道标", "混沌魔方", "星光碎片"].map((v, i) => `<div class="metric"><span>${v}</span><b>${fmt(d.magic[i])} 次</b></div><div class="meter" style="width:${(100 * d.magic[i]) / Math.max(1, ...d.magic)}%"></div>`).join("")}`,
     ],
     [
       "刮刮乐",
-      `单条最高奖<br><em>${fmt(d.prize)}</em> 股。`,
+      `单条最高奖<br><em>${fmt(d.prize)}</em> 股`,
       `你买了 ${gold(d.tickets)} 次刮刮乐彩票，<br>共收获 ${gold(d.prizes)} 条中奖记录、${gold(d.won)} 股。<br>有 ${gold(d.ties)} 条记录达到了最高奖。`,
-      portrait(8, d.lucky || "幸运时刻", `单条最高奖励　/　${d.prize} 股`),
+      heroEntry(
+        8,
+        recap.lucky || "幸运时刻",
+        `<div class="hero-group">
+          <div class="hero-kicker">✦　单条最高奖励　/　${d.prize} 股</div>
+          <div class="hero-subject">${d.lucky || "幸运时刻"}</div>
+        </div>`,
+      ),
     ],
     [
       "圣殿对战",
-      `出战 <em>${games}</em> 场，<br>赢下 <em>${d.wins}</em> 场。`,
+      `出战 <em>${games}</em> 场<br>赢下 <em>${d.wins}</em> 场`,
       `其中 ${gold(d.ranked)} 场计入排位。全部对局中，<br>${d.wins} 胜、${d.losses} 负、${d.draws} 平，胜率 ${gold(((100 * d.wins) / Math.max(1, games)).toFixed(1))}%。`,
-      portrait(9, d.hero || "圣殿对战", "最常出战的角色", [
-        ["共同战绩", `${d.plays} 场 · ${d.heroWins} 胜`],
-      ]),
+      heroEntry(
+        9,
+        recap.hero || "圣殿对战",
+        infoRows([
+          ["最常出战的角色", d.hero || "圣殿对战"],
+          ["共同战绩", `${d.plays} 场 · ${d.heroWins} 胜`, ""],
+        ]),
+      ),
     ],
     [
       "纪念章",
@@ -231,30 +277,28 @@ Recap.renderReport = function (recap, session) {
     )
     .join("");
   const tabs = [...nav.children];
-  function show(i) {
+  function show(i, animate = true) {
     if (i < 0 || i > last) return;
     current = i;
-    const [label, heading, body, detail] = chapters[i];
+    Recap.clearHero();
+    const [label, heading, body, rawDetail] = chapters[i];
+    const isHeroObject =
+      rawDetail && typeof rawDetail === "object" && "hero" in rawDetail;
+    const detail = isHeroObject ? rawDetail.detail : rawDetail;
     $("#art").classList.toggle("final", i === last - 1);
     $("#art").hidden = !!detail || i === last;
     $("#detail").hidden = !detail && i !== last;
     $("#detail").innerHTML = detail || "";
     $("#detail").className =
-      i === last ? "print" : $("#detail figure") ? "gallery" : "";
+      i === last ? "print" : isHeroObject ? "hero-detail" : "";
+    if (isHeroObject) {
+      Recap.setHero(rawDetail.hero);
+    }
     $("#story").classList.toggle("poster-story", i === last);
     $("#story").innerHTML =
       `<article><div class="eyebrow">✦　2026　/　<span></span></div>
       <h1>${heading}</h1><p>${body}</p></article>`;
     $(".eyebrow span").textContent = i ? label : recap.nickname;
-    const image = $("#detail figure img");
-    if (image)
-      image.onerror = () =>
-        image.replaceWith(
-          Object.assign(document.createElement("div"), {
-            className: "placeholder",
-            textContent: "✦",
-          }),
-        );
     if ($("#auction")) Recap.showAuction(d.auction, auction, d.images);
     if ($("#project-wall")) Recap.showProjects(d.projects);
     if (i === last - 1) chooseBadge();
@@ -270,10 +314,7 @@ Recap.renderReport = function (recap, session) {
         session,
       });
     const guide = $("#swipe-guide");
-    const showCornerActions = i > 0 && i < last;
-    $("#info").hidden = !showCornerActions;
-    $("#share").hidden = !showCornerActions;
-    nav.hidden = !showCornerActions;
+    nav.hidden = i === 0 || i === last;
     if (i === last) {
       guide.hidden = true;
     } else {
@@ -303,56 +344,8 @@ Recap.renderReport = function (recap, session) {
     bars[label === "每月成交" ? peak : bars.length - 1]?.click();
     Recap.fitContent();
     $("main").scrollTop = 0;
-    Recap.enterChapter();
+    if (animate) Recap.enterChapter();
   }
-  $("#source").textContent =
-    recap.source + " · 2026.01.01 — " + recap.asOf + "（北京时间）";
-  $("#info").onclick = () => $("dialog").showModal();
-  $("#statistics .close").onclick = () => $("#statistics").close();
-  let sharing = false;
-  async function shareCurrentChapter() {
-    if (sharing) return;
-    const chapter = current;
-    const [label, heading, body] = chapters[chapter];
-    const button = $("#share");
-    const figure = $("#detail figure img, #detail .lot img");
-    const imageKey = ({
-      初次相遇: 3, 心动角色: 0, 我的本命: 4, 圣殿: 6,
-      最大成交: 5, 造星计划: 7, 刮刮乐: 8, 圣殿对战: 9,
-    })[label] ?? (figure
-      ? Object.entries(d.images).find(([, url]) => url === figure.getAttribute("src"))?.[0]
-      : null);
-    const artworkNode = !$("#art").hidden ? $("#art svg").cloneNode(true) : null;
-    // SVG 导出不携带页面样式，显式移除当前章节未展示的杯体或纪念章
-    artworkNode?.querySelectorAll($("#art").classList.contains("final") ? ".cup" : ".medal")
-      .forEach((node) => node.remove());
-    const artwork = artworkNode?.outerHTML;
-    const metrics = [...document.querySelectorAll("#detail .metric")].map(
-      (row) => [row.firstElementChild.textContent, row.lastElementChild.textContent],
-    );
-    const monthly = label === "每月成交";
-    const values = $(".bars") ? (monthly ? d.monthly : d.cash.slice(1)) : null;
-    sharing = true;
-    button.disabled = true;
-    try {
-      const canvas = await Recap.drawChapterShare({
-        recap, label, heading, body, imageKey, artwork, metrics, values,
-        meters: label === "魔法" ? d.magic : null,
-      });
-      // 切章或关闭后丢弃旧操作，避免把上一章的图片保存为当前结果
-      if (current === chapter && Recap.isCurrent(session)) {
-        await Recap.saveCanvas(canvas, label);
-      }
-    } catch {
-      if (current === chapter && Recap.isCurrent(session)) {
-        await Recap.request("save", { data: "" }).catch(() => {});
-      }
-    } finally {
-      sharing = false;
-      if (Recap.isCurrent(session)) button.disabled = false;
-    }
-  }
-  $("#share").onclick = shareCurrentChapter;
   document.onkeydown = (e) => {
     if ($("dialog[open]") || (e.target instanceof Element &&
         e.target.closest("input, textarea, [contenteditable]"))) return;
@@ -361,13 +354,8 @@ Recap.renderReport = function (recap, session) {
     if (e.key === "ArrowDown") show(current + 1);
   };
   Recap.bindChapterSwipe($("main"), () => current, chapters.length, show);
-  show(0);
-  // 首次页面渲染先交回浏览器，后台预取不参与 rendered 握手或首屏等待
-  requestAnimationFrame(() => setTimeout(() => {
-    if (!Recap.isCurrent(session)) return;
-    Recap.prefetchPosterImages(
-      Recap.posterChoices(recap, d, auction)
-        .map(([key]) => key).filter((key) => key >= 0), session,
-    );
-  }, 0));
+  // 首次展示直接保留可见内容，切章与重新播放仍使用入场动画
+  show(0, false);
+  return Recap.posterChoices(recap, d, auction)
+    .map(([key]) => key).filter((key) => key >= 0);
 };

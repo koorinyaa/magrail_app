@@ -22,6 +22,46 @@ body {
 [hidden] {
   display: none !important;
 }
+/* 初始网页帧也显示加载态，避免原生撤去遮罩时露出尚未填入报告的画面 */
+#recap-loading {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 68px var(--safe-right, 16px) var(--safe-bottom, 12px) var(--safe-left, 16px);
+  background: #060e21;
+  color: #fafafa;
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: center;
+}
+.recap-loading-spinner {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border: 4px solid transparent;
+  border-top-color: #f09199;
+  border-right-color: #f09199;
+  border-radius: 50%;
+  animation: recap-loading-spin 1s linear infinite;
+}
+@keyframes recap-loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* 保留正文尺寸供首屏布局测量，就绪后与加载提示一次切换 */
+html:not(.recap-ready) .page,
+html:not(.recap-ready) nav,
+html:not(.recap-ready) #sky {
+  visibility: hidden;
+}
+.recap-ready #recap-loading {
+  display: none;
+}
 #sky {
   position: fixed;
   inset: 0;
@@ -42,6 +82,7 @@ body {
 .page {
   --page-margin: 7%;
   width: min(1400px, calc(100% - max(var(--page-margin), var(--safe-left, 16px)) - max(var(--page-margin), var(--safe-right, 16px))));
+  height: 100vh;
   height: 100svh;
   padding-top: var(--safe-top, 12px);
   padding-bottom: var(--safe-bottom, 12px);
@@ -56,35 +97,10 @@ strong {
 }
 footer {
   flex-shrink: 0;
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
-  align-items: center;
-  justify-items: center;
+  justify-content: center;
+  min-height: clamp(54px, 8.5vh, 80px);
   min-height: clamp(54px, 8.5svh, 80px);
   padding: 2px 0 6px;
-}
-#info {
-  grid-column: 1;
-}
-#swipe-guide {
-  grid-column: 2;
-}
-#share {
-  grid-column: 3;
-}
-.footer-action {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  color: #fff7e5;
-  background: #ffffff1f;
-  border: 1px solid #ffffff2e;
-  backdrop-filter: blur(8px);
-}
-.footer-action:active {
-  background: #ffffff36;
 }
 strong {
   font: bold 22px var(--serif);
@@ -117,12 +133,6 @@ button:disabled {
   height: 20px;
   flex-shrink: 0;
   vertical-align: middle;
-}
-.ledger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
 }
 main {
   flex: 1;
@@ -472,7 +482,7 @@ dialog::backdrop {
 @media (max-height: 500px) and (orientation: landscape) {
   main {
     display: grid;
-    grid-template-columns: 48% 52%;
+    grid-template-columns: minmax(0, 48fr) minmax(0, 52fr);
     align-items: center;
     padding: 8px 20px 8px 0;
     gap: 12px;

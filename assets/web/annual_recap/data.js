@@ -7,7 +7,7 @@ const Recap = {
   sum: (values) => values.reduce((total, value) => total + value, 0),
   // 方向由页面内部指定，所有按钮共用相同线宽和圆角端点
   arrow(direction = "right") {
-    const rotation = { right: 0, down: 90, left: 180, up: 270 }[direction];
+    const rotation = { right: 0, down: 90, left: 180 }[direction];
     const path = direction === "diagonal"
       ? '<path d="M6 18 18 6M6 6h12v12"/>'
       : `<path d="m9 6 6 6-6 6" transform="rotate(${rotation ?? 0} 12 12)"/>`;
@@ -54,7 +54,7 @@ Recap.validate = function (value) {
     if (!valid) throw new Error("回顾数据格式无效");
   };
   require(object(value));
-  for (const key of ["nickname", "through", "asOf", "source"])
+  for (const key of ["nickname", "through"])
     require(text(value[key]));
   for (const key of [
     "active",

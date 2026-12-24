@@ -33,31 +33,34 @@ Recap.showAuction = function (data, summary, images) {
   const panel = $("#detail");
   panel.className = "auction";
   panel.innerHTML = `
-    <div class="lots"><button>最高单笔</button><button>竞得最多</button><button>累计最高</button></div>
-    <div class="lot" aria-live="polite">
-      <img alt=""><div><small></small><h2></h2><span></span></div>
-    </div>
-    <button class="ledger">查看全部 ${fmt(data.records.length)} 笔成交 ${Recap.arrow("diagonal")}</button>`;
+    <div class="auction-panel">
+      <div class="lots"><button type="button">最高单笔</button><button type="button">竞得最多</button><button type="button">累计最高</button></div>
+      <div class="auction-highlight" aria-live="polite">
+        <div class="auction-highlight-name"></div>
+        <div class="auction-highlight-meta"></div>
+        <div class="auction-highlight-stat"></div>
+      </div>
+      <button type="button" class="ledger">查看全部 ${fmt(data.records.length)} 笔成交 ${Recap.arrow("diagonal")}</button>
+    </div>`;
   const tabs = [...panel.querySelectorAll(".lots button")];
   tabs.forEach((button, i) => {
     button.onclick = () => {
       tabs.forEach((t) => t.setAttribute("aria-pressed", t === button));
       const item = summary.highlights[i];
-      const img = panel.querySelector("img");
-      const src = images[data.art[item.id]];
-      img.hidden = !src;
-      img.onerror = () => {
-        img.hidden = true;
-      };
-      img.style.objectPosition = i === 0 ? "center 3%" : "center 12%";
-      if (src) img.src = src;
-      panel.querySelector("h2").textContent = item.name;
-      panel.querySelector("small").textContent =
+      const artKey = data.art[item.id];
+      const src = images[artKey];
+      const meta =
         i === 0
           ? `✦　${item.date} 落槌　·　每股 ${fmt(item.price)} cc`
           : `✦　全年竞得 ${item.count} 次　·　${i === 1 ? "按股数" : "按金额"}`;
-      panel.querySelector(".lot span").textContent =
-        `${fmt(item.qty)} 股　/　${fmt(item.cost / 100)} cc`;
+      const stat = `${fmt(item.qty)} 股　/　${fmt(item.cost / 100)} cc`;
+      Recap.setHero({
+        src,
+        alt: item.name,
+      });
+      panel.querySelector(".auction-highlight-name").textContent = item.name;
+      panel.querySelector(".auction-highlight-meta").textContent = meta;
+      panel.querySelector(".auction-highlight-stat").textContent = stat;
     };
   });
   tabs[0].click();

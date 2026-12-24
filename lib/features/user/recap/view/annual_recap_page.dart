@@ -5,6 +5,7 @@ import 'package:lucide_flutter/lucide_flutter.dart';
 import 'package:magrail_app/app/theme/app_material_theme.dart';
 import 'package:magrail_app/core/auth/tinygrail_auth_repository.dart';
 import 'package:magrail_app/core/storage/app_preferences.dart';
+import 'package:magrail_app/core/theme/app_blur_style.dart';
 import 'package:magrail_app/core/widgets/paged_sliver_state.dart';
 import 'package:magrail_app/features/auth/view/tinygrail_auth_page.dart';
 import 'package:magrail_app/features/user/recap/controller/annual_recap_controller.dart';
@@ -202,15 +203,23 @@ class _AnnualRecapPageState extends State<AnnualRecapPage> {
                 Positioned(
                   top: 12,
                   right: insets.right + 16,
-                  child: IconButton(
-                    onPressed: _close,
-                    icon: const Icon(LucideIcons.x, size: 20),
-                    style: IconButton.styleFrom(
-                      fixedSize: const Size.square(44),
-                      padding: EdgeInsets.zero,
-                      shape: const CircleBorder(),
-                      backgroundColor: const Color(0xFF243047),
-                      foregroundColor: const Color(0xFFF4F4F5),
+                  child: Builder(
+                    builder: (context) => ClipOval(
+                      child: BackdropFilter(
+                        filter: AppBlurStyle.filter,
+                        child: IconButton(
+                          onPressed: _close,
+                          icon: const Icon(LucideIcons.x, size: 20),
+                          style: IconButton.styleFrom(
+                            fixedSize: const Size.square(44),
+                            padding: EdgeInsets.zero,
+                            shape: const CircleBorder(),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            backgroundColor: AppBlurStyle.surfaceColor(context),
+                            foregroundColor: const Color(0xFFF4F4F5),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),

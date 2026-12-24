@@ -1,0 +1,546 @@
+/* 图片章节在主图下沿通过渐变衔接文字和明细 */
+
+.page.hero-page {
+  --hero-bg: #050c1b;
+  --hero-content-top: clamp(248px, 44vh, 388px);
+  --hero-img-h: clamp(380px, 74vh, 690px);
+  width: 100%;
+  max-width: none;
+  height: 100vh;
+  height: 100svh;
+  margin: 0;
+  padding: 0;
+  position: relative;
+  background: var(--hero-bg);
+}
+
+/* 标题栏为图片上方的内容保留对比度 */
+.page.hero-page .page-heading {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  min-height: calc(40px + var(--safe-top, 12px));
+  padding: var(--safe-top, 12px) var(--safe-right, 16px) 10px var(--safe-left, 16px);
+  background: linear-gradient(
+    to bottom,
+    rgba(5, 12, 27, 0.72) 0%,
+    rgba(5, 12, 27, 0.34) 55%,
+    rgba(5, 12, 27, 0) 100%
+  );
+  pointer-events: none;
+}
+
+.page.hero-page .recap-title {
+  text-shadow: 0 2px 10px rgba(2, 6, 16, 0.92);
+}
+
+.page.hero-page footer {
+  position: relative;
+  flex-shrink: 0;
+  z-index: 15;
+  min-height: 44px;
+  padding: 2px var(--safe-right, 16px) var(--safe-bottom, 10px) var(--safe-left, 16px);
+  background: linear-gradient(to top, rgba(5, 12, 27, 0.92), rgba(5, 12, 27, 0));
+}
+
+.page.hero-page .swipe-guide {
+  min-height: 36px;
+  padding: 4px 14px;
+  text-shadow: 0 1px 10px rgba(2, 6, 16, 0.92);
+}
+
+/* 章节圆点在浅色角色图边缘仍保持可辨识 */
+.hero-page ~ nav button::before {
+  box-shadow: 0 0 0 1px rgba(5, 12, 27, 0.58), 0 1px 5px rgba(0, 0, 0, 0.72);
+}
+
+/* 主图铺满视口，拖动时与章节一同移动 */
+#hero-stage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100svh;
+  z-index: 0;
+  overflow: hidden;
+  background: var(--hero-bg);
+  pointer-events: none;
+  isolation: isolate;
+}
+
+.hero-media {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* 柔和环境底图铺满整屏，避免极端比例图片在下方或两侧露出断层 */
+.hero-backdrop {
+  position: absolute;
+  inset: -14%;
+  width: 128%;
+  height: 128%;
+  object-fit: cover;
+  object-position: center 22%;
+  filter: blur(34px) saturate(1.14) brightness(0.42);
+  opacity: 0.65;
+  transform: scale(1.06);
+  pointer-events: none;
+}
+
+/* 前景主体占高比例（约 74vh），下沿宽范围羽化融入阅读暗带 */
+.hero-img {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: calc(var(--hero-img-h) - var(--hero-fit-reduction, 0px));
+  margin: 0 auto;
+  object-fit: cover;
+  object-position: center 10%;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 1) 42%,
+    rgba(0, 0, 0, 0.86) 58%,
+    rgba(0, 0, 0, 0.56) 74%,
+    rgba(0, 0, 0, 0.2) 88%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 1) 42%,
+    rgba(0, 0, 0, 0.86) 58%,
+    rgba(0, 0, 0, 0.56) 74%,
+    rgba(0, 0, 0, 0.2) 88%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+.hero-img.is-loaded {
+  opacity: 1;
+}
+
+#hero-stage.is-tall .hero-img {
+  object-position: center 5%;
+}
+
+#hero-stage.is-lowres .hero-img {
+  object-position: center 18%;
+}
+
+#hero-stage.is-wide .hero-img {
+  object-position: center 16%;
+}
+
+.hero-skeleton {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(
+    115deg,
+    rgba(12, 26, 52, 0.86) 25%,
+    rgba(28, 56, 98, 0.65) 50%,
+    rgba(12, 26, 52, 0.86) 75%
+  );
+  background-size: 200% 100%;
+  animation: hero-shimmer 1.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.hero-skeleton[hidden] {
+  display: none !important;
+  animation: none;
+}
+
+@keyframes hero-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
+.hero-fallback {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  color: var(--gold);
+  font-size: 76px;
+  text-shadow: 0 0 36px rgba(255, 219, 149, 0.38);
+  background: radial-gradient(circle at 50% 36%, rgba(35, 98, 148, 0.52), transparent 60%);
+}
+
+/* 渐变压暗文字所在区域 */
+.hero-fade {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(5, 12, 27, 0.38) 0%,
+    rgba(5, 12, 27, 0.04) calc(18% - var(--hero-fit-reduction, 0px)),
+    rgba(5, 12, 27, 0.08) calc(34% - var(--hero-fit-reduction, 0px)),
+    rgba(5, 12, 27, 0.44) calc(48% - var(--hero-fit-reduction, 0px)),
+    rgba(5, 12, 27, 0.78) calc(64% - var(--hero-fit-reduction, 0px)),
+    rgba(5, 12, 27, 0.92) calc(82% - var(--hero-fit-reduction, 0px)),
+    rgba(5, 12, 27, 0.97) 100%
+  );
+}
+
+main.hero-chapter {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 0;
+  padding: calc(var(--hero-content-top) - var(--hero-fit-reduction, 0px)) 0 18px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  background: transparent;
+}
+
+/* 居中海报式排版：叠于底部渐暗阅读带内 */
+main.hero-chapter #story {
+  position: relative;
+  z-index: 5;
+  order: 1;
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0 max(28px, var(--safe-right, 16px)) 0 max(22px, var(--safe-left, 16px));
+  text-align: center;
+}
+
+main.hero-chapter #story article {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+main.hero-chapter #story .eyebrow {
+  margin: 0 0 8px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--gold);
+  font-size: 11.5px;
+  letter-spacing: 0.2em;
+  line-height: 1.3;
+  text-shadow: 0 1px 12px rgba(2, 6, 16, 0.96);
+}
+
+main.hero-chapter #story h1 {
+  margin: 0 0 7px;
+  font-size: clamp(25px, 6.8vw, 38px);
+  line-height: 1.18;
+  color: #fff8ea;
+  text-shadow:
+    0 2px 22px rgba(2, 6, 16, 0.96),
+    0 1px 4px rgba(2, 6, 16, 0.94);
+}
+
+main.hero-chapter #story p {
+  margin: 0;
+  font-size: clamp(12.5px, 3.3vw, 14px);
+  line-height: 1.58;
+  letter-spacing: 0.015em;
+  color: #dce7f7;
+  text-shadow:
+    0 1px 14px rgba(2, 6, 16, 0.96),
+    0 1px 3px rgba(2, 6, 16, 0.92);
+}
+
+main.hero-chapter #story p b {
+  font-family: Georgia, serif;
+  color: #fff5d8;
+  font-size: 1.1em;
+}
+
+/* 详情始终位于章节正文之后 */
+main.hero-chapter #detail.hero-detail,
+main.hero-chapter #detail.auction {
+  position: relative;
+  z-index: 5;
+  order: 2;
+  flex: 0 0 auto;
+  width: calc(100% - max(22px, var(--safe-left, 16px)) - max(28px, var(--safe-right, 16px)));
+  max-width: 520px;
+  margin: 14px auto 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+}
+
+.hero-group {
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 222, 155, 0.28);
+  text-align: center;
+}
+
+.hero-kicker {
+  color: var(--gold);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  line-height: 1.3;
+  text-shadow: 0 1px 10px rgba(2, 6, 16, 0.95);
+}
+
+.hero-subject {
+  margin: 4px 0 2px;
+  color: #fff8ea;
+  font: bold clamp(22px, 5.8vw, 30px)/1.18 var(--serif);
+  letter-spacing: 0.05em;
+  overflow-wrap: anywhere;
+  text-shadow: 0 2px 18px rgba(2, 6, 16, 0.96);
+}
+
+.hero-rows {
+  border-top: 1px solid rgba(255, 222, 155, 0.26);
+}
+
+.hero-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 2px;
+  border-bottom: 1px solid rgba(255, 222, 155, 0.14);
+}
+
+.hero-row:last-child {
+  border-bottom: none;
+}
+
+.hero-row-label {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  gap: 1px;
+  text-align: left;
+}
+
+.hero-row-label small {
+  color: rgba(255, 224, 162, 0.88);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-shadow: 0 1px 8px rgba(2, 6, 16, 0.92);
+}
+
+.hero-row-label strong {
+  display: block;
+  color: #fff8ea;
+  font: bold 15.5px/1.25 var(--serif);
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 12px rgba(2, 6, 16, 0.94);
+}
+
+
+.rank-section {
+  border-top: 1px solid rgba(255, 222, 155, 0.3);
+  padding-top: 9px;
+}
+
+.rank-caption {
+  margin-bottom: 5px;
+  color: var(--gold);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-align: center;
+  text-shadow: 0 1px 10px rgba(2, 6, 16, 0.94);
+}
+
+.rank-lead {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 10px;
+  padding: 2px 2px 8px;
+  border-bottom: 1px solid rgba(255, 222, 155, 0.22);
+}
+
+.rank-num {
+  flex-shrink: 0;
+  color: var(--gold);
+  font: italic bold 15px/1 Georgia, serif;
+  text-shadow: 0 1px 10px rgba(2, 6, 16, 0.92);
+}
+
+.rank-lead .rank-num {
+  font-size: 26px;
+}
+
+.rank-lead-body {
+  min-width: 0;
+  text-align: center;
+}
+
+.rank-lead-name {
+  color: #fff8ea;
+  font: bold clamp(21px, 5.4vw, 27px)/1.18 var(--serif);
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+  text-shadow: 0 2px 16px rgba(2, 6, 16, 0.96);
+}
+
+.rank-item {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 7px 2px;
+  border-bottom: 1px solid rgba(255, 222, 155, 0.14);
+}
+
+.rank-item:last-child {
+  border-bottom: none;
+}
+
+.rank-item-name {
+  flex: 1;
+  min-width: 0;
+  color: #eef4fc;
+  font: 14.5px/1.3 var(--serif);
+  text-align: left;
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 10px rgba(2, 6, 16, 0.94);
+}
+
+.rank-item-stat {
+  flex-shrink: 0;
+  color: var(--gold);
+  font: 13px/1.3 Georgia, "Microsoft YaHei", serif;
+  white-space: nowrap;
+  text-shadow: 0 1px 10px rgba(2, 6, 16, 0.94);
+}
+
+/* 拍卖分类切换和成交入口 */
+.auction-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 222, 155, 0.28);
+}
+
+main.hero-chapter .lots {
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  gap: clamp(14px, 5.5vw, 34px);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-bottom: 1px solid rgba(255, 222, 155, 0.18);
+  border-radius: 0;
+  background: none;
+}
+
+main.hero-chapter .lots button {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 4px 8px;
+  border: none;
+  border-radius: 0;
+  background: none;
+  color: #bdd0e8;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.25;
+  white-space: normal;
+  text-align: center;
+  text-shadow: 0 1px 8px rgba(2, 6, 16, 0.92);
+  transition: color 0.18s ease;
+}
+
+main.hero-chapter .lots button::after {
+  content: "";
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: -1px;
+  height: 2px;
+  background: var(--gold);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.2s ease;
+}
+
+main.hero-chapter .lots button[aria-pressed="true"] {
+  filter: none;
+  color: var(--gold);
+  font-weight: 600;
+  background: none;
+}
+
+main.hero-chapter .lots button[aria-pressed="true"]::after {
+  transform: scaleX(1);
+}
+
+.auction-highlight {
+  padding: 2px 0;
+  text-align: center;
+}
+
+.auction-highlight-name {
+  color: #fff8ea;
+  font: bold clamp(22px, 5.6vw, 29px)/1.18 var(--serif);
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+  text-shadow: 0 2px 16px rgba(2, 6, 16, 0.96);
+}
+
+.auction-highlight-meta {
+  margin-top: 3px;
+  color: var(--gold);
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  line-height: 1.35;
+  text-shadow: 0 1px 10px rgba(2, 6, 16, 0.94);
+}
+
+.auction-highlight-stat {
+  margin-top: 2px;
+  color: #e6eef9;
+  font: 600 13.5px/1.35 Georgia, "Microsoft YaHei", serif;
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 10px rgba(2, 6, 16, 0.94);
+}
+
+main.hero-chapter .ledger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  margin: 0 auto;
+  padding: 4px 2px;
+  border: none;
+  border-bottom: 1px solid rgba(255, 222, 155, 0.44);
+  border-radius: 0;
+  background: none;
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 10px rgba(2, 6, 16, 0.94);
+}
+
+main.hero-chapter .ledger .arrow {
+  width: 14px;
+  height: 14px;
+}

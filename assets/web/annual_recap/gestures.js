@@ -4,7 +4,7 @@
 Recap.enterChapter = function () {
   Recap.cancelChapterEntrance?.();
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const visual = document.querySelector('#art:not([hidden]), #detail:not([hidden])');
+  const visual = document.querySelector('#hero-stage:not([hidden]), #art:not([hidden]), #detail:not([hidden])');
   const elements = [visual, ...document.querySelectorAll('#story .eyebrow, #story h1, #story p'),
     document.querySelector('#swipe-guide:not([hidden]), .poster-actions')].filter(Boolean);
   const animations = elements.map((element, index) => {

@@ -48,8 +48,17 @@
       try {
         const report = Recap.validate(data);
         Recap.paintArtwork(report.active);
-        Recap.renderReport(report, session);
-        send({ type: "rendered", session });
+        const posterKeys = Recap.renderReport(report, session);
+        document.documentElement.classList.add("recap-ready");
+        // 首屏内容保持可见，经过绘制帧后再通知 App 移除加载层
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          if (!Recap.isCurrent(value)) return;
+          send({ type: "rendered", session: value });
+          // 先通知 App 首屏就绪，源图预取不参与首屏等待
+          setTimeout(() => {
+            if (Recap.isCurrent(value)) Recap.prefetchPosterImages(posterKeys, value);
+          }, 0);
+        }));
       } catch {
         fail();
       }
