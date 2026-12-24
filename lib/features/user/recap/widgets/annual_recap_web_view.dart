@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:magrail_app/core/feedback/app_toast.dart';
+import 'package:magrail_app/core/theme/app_blur_style.dart';
 import 'package:magrail_app/core/utils/image_saver.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -162,6 +163,9 @@ class _AnnualRecapWebViewState extends State<AnnualRecapWebView> {
       if (message['type'] == 'ready') {
         if (_started) return;
         _started = true;
+        final closeSurface = AppBlurStyle.surfaceColor(context);
+        final argb = closeSurface.toARGB32().toRadixString(16).padLeft(8, '0');
+        final closeColor = '#${argb.substring(2)}${argb.substring(0, 2)}';
         await _updateSafeInsets();
         // iOS 当前加载方式的文件读取范围限于网页目录，共用 Logo 由原生读取后传入
         final logo = await rootBundle.load(
@@ -171,6 +175,8 @@ class _AnnualRecapWebViewState extends State<AnnualRecapWebView> {
         final logoUrl =
             'data:image/png;base64,${base64Encode(logo.buffer.asUint8List(logo.offsetInBytes, logo.lengthInBytes))}';
         await _web.runJavaScript(
+          'document.documentElement.style.setProperty("--close-surface", "$closeColor");'
+          'document.documentElement.style.setProperty("--close-blur", "${AppBlurStyle.sigma}px");'
           'document.querySelector("#recap-logo").src = ${jsonEncode(logoUrl)};'
           'window.MagrailRecapPage.start(${jsonEncode(widget.report)}, $_session);',
         );

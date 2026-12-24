@@ -204,21 +204,19 @@ class _AnnualRecapPageState extends State<AnnualRecapPage> {
                   top: 12,
                   right: insets.right + 16,
                   child: Builder(
-                    builder: (context) => ClipOval(
-                      child: BackdropFilter(
-                        filter: AppBlurStyle.filter,
-                        child: IconButton(
-                          onPressed: _close,
-                          icon: const Icon(LucideIcons.x, size: 20),
-                          style: IconButton.styleFrom(
-                            fixedSize: const Size.square(44),
-                            padding: EdgeInsets.zero,
-                            shape: const CircleBorder(),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            backgroundColor: AppBlurStyle.surfaceColor(context),
-                            foregroundColor: const Color(0xFFF4F4F5),
-                          ),
-                        ),
+                    builder: (context) => IconButton(
+                      onPressed: _close,
+                      icon: const Icon(LucideIcons.x, size: 20),
+                      style: IconButton.styleFrom(
+                        fixedSize: const Size.square(44),
+                        padding: EdgeInsets.zero,
+                        shape: const CircleBorder(),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        // 网页裁剪关闭按钮的磨砂背景，避免 iOS 模糊层露出矩形边缘
+                        backgroundColor: hasError || showLoading
+                            ? AppBlurStyle.surfaceColor(context)
+                            : Colors.transparent,
+                        foregroundColor: const Color(0xFFF4F4F5),
                       ),
                     ),
                   ),

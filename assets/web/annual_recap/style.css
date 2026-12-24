@@ -62,6 +62,23 @@ html:not(.recap-ready) #sky {
 .recap-ready #recap-loading {
   display: none;
 }
+.close-backdrop {
+  display: none;
+  position: fixed;
+  z-index: 21;
+  top: var(--safe-top, 12px);
+  right: var(--safe-right, 16px);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--close-surface);
+  -webkit-backdrop-filter: blur(var(--close-blur));
+  backdrop-filter: blur(var(--close-blur));
+  pointer-events: none;
+}
+.recap-ready .close-backdrop {
+  display: block;
+}
 #sky {
   position: fixed;
   inset: 0;
