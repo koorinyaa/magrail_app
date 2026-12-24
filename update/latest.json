@@ -1,0 +1,9 @@
+{
+  "tag_name": "v1.4.4",
+  "name": "",
+  "body": "- 新增 2026 年度回顾\r\n- 重做排行榜首页\r\n- 修复负持股报错，以及通天塔日志和已上市角色详情缺少头像时显示异常的问题\r\n- 修正星光碎片消耗全部可用持股时的点数预览\r\n- 检查更新同时使用 GitHub 和 JSDelivr 镜像，在「关于」手动检查更新时，即使已是最新版也能查看版本说明\r\n- 优化部分 Bangumi 封面和头像的加载，改善底部导航对不同背景明暗的适配\r\n\r\n## 下载地址\r\n\r\n### Android\r\n\r\n- [64位(常用)](https://github.com/koorinyaa/magrail_app/releases/download/v1.4.4/Magrail_1.4.4+4014_arm64-v8a.apk) | [32位(旧设备)](https://github.com/koorinyaa/magrail_app/releases/download/v1.4.4/Magrail_1.4.4+4014_armeabi-v7a.apk) | [x86_64(模拟器)](https://github.com/koorinyaa/magrail_app/releases/download/v1.4.4/Magrail_1.4.4+4014_x86_64.apk)\r\n\r\n### iOS\r\n\r\n- [IPA(需自行签名)](https://github.com/koorinyaa/magrail_app/releases/download/v1.4.4/Magrail_1.4.4+4014.ipa)",
+  "html_url": "https://github.com/koorinyaa/magrail_app/releases/tag/v1.4.4",
+  "published_at": "2026-12-24T14:51:41Z",
+  "draft": false,
+  "prerelease": false
+}
