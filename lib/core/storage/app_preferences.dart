@@ -65,6 +65,10 @@ class AppPreferences extends ChangeNotifier {
   static const _currentUserAssetsCacheKey = 'tinygrail_current_user_assets';
   static const _currentUserCharaOverviewCacheKey =
       'tinygrail_current_user_chara_overview';
+  static const _refineRankingPreviewCacheKey =
+      'tinygrail_refine_ranking_preview';
+  // 缓存清理与保存按调用顺序落盘，避免旧清理覆盖新榜单
+  Future<void> _refineRankingPreviewWrite = Future<void>.value();
   static const _characterDetailHistoryCacheKey =
       'tinygrail_character_detail_history';
   static const _hiddenFeaturesEnabledKey = 'hidden_features_enabled';
@@ -274,6 +278,28 @@ class AppPreferences extends ChangeNotifier {
   /// 清除当前登录用户角色资产预览缓存
   Future<void> clearCurrentUserCharaOverviewCache() {
     return _preferences.remove(_currentUserCharaOverviewCacheKey);
+  }
+
+  /// 读取精炼排行预览缓存
+  String? get refineRankingPreviewCache {
+    return _preferences.getString(_refineRankingPreviewCacheKey);
+  }
+
+  /// 顺序保存精炼排行预览缓存，写入失败时传递异常
+  ///
+  /// [value] 序列化后的精炼排行预览，空值表示清除缓存
+  Future<void> saveRefineRankingPreviewCache(String? value) {
+    final saving = _refineRankingPreviewWrite.then((_) async {
+      final saved = value == null
+          ? await _preferences.remove(_refineRankingPreviewCacheKey)
+          : await _preferences.setString(_refineRankingPreviewCacheKey, value);
+      if (!saved) throw StateError('精炼排行缓存保存失败');
+    });
+    _refineRankingPreviewWrite = saving.then<void>(
+      (_) {},
+      onError: (Object _) {},
+    );
+    return saving;
   }
 
   /// 读取角色详情打开历史缓存

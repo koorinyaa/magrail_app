@@ -81,22 +81,28 @@ bool _hasPositiveFiniteTotal(double? total) {
   return total != null && total.isFinite && total > 0;
 }
 
-/// 判断构成项是否完整且满足直接按服务端占比绘制的条件
+/// 计算构成条的绘图分母，分项合计超出总额时按合计等比缩放
 /// [total] 服务端返回的总额
-/// [parts] 待校验的构成项列表
-bool _canDrawComposition(double? total, List<_WealthCompositionPart> parts) {
+/// [parts] 待绘制的构成项，金额缺失、负数或无法计算时返回空值
+double? _resolveCompositionTotal(
+  double? total,
+  List<_WealthCompositionPart> parts,
+) {
   if (!_hasPositiveFiniteTotal(total) || parts.isEmpty) {
-    return false;
+    return null;
   }
   var sum = 0.0;
   for (final part in parts) {
     final amount = part.amount;
     if (amount == null || !amount.isFinite || amount < 0) {
-      return false;
+      return null;
     }
     sum += amount;
   }
-  return sum > 0 && sum <= total!;
+  if (!sum.isFinite || sum <= 0) {
+    return null;
+  }
+  return sum > total! ? sum : total;
 }
 
 /// 获取单项相对总额的格式化占比文本
@@ -153,7 +159,7 @@ class _WealthSummarySection extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final mutedColor = colorScheme.onSurfaceVariant;
-    final showComposition = _canDrawComposition(total, parts);
+    final compositionTotal = _resolveCompositionTotal(total, parts);
     final dividerColor = colorScheme.outlineVariant.withValues(alpha: 0.55);
 
     return Container(
@@ -236,10 +242,10 @@ class _WealthSummarySection extends StatelessWidget {
               fontFeatures: _wealthTabularFigures,
             ),
           ),
-          if (showComposition) ...[
+          if (compositionTotal != null) ...[
             const SizedBox(height: 14),
             _WealthCompositionBar(
-              total: total!,
+              scaleTotal: compositionTotal,
               parts: parts,
               trackColor: colorScheme.surfaceContainerHighest.withValues(
                 alpha: 0.7,
@@ -258,20 +264,20 @@ class _WealthSummarySection extends StatelessWidget {
   }
 }
 
-/// 按服务端总额绘制各分项占比的圆角构成条
+/// 按绘图分母排列各分项，合计超出服务端总额时等比缩放
 class _WealthCompositionBar extends StatelessWidget {
   /// 创建堆叠构成条
-  /// [total] 大于 0 且有限的总额
-  /// [parts] 金额完整、非负且总和不超过总额的构成项列表
-  /// [trackColor] 总和小于总额时露出的底色
+  /// [scaleTotal] 服务端总额与分项合计的较大值，须为有限正数
+  /// [parts] 金额完整、有限、非负且合计为有限正数的构成项列表
+  /// [trackColor] 分项合计小于服务端总额时露出的底色
   const _WealthCompositionBar({
-    required this.total,
+    required this.scaleTotal,
     required this.parts,
     required this.trackColor,
   });
 
-  /// 服务端总额
-  final double total;
+  /// 色块宽度的计算分母，取服务端总额与分项合计的较大值
+  final double scaleTotal;
 
   /// 构成项列表
   final List<_WealthCompositionPart> parts;
@@ -299,7 +305,7 @@ class _WealthCompositionBar extends StatelessWidget {
             final children = <Widget>[];
             for (var i = 0; i < segments.length; i++) {
               final part = segments[i];
-              final segmentWidth = (width * (part.amount! / total)).clamp(
+              final segmentWidth = (width * (part.amount! / scaleTotal)).clamp(
                 0.0,
                 remaining,
               );
@@ -309,7 +315,7 @@ class _WealthCompositionBar extends StatelessWidget {
                   width: segmentWidth,
                   height: 8,
                   child: Padding(
-                    // 分隔位于分段内部，不改变按总额计算的宽度
+                    // 分隔位于分段内部，避免累计分隔宽度挤掉末尾色块
                     padding: EdgeInsets.only(
                       right: i < segments.length - 1 && segmentWidth > 2
                           ? 1

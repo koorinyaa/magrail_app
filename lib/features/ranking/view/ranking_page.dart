@@ -160,7 +160,10 @@ class _RankingPageState extends State<RankingPage> {
             ),
             controller: _scrollController,
             primary: false,
-            physics: const AlwaysScrollableScrollPhysics(),
+            // 下拉通过越界通知触发刷新，避免 iOS 回弹将头图拉离屏幕顶部
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: ClampingScrollPhysics(),
+            ),
             slivers: [
               SliverToBoxAdapter(
                 child: ListenableBuilder(

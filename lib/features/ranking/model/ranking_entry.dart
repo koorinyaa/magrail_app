@@ -116,4 +116,65 @@ final class TempleRefineRankingEntry {
       rank: rank,
     );
   }
+
+  /// 从本地缓存 JSON 创建精炼排行条目，字段或标识无效时返回空值
+  ///
+  /// [json] 本地缓存条目
+  static TempleRefineRankingEntry? fromCacheJson(Map<String, Object?> json) {
+    const requiredStringKeys = [
+      'Nickname',
+      'Name',
+      'Avatar',
+      'CharacterName',
+      'Cover',
+      'LastActiveDate',
+    ];
+    const requiredIntKeys = [
+      'CharacterLevel',
+      'ZeroCount',
+      'Id',
+      'CharacterId',
+      'Level',
+      'StarForces',
+      'Refine',
+      'Rank',
+    ];
+    if (requiredStringKeys.any((key) => json[key] is! String) ||
+        requiredIntKeys.any((key) => json[key] is! int)) {
+      return null;
+    }
+
+    final entry = TempleRefineRankingEntry.fromJson(
+      json,
+      rank: json['Rank']! as int,
+    );
+    if (entry.id <= 0 ||
+        entry.characterId <= 0 ||
+        entry.rank <= 0 ||
+        entry.level < 0 ||
+        entry.refine < 0) {
+      return null;
+    }
+    return entry;
+  }
+
+  /// 转换为精炼排行本地缓存 JSON
+  Map<String, Object?> toCacheJson() {
+    return {
+      'Nickname': nickname,
+      'Name': name,
+      'Avatar': avatar,
+      'CharacterLevel': characterLevel,
+      'ZeroCount': zeroCount,
+      'CharacterName': characterName,
+      'Id': id,
+      'CharacterId': characterId,
+      'Cover': cover,
+      'Level': level,
+      'StarForces': starForces,
+      'Refine': refine,
+      'LastActiveDate': lastActiveDate,
+      'Rank': rank,
+    };
+  }
 }

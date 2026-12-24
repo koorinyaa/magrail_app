@@ -1,5 +1,130 @@
 part of 'ranking_refine_hero.dart';
 
+/// 为页面首个头图的图片层添加纵向滚动视差
+class _RefineHeroParallax extends StatelessWidget {
+  /// 创建头图图片视差层
+  ///
+  /// [child] 当前封面与切换中的目标封面，须铺满头图区域
+  const _RefineHeroParallax({required this.child});
+
+  /// 当前封面与切换中的目标封面
+  final Widget child;
+
+  /// 按外层实际滚动位置绘制图片，保留前景信息的正常滚动速度
+  ///
+  /// [context] 头图图片层的组件树上下文
+  @override
+  Widget build(BuildContext context) {
+    final position = Scrollable.maybeOf(context)?.position;
+    if (position == null || MediaQuery.disableAnimationsOf(context)) {
+      return child;
+    }
+
+    return ClipRect(
+      child: _RefineHeroParallaxOffset(
+        position: position,
+        child: RepaintBoundary(child: child),
+      ),
+    );
+  }
+}
+
+/// 将页面滚动位置传给头图图片的绘制对象
+class _RefineHeroParallaxOffset extends SingleChildRenderObjectWidget {
+  /// 创建头图图片的绘制位移
+  ///
+  /// [position] 页面外层滚动位置
+  /// [child] 需要平移的封面图片组
+  const _RefineHeroParallaxOffset({
+    required this.position,
+    required super.child,
+  });
+
+  /// 页面外层滚动位置
+  final ScrollPosition position;
+
+  /// 创建直接读取滚动位置的图片绘制对象
+  ///
+  /// [context] 当前组件树上下文
+  @override
+  _RenderRefineHeroParallaxOffset createRenderObject(BuildContext context) {
+    return _RenderRefineHeroParallaxOffset(position);
+  }
+
+  /// 更新图片绘制所依赖的滚动位置
+  ///
+  /// [context] 当前组件树上下文
+  /// [renderObject] 已创建的图片绘制对象
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderRefineHeroParallaxOffset renderObject,
+  ) {
+    renderObject.updatePosition(position);
+  }
+}
+
+/// 随视口重绘读取当前滚动位置，包含布局期间的自动位置校正
+class _RenderRefineHeroParallaxOffset extends RenderProxyBox {
+  /// 创建头图图片绘制对象
+  ///
+  /// [position] 页面外层滚动位置
+  _RenderRefineHeroParallaxOffset(ScrollPosition position)
+    : _position = position;
+
+  ScrollPosition _position;
+
+  /// 更新外层滚动位置并重绘图片位移
+  ///
+  /// [position] 当前页面使用的外层滚动位置
+  void updatePosition(ScrollPosition position) {
+    if (identical(_position, position)) return;
+    _position = position;
+    markNeedsPaint();
+    markNeedsSemanticsUpdate();
+  }
+
+  /// 补偿页面位移的 30%，下拉时不反向补偿
+  Offset get _paintOffset => Offset(
+    0,
+    _position.hasPixels ? math.max(0.0, _position.pixels) * 0.3 : 0.0,
+  );
+
+  /// 在视口布局完成后使用实际滚动位置绘制封面
+  ///
+  /// [context] 当前绘制上下文
+  /// [offset] 图片组在父级中的绘制起点
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    // 视口滚动和内容尺寸变化都会重绘，此层不设重绘边界，以读取布局校正后的位移
+    super.paint(context, offset + _paintOffset);
+  }
+
+  /// 将图片的点击检测坐标与绘制位移对齐
+  ///
+  /// [result] 点击检测结果
+  /// [position] 当前绘制对象内的点击位置
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    return result.addWithPaintOffset(
+      offset: _paintOffset,
+      position: position,
+      hitTest: (result, position) =>
+          super.hitTestChildren(result, position: position),
+    );
+  }
+
+  /// 将图片坐标转换与绘制位移对齐
+  ///
+  /// [child] 封面图片组的绘制对象
+  /// [transform] 从图片组到父级的坐标变换
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    final offset = _paintOffset;
+    transform.translateByDouble(offset.dx, offset.dy, 0, 1);
+  }
+}
+
 /// 单张精炼圣殿头图图层
 ///
 /// 窄屏直接铺满 3:4 封面，宽屏在模糊暗化同源背景上居中展示 3:4 主图

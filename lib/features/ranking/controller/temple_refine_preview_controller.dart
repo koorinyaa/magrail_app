@@ -7,19 +7,23 @@ import 'package:magrail_app/features/ranking/repository/ranking_repository.dart'
 
 /// 排行榜一级页精炼圣殿预览控制器
 ///
-/// 仅请求第 1 页前 5 条数据，不自动进行分页加载
+/// 先恢复有效缓存，再请求第 1 页前 5 条数据，不进行分页加载
 class TempleRefinePreviewController extends ChangeNotifier {
   /// 创建精炼圣殿预览控制器
   ///
-  /// [repository] 排行榜仓库
-  TempleRefinePreviewController({required this._repository});
-
-  /// 一级页预览拉取条数
-  static const int previewPageSize = 5;
+  /// [repository] 管理请求与本地精炼预览缓存的排行榜仓库
+  TempleRefinePreviewController({required this._repository}) {
+    final cached = _repository.readRefinePreviewCache();
+    if (cached != null) {
+      _items = cached;
+      _hasLoaded = true;
+    }
+  }
 
   final RankingRepository _repository;
 
   List<TempleRefineRankingEntry> _items = const [];
+  bool _isInitialized = false;
   bool _hasLoaded = false;
   bool _isLoading = false;
   String? _errorMessage;
@@ -30,26 +34,26 @@ class TempleRefinePreviewController extends ChangeNotifier {
   /// 当前已加载的精炼预览条目
   List<TempleRefineRankingEntry> get items => _items;
 
-  /// 是否正在首次加载且尚无合法响应
+  /// 是否正在加载且没有有效缓存或成功响应
   bool get isInitialLoading => _isLoading && !_hasLoaded;
 
-  /// 首次加载失败文案，已有合法响应（含合法空响应）时返回空
+  /// 首次加载失败文案，已有有效缓存或成功响应时为空
   String? get initialErrorMessage => !_hasLoaded ? _errorMessage : null;
 
-  /// 初始化拉取精炼预览数据
+  /// 首次初始化时请求最新榜单，有缓存时保留内容并静默刷新
   Future<String?> initialize() {
-    return _load(forceRefresh: false);
+    if (_isInitialized) return _activeFuture ?? Future.value(null);
+    _isInitialized = true;
+    return _load();
   }
 
   /// 刷新精炼预览数据，失败时保留已有条目并返回错误提示
   Future<String?> refresh() {
-    return _load(forceRefresh: true);
+    return _load();
   }
 
   /// 执行预览拉取并合并进行中的重复请求
-  ///
-  /// [forceRefresh] 是否在已有数据时强制重新请求
-  Future<String?> _load({required bool forceRefresh}) {
+  Future<String?> _load() {
     if (_isDisposed) {
       return Future.value(null);
     }
@@ -57,10 +61,6 @@ class TempleRefinePreviewController extends ChangeNotifier {
     if (existingFuture != null) {
       return existingFuture;
     }
-    if (!forceRefresh && _hasLoaded) {
-      return Future.value(null);
-    }
-
     final requestId = ++_activeRequestId;
     if (!_hasLoaded) {
       _isLoading = true;
@@ -94,14 +94,19 @@ class TempleRefinePreviewController extends ChangeNotifier {
     try {
       final page = await _repository.fetchRefineRankingPage(
         page: 1,
-        pageSize: previewPageSize,
+        pageSize: RankingRepository.refinePreviewPageSize,
+        requireComplete: true,
       );
       if (_isDisposed || requestId != _activeRequestId) {
         return;
       }
       _hasLoaded = true;
-      _items = page.items.take(previewPageSize).toList(growable: false);
+      _items = List<TempleRefineRankingEntry>.unmodifiable(
+        page.items.take(RankingRepository.refinePreviewPageSize),
+      );
       _errorMessage = null;
+      // 不等待持久化，先展示最新结果；仓库负责处理缓存写入失败
+      unawaited(_repository.cacheRefinePreview(_items));
     } on ApiException catch (error) {
       if (error.kind == ApiExceptionKind.cancel ||
           _isDisposed ||

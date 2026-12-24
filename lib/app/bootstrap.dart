@@ -109,7 +109,10 @@ class AppRepositories {
     final botRepository = BotRepository();
     return AppRepositories._(
       topWeek: TopWeekRepository(apiClient: apiClient),
-      ranking: RankingRepository(apiClient: apiClient),
+      ranking: RankingRepository(
+        apiClient: apiClient,
+        preferences: preferences,
+      ),
       characterRank: CharacterRankRepository(apiClient: apiClient),
       characterDetail: CharacterDetailRepository(
         apiClient: apiClient,

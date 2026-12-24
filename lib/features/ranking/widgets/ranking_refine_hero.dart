@@ -4,6 +4,7 @@ import 'dart:ui';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:magrail_app/core/utils/app_safe_area_insets.dart';
 import 'package:magrail_app/core/utils/tinygrail_asset_urls.dart';
@@ -19,6 +20,7 @@ part 'ranking_refine_hero_states.dart';
 ///
 /// 手机端按宽度铺满 3:4 比例，平板与宽屏限制高度并在模糊延展背景中居中展示 3:4 主图
 /// 支持横向拖动实时交叉淡变、首尾循环和点击圆点切换，不启用自动轮播
+/// 位于页面首个滚动区块时，封面随纵向滚动产生视差
 class RankingRefineHero extends StatefulWidget {
   /// 创建精炼圣殿头图轮播
   ///
@@ -525,27 +527,32 @@ class _RankingRefineHeroState extends State<RankingRefineHero>
         fit: StackFit.expand,
         children: [
           Positioned.fill(
-            child: _RefineHeroSlide(
-              key: ValueKey<String>(
-                'hero-slide-${items[safeActiveIndex].id}-${items[safeActiveIndex].characterId}',
+            child: _RefineHeroParallax(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  _RefineHeroSlide(
+                    key: ValueKey<String>(
+                      'hero-slide-${items[safeActiveIndex].id}-${items[safeActiveIndex].characterId}',
+                    ),
+                    item: items[safeActiveIndex],
+                    isWide: isWide,
+                  ),
+                  if (hasTarget)
+                    Opacity(
+                      opacity: _dragProgress.clamp(0.0, 1.0),
+                      child: _RefineHeroSlide(
+                        key: ValueKey<String>(
+                          'hero-slide-${items[rawTarget].id}-${items[rawTarget].characterId}',
+                        ),
+                        item: items[rawTarget],
+                        isWide: isWide,
+                      ),
+                    ),
+                ],
               ),
-              item: items[safeActiveIndex],
-              isWide: isWide,
             ),
           ),
-          if (hasTarget)
-            Positioned.fill(
-              child: Opacity(
-                opacity: _dragProgress.clamp(0.0, 1.0),
-                child: _RefineHeroSlide(
-                  key: ValueKey<String>(
-                    'hero-slide-${items[rawTarget].id}-${items[rawTarget].characterId}',
-                  ),
-                  item: items[rawTarget],
-                  isWide: isWide,
-                ),
-              ),
-            ),
           const Positioned(
             left: 0,
             right: 0,
