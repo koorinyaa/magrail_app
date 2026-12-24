@@ -286,44 +286,25 @@ class _CharacterPackingCanvas extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = colorScheme.brightness == Brightness.dark;
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
-    final orbitColor = isDark
-        ? Colors.white.withValues(alpha: 0.085)
-        : const Color(0xFF335B66).withValues(alpha: 0.12);
+    final ringColor = (isDark ? Colors.white : const Color(0xFF335B66))
+        .withValues(alpha: 0.72);
 
     return RepaintBoundary(
       child: Stack(
         fit: StackFit.expand,
         clipBehavior: Clip.none,
         children: [
-          _PackingDust(isDark: isDark),
-          _PackingGuideLine(angle: -0.28, color: orbitColor),
-          _PackingGuideLine(
-            angle: 0.72,
-            color: orbitColor.withValues(alpha: 0.68),
-          ),
-          _OrbitRing(
-            widthFactor: 0.90,
-            heightFactor: 0.90,
-            angle: 0,
-            color: orbitColor.withValues(alpha: 0.72),
-          ),
-          _OrbitRing(
-            widthFactor: 0.91,
-            heightFactor: 0.60,
-            angle: -0.20,
-            color: orbitColor,
-          ),
-          _OrbitRing(
-            widthFactor: 0.76,
-            heightFactor: 0.47,
-            angle: 0.30,
-            color: orbitColor,
-          ),
-          _OrbitRing(
-            widthFactor: 0.55,
-            heightFactor: 0.34,
-            angle: -0.48,
-            color: orbitColor,
+          Center(
+            child: FractionallySizedBox(
+              widthFactor: 0.90,
+              heightFactor: 0.90,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: ringColor),
+                ),
+              ),
+            ),
           ),
           for (final item in layout)
             _PackedCharacterBubble(
@@ -335,131 +316,6 @@ class _CharacterPackingCanvas extends StatelessWidget {
                   : () => onCharacterTap!(item.bubble),
             ),
         ],
-      ),
-    );
-  }
-}
-
-/// 用户资产分析角色圆图微光点阵
-class _PackingDust extends StatelessWidget {
-  /// 创建用户资产分析角色圆图微光点阵
-  ///
-  /// [isDark] 是否为深色模式
-  const _PackingDust({required this.isDark});
-
-  /// 是否为深色模式
-  final bool isDark;
-
-  /// 构建用户资产分析角色圆图微光点阵
-  ///
-  /// [context] 当前组件树上下文
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          return Stack(
-            children: [
-              for (var index = 0; index < 26; index += 1)
-                Positioned(
-                  left: constraints.maxWidth * (((index * 47) % 97) / 100),
-                  top:
-                      constraints.maxHeight *
-                      ((((index * 71) + 13) % 97) / 100),
-                  child: Container(
-                    width: index % 6 == 0 ? 2.0 : 1.0,
-                    height: index % 6 == 0 ? 2.0 : 1.0,
-                    decoration: BoxDecoration(
-                      color: (isDark ? Colors.white : const Color(0xFF335B66))
-                          .withValues(alpha: index % 6 == 0 ? 0.34 : 0.20),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-/// 用户资产分析角色圆图引导线
-class _PackingGuideLine extends StatelessWidget {
-  /// 创建用户资产分析角色圆图引导线
-  ///
-  /// [angle] 引导线旋转弧度
-  /// [color] 引导线颜色
-  const _PackingGuideLine({required this.angle, required this.color});
-
-  /// 引导线旋转弧度
-  final double angle;
-
-  /// 引导线颜色
-  final Color color;
-
-  /// 构建用户资产分析角色圆图引导线
-  ///
-  /// [context] 当前组件树上下文
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Transform.rotate(
-        angle: angle,
-        child: FractionallySizedBox(
-          widthFactor: 0.86,
-          child: Container(
-            height: 1,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Colors.transparent, color, Colors.transparent],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// 用户资产分析角色圆图轨道
-class _OrbitRing extends StatelessWidget {
-  /// 创建用户资产分析角色圆图轨道
-  ///
-  /// [widthFactor] 轨道宽度比例
-  /// [heightFactor] 轨道高度比例
-  /// [angle] 轨道旋转弧度
-  /// [color] 轨道颜色
-  const _OrbitRing({
-    required this.widthFactor,
-    required this.heightFactor,
-    required this.angle,
-    required this.color,
-  });
-
-  final double widthFactor;
-  final double heightFactor;
-  final double angle;
-  final Color color;
-
-  /// 构建用户资产分析角色圆图轨道
-  ///
-  /// [context] 当前组件树上下文
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Transform.rotate(
-        angle: angle,
-        child: FractionallySizedBox(
-          widthFactor: widthFactor,
-          heightFactor: heightFactor,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: color),
-            ),
-          ),
-        ),
       ),
     );
   }
