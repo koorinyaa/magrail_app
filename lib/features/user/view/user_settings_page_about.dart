@@ -30,6 +30,8 @@ class _AboutPage extends StatefulWidget {
 /// 关于二级页面状态
 class _AboutPageState extends State<_AboutPage> {
   bool _isCheckingUpdate = false;
+  // 手动检查期间保留已有下载按钮的位置，完成后按本轮结果更新
+  bool _hadDownloadBeforeCheck = false;
   int _appIconTapCount = 0;
   double _appIconTurns = 0;
   bool _hiddenFeaturesEnabled = false;
@@ -139,53 +141,37 @@ class _AboutPageState extends State<_AboutPage> {
                         final controller = widget.updateController;
                         final installedVersion = controller.installedVersion;
                         final patch = controller.currentPatch;
-                        final status = controller.rollbackPending
-                            ? '更新已撤回，请完全退出后重新打开'
-                            : controller.restartRequired
-                            ? '更新已准备好，下次启动生效'
-                            : controller.isPreparingPatch
-                            ? '正在后台准备更新'
-                            : null;
+                        if (installedVersion == null) {
+                          return const SizedBox.shrink();
+                        }
 
-                        return Column(
-                          children: [
-                            if (installedVersion != null)
-                              Text(
-                                '基础包 $installedVersion'
-                                '${patch == null ? '' : ' ($patch)'}',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: colorScheme.onSurfaceVariant,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            if (status != null)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 8),
-                                child: Text(
-                                  status,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    color: colorScheme.onSurfaceVariant,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                              ),
-                          ],
+                        return Text(
+                          '基础包 $installedVersion'
+                          '${patch == null ? '' : ' ($patch)'}',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: colorScheme.onSurfaceVariant,
+                            fontSize: 12,
+                          ),
                         );
                       },
                     ),
                     AnimatedBuilder(
                       animation: widget.updateController,
                       builder: (context, child) {
-                        if (!widget.updateController.hasNewerFullRelease) {
+                        final showDownload = _isCheckingUpdate
+                            ? _hadDownloadBeforeCheck
+                            : widget.updateController.hasNewerFullRelease;
+                        if (!showDownload) {
                           return const SizedBox.shrink();
                         }
 
                         return Padding(
                           padding: const EdgeInsets.only(top: 16),
                           child: TextButton.icon(
-                            onPressed: _openLatestReleasePage,
+                            onPressed: _isCheckingUpdate
+                                ? null
+                                : _openLatestReleasePage,
                             icon: const Icon(Icons.download_rounded, size: 18),
                             label: const Text('下载最新版本'),
                           ),
@@ -270,14 +256,27 @@ class _AboutPageState extends State<_AboutPage> {
     }
   }
 
-  /// 处理版本号点击
+  /// 手动检查更新并显示结果，检查期间只替换版本号文案
   Future<void> _handleVersionPressed() async {
+    if (_isCheckingUpdate) return;
+
     setState(() {
+      _hadDownloadBeforeCheck = widget.updateController.hasNewerFullRelease;
       _isCheckingUpdate = true;
     });
 
     try {
-      final result = await widget.updateController.checkForUpdate();
+      late final AppUpdateCheckResult result;
+      try {
+        result = await widget.updateController.checkForUpdate();
+      } finally {
+        // 网络检查结束后恢复入口，弹窗收尾不再修改后续检查的状态
+        if (mounted) {
+          setState(() {
+            _isCheckingUpdate = false;
+          });
+        }
+      }
       if (!mounted) {
         return;
       }
@@ -285,16 +284,23 @@ class _AboutPageState extends State<_AboutPage> {
       if (result.hasUpdate) {
         await showAppUpdateDialog(context, controller: widget.updateController);
       } else if (widget.updateController.restartRequired) {
-        // 下载完成由应用统一弹窗，此页保留待生效状态
         if (widget.updateController.rollbackPending) {
           AppToast.info(context, text: '更新已撤回，请完全退出后重新打开');
+        } else {
+          await showAppPatchReadyDialog(context);
         }
       } else if (result.checkFailed) {
         AppToast.error(context, text: '检查未完成，请稍后重试');
       } else if (widget.updateController.isPreparingPatch) {
         AppToast.info(context, text: '后台更新尚未完成，请稍后再试');
+      } else if (result.latestRelease != null) {
+        await showAppUpdateDialog(
+          context,
+          controller: widget.updateController,
+          showWhenUpToDate: true,
+        );
       } else {
-        AppToast.info(context, text: '已是最新版本');
+        AppToast.error(context, text: '检查未完成，请稍后重试');
       }
     } catch (_) {
       if (!mounted) {
@@ -302,12 +308,6 @@ class _AboutPageState extends State<_AboutPage> {
       }
 
       AppToast.error(context, text: '检查更新失败，请稍后重试');
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isCheckingUpdate = false;
-        });
-      }
     }
   }
 

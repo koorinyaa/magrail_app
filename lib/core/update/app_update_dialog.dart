@@ -8,35 +8,48 @@ import 'package:magrail_app/core/widgets/app_confirm_dialog.dart';
 // 自动提示与手动入口共用展示状态，关闭后可继续处理较晚返回的新版
 final _visibleRelease = ValueNotifier<AppReleaseInfo?>(null);
 
+// 自动提示与手动检查共用重启面板，避免补丁就绪时重复打开
+bool _patchReadyDialogVisible = false;
+
 /// 当前更新弹窗展示的版本，未展示时为空
 ValueListenable<AppReleaseInfo?> get visibleAppUpdateRelease => _visibleRelease;
 
-/// 提示用户重新打开应用以启用已下载的补丁
+/// 提示用户重新打开应用以启用补丁，已有重启面板时不重复显示
 ///
 /// [context] 当前组件树上下文
-Future<bool> showAppPatchReadyDialog(BuildContext context) {
-  return showAppConfirmDialog(
-    context,
-    title: '更新已准备好',
-    message: '完全退出并重新打开 Magrail 后，更新将生效。',
-    confirmText: '知道了',
-    showCancelButton: false,
-    icon: Icons.system_update_alt_rounded,
-  );
+Future<bool> showAppPatchReadyDialog(BuildContext context) async {
+  if (_patchReadyDialogVisible || !context.mounted) return false;
+
+  _patchReadyDialogVisible = true;
+  try {
+    return await showAppConfirmDialog(
+      context,
+      title: '更新已准备好',
+      message: '完全退出并重新打开 Magrail 后，更新将生效。',
+      confirmText: '知道了',
+      showCancelButton: false,
+      icon: Icons.system_update_alt_rounded,
+    );
+  } finally {
+    _patchReadyDialogVisible = false;
+  }
 }
 
-/// 显示应用更新弹窗，关闭时记录暂缓版本，补丁主动收起时不记录
+/// 显示版本说明，需要完整包更新时提供下载并在关闭后记录暂缓
 ///
 /// [context] 当前组件树上下文
 /// [controller] 应用更新控制器
+/// [showWhenUpToDate] 无需更新时是否仍显示取得的正式版本说明
 Future<bool> showAppUpdateDialog(
   BuildContext context, {
   required AppUpdateController controller,
+  bool showWhenUpToDate = false,
 }) async {
   if (_visibleRelease.value != null) return false;
   final release = controller.latestRelease;
+  final requiresUpdate = controller.hasUpdate;
   try {
-    if (release == null || !controller.hasUpdate) {
+    if (release == null || (!requiresUpdate && !showWhenUpToDate)) {
       return false;
     }
 
@@ -47,15 +60,24 @@ Future<bool> showAppUpdateDialog(
     _visibleRelease.value = release;
     final accepted = await showAppConfirmDialog(
       context,
-      title: '发现新版本',
+      title: requiresUpdate
+          ? '发现新版本'
+          : compareAppVersions(release.version, controller.currentVersion) == 0
+          ? '已是最新版本'
+          : '当前无需更新',
       message: '',
-      content: _AppUpdateMessage(controller: controller, release: release),
-      confirmText: '下载最新版本',
+      content: _AppUpdateMessage(
+        controller: controller,
+        release: release,
+        requiresUpdate: requiresUpdate,
+      ),
+      confirmText: requiresUpdate ? '下载最新版本' : '知道了',
       cancelText: '稍后',
+      showCancelButton: requiresUpdate,
       icon: Icons.system_update_alt_rounded,
       onConfirm: () async {
         // 补丁下载完成后，跳过打开 GitHub 安装包下载页面
-        if (!controller.hasUpdate) return true;
+        if (!requiresUpdate || !controller.hasUpdate) return true;
         final opened = await controller.openLatestReleasePage();
         if (!opened && context.mounted) {
           AppToast.error(context, text: '无法打开下载页面，请稍后重试');
@@ -65,7 +87,7 @@ Future<bool> showAppUpdateDialog(
       },
     );
     // 仅在仍需完整包更新时记录暂缓，排除补丁就绪导致的自动关闭
-    if (!accepted && controller.hasUpdate) {
+    if (requiresUpdate && !accepted && controller.hasUpdate) {
       await controller.deferRelease(release.tagName);
     }
     return accepted;
@@ -74,19 +96,27 @@ Future<bool> showAppUpdateDialog(
   }
 }
 
-/// 补丁下载完成后收起 GitHub 安装包提示
+/// 显示正式版本说明，补丁就绪时收起面板以显示重启提示
 class _AppUpdateMessage extends StatefulWidget {
   /// 创建更新说明
   ///
   /// [controller] 统一更新控制器
   /// [release] 当前面板对应的 GitHub Release
-  const _AppUpdateMessage({required this.controller, required this.release});
+  /// [requiresUpdate] 打开面板时是否需要完整包更新
+  const _AppUpdateMessage({
+    required this.controller,
+    required this.release,
+    required this.requiresUpdate,
+  });
 
   /// 统一更新控制器
   final AppUpdateController controller;
 
   /// 当前面板对应的 GitHub Release
   final AppReleaseInfo release;
+
+  /// 打开面板时是否需要完整包更新
+  final bool requiresUpdate;
 
   /// 创建更新说明状态
   @override
@@ -105,9 +135,13 @@ class _AppUpdateMessageState extends State<_AppUpdateMessage> {
 
   /// 只移除当前说明所属面板，不关闭用户后来打开的其他页面
   void _handleUpdateChanged() {
-    if (!mounted ||
-        widget.controller.hasUpdate ||
-        widget.controller.isChecking) {
+    final controller = widget.controller;
+    if (!mounted || controller.isChecking) {
+      return;
+    }
+    if (widget.requiresUpdate
+        ? controller.hasUpdate
+        : !controller.restartRequired) {
       return;
     }
 
@@ -153,9 +187,11 @@ String _updateMessage({
   required AppReleaseInfo release,
 }) {
   final body = _compactReleaseBody(release.body);
-  final baseMessage =
-      '当前版本：$currentVersion\n'
-      '最新版本：${release.version}';
+  final comparison = compareAppVersions(release.version, currentVersion);
+  final baseMessage = comparison == 0
+      ? '当前版本：$currentVersion'
+      : '当前版本：$currentVersion\n'
+            '${comparison > 0 ? '最新版本' : '最新正式版本'}：${release.version}';
   if (body.isEmpty) {
     return baseMessage;
   }
